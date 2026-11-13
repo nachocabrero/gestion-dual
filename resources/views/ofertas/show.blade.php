@@ -14,7 +14,17 @@
 @endsection
 
 @section('content')
-<div class="py-12">
+<div class="py-12" x-data="{
+    modalMensajeOpen: false,
+    alumnosSeleccionados: {{ json_encode($oferta->solicitudes->pluck('alumno_id')->map(fn($id) => (int)$id)->values()->all()) }},
+    todosAlumnosIds: {{ json_encode($oferta->solicitudes->pluck('alumno_id')->map(fn($id) => (int)$id)->values()->all()) }},
+    seleccionarTodos() {
+        this.alumnosSeleccionados = [...this.todosAlumnosIds];
+    },
+    deseleccionarTodos() {
+        this.alumnosSeleccionados = [];
+    }
+}">
     <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
         @if(session('success'))
@@ -106,6 +116,14 @@
                                     </span>
                                 </span>
                             @endif
+                        @endif
+
+                        @if($thisCanContactarAlumnos && $oferta->solicitudes->count() > 0)
+                            <button type="button" @click="modalMensajeOpen = true"
+                                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-lg shadow-indigo-600/30 hover:bg-indigo-700 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                <span>Mensaje a alumnos</span>
+                            </button>
                         @endif
 
                         @if($thisCanEnviar && $oferta->estado !== 'cerrada')
@@ -283,6 +301,15 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    @if($thisCanContactarAlumnos && $oferta->solicitudes->count() > 0)
+                        <button type="button" @click="modalMensajeOpen = true"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-600/30 transition-all"
+                                title="Enviar un mensaje por correo electrónico al alumnado de esta oferta">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            <span>Contactar alumnado</span>
+                        </button>
+                    @endif
+
                     @if($thisCanDescargarCvs && $oferta->solicitudes->count() > 0)
                         @if($totalCvsDisponibles > 0)
                             <a href="{{ route('ofertas.descargar-cvs', $oferta) }}"
@@ -460,6 +487,131 @@
                 </div>
             </div>
             @endif
+        </div>
+        @endif
+
+        <!-- Modal para enviar mensaje por correo al alumnado de la oferta -->
+        @if($thisCanContactarAlumnos && $oferta->solicitudes->count() > 0)
+        <div x-show="modalMensajeOpen" style="display: none;"
+             class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             @keydown.escape.window="modalMensajeOpen = false">
+            <div class="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl space-y-5 border border-slate-100 text-slate-900"
+                 @click.away="modalMensajeOpen = false">
+                
+                <!-- Encabezado del Modal -->
+                <div class="flex items-start justify-between border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        </div>
+                        <div>
+                            <h4 class="text-lg font-bold font-display text-slate-900">
+                                Enviar mensaje al alumnado de la oferta
+                            </h4>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                {{ $oferta->especialidad_requerida }} @if($oferta->empresa) • <span class="font-medium text-slate-700">{{ $oferta->empresa->nombre }}</span>@endif
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" @click="modalMensajeOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form action="{{ route('ofertas.mensaje-alumnos', $oferta) }}" method="POST" class="space-y-4">
+                    @csrf
+
+                    <!-- Destinatarios (Alumnos de la oferta) -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block font-bold text-xs text-slate-700 uppercase tracking-wide">
+                                Alumnos Destinatarios (<span x-text="alumnosSeleccionados.length"></span> de {{ $oferta->solicitudes->count() }}) *
+                            </label>
+                            <div class="flex items-center gap-2 text-xs">
+                                <button type="button" @click="seleccionarTodos()" class="text-indigo-600 hover:text-indigo-800 font-semibold hover:underline">
+                                    Marcar todos
+                                </button>
+                                <span class="text-slate-300">|</span>
+                                <button type="button" @click="deseleccionarTodos()" class="text-slate-500 hover:text-slate-700 font-semibold hover:underline">
+                                    Desmarcar todos
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="max-h-44 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100 p-1 bg-slate-50/50 custom-scrollbar">
+                            @foreach($oferta->solicitudes as $solicitud)
+                            <label class="flex items-center gap-3 p-2 hover:bg-white rounded-lg cursor-pointer transition-colors">
+                                <input type="checkbox" name="alumno_ids[]" value="{{ $solicitud->alumno_id }}"
+                                       x-model="alumnosSeleccionados"
+                                       class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
+                                <div class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold shrink-0">
+                                    {{ strtoupper(substr($solicitud->alumno?->user?->name ?? 'A', 0, 1)) }}
+                                </div>
+                                <div class="min-w-0 flex-1 flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold text-slate-800 truncate">
+                                        {{ $solicitud->alumno?->user?->name ?? 'Alumno' }}
+                                    </span>
+                                    <span class="text-[11px] text-slate-400 font-mono truncate">
+                                        {{ $solicitud->alumno?->user?->email }}
+                                    </span>
+                                </div>
+                            </label>
+                            @endforeach
+                        </div>
+                        <p x-show="alumnosSeleccionados.length === 0" class="text-xs text-rose-600 mt-1 font-medium" style="display: none;">
+                            ⚠️ Debes seleccionar al menos un alumno para poder enviar el mensaje.
+                        </p>
+                    </div>
+
+                    <!-- Asunto -->
+                    <div>
+                        <label for="modal_asunto" class="block mb-1 font-bold text-xs text-slate-700 uppercase tracking-wide">
+                            Asunto del mensaje *
+                        </label>
+                        <input type="text" id="modal_asunto" name="asunto" required maxlength="255"
+                               value="Información sobre la oferta: {{ $oferta->especialidad_requerida }} - {{ $oferta->empresa?->nombre ?? 'IES Hermenegildo Lanz' }}"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white"
+                               placeholder="Ej. Información sobre proceso de selección o entrevista...">
+                    </div>
+
+                    <!-- Mensaje / Cuerpo -->
+                    <div>
+                        <label for="modal_mensaje" class="block mb-1 font-bold text-xs text-slate-700 uppercase tracking-wide">
+                            Cuerpo del mensaje *
+                        </label>
+                        <textarea id="modal_mensaje" name="mensaje" required rows="5"
+                                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 bg-white leading-relaxed"
+                                  placeholder="Escribe aquí el mensaje para los alumnos. Se enviará de forma inmediata a sus direcciones de correo electrónico..."></textarea>
+                    </div>
+
+                    <!-- Nota informativa -->
+                    <div class="p-3 bg-indigo-50/70 border border-indigo-100 rounded-xl text-xs text-indigo-900 flex items-start gap-2.5">
+                        <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <p class="leading-relaxed">
+                            Este comunicado se remitirá directamente al correo electrónico de cada alumno seleccionado y quedará guardado en sus notificaciones de la plataforma con enlace a esta oferta.
+                        </p>
+                    </div>
+
+                    <!-- Botones de Acción -->
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+                        <button type="button" @click="modalMensajeOpen = false"
+                                class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" :disabled="alumnosSeleccionados.length === 0"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-indigo-600/25 transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                            <span>Enviar mensaje por email</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
         @endif
     </div>

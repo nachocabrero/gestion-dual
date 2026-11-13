@@ -248,6 +248,18 @@ La aplicación gestiona:
   - En la vista de detalle (`ofertas.show`), si un usuario empresa intenta acceder a una oferta de otra empresa, el sistema devuelve un error 403 Forbidden.
   - La descarga de CVs (individual o masiva en ZIP) y la consulta de candidaturas de una oferta queda restringida exclusivamente a ofertas de la propia empresa.
   - En la creación de ofertas (`ofertas.create` y `ofertas.store`), el usuario empresa solo puede seleccionar y registrar ofertas para su propia empresa.
+- **Comunicación y envío de mensajes por correo electrónico al alumnado de la oferta:**
+  - En la vista de detalle de la oferta (`ofertas.show`), se incorpora la acción para contactar y remitir mensajes al alumnado candidato o asignado a dicha oferta.
+  - Disponible tanto en la botonera superior de la oferta como en la cabecera de la sección de solicitudes/alumnado asignado para usuarios con permisos: profesorado, coordinadores duales, administradores y la empresa colaboradora propietaria de la oferta.
+  - Al accionar el botón, se abre una ventana modal interactiva con:
+    - Lista de alumnos activos de la oferta con casillas de verificación (preseleccionados por defecto) y botones de acción rápida para seleccionar o deseleccionar a todos.
+    - Campo de asunto (precompletado con referencia a la oferta y empresa).
+    - Campo de texto amplio para el cuerpo del mensaje.
+  - Al procesar el envío (`POST /ofertas/{oferta}/mensaje-alumnos`):
+    - Se remite un correo electrónico institucional a cada alumno destinatario mediante `Mail` / `NotificacionService` con la información del remitente y cabecera reply-to.
+    - Se genera una notificación in-app para cada alumno con enlace a la oferta.
+    - Se almacena el registro en la tabla `mensajes` con la relación de destinatarios para trazabilidad y consulta.
+
 
 ### RF10 — Solicitud y Asignación de Prácticas
 - Alumno ve la oferta → puede postularse

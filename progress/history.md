@@ -1,3 +1,28 @@
+## 2026-11-13 — Envío de mensajes por correo electrónico al alumnado de una oferta de prácticas
+
+- **Controlador y Lógica de Negocio (`app/Http/Controllers/OfertaPracticaController.php`)**:
+  - Implementado el método `canContactarAlumnos(OfertaPractica $oferta): bool` que autoriza a usuarios con rol `admin`, `coordinador_dual`, `profesor`, y a usuarios de tipo `empresa` sobre ofertas pertenecientes a su propia empresa, impidiendo el acceso a alumnos y empresas ajenas.
+  - Implementado el método `enviarMensajeAlumnos(Request $request, OfertaPractica $oferta): RedirectResponse`:
+    - Validación de campos: `asunto` (requerido, string, max:255), `mensaje` (requerido, string, min:3) y `alumno_ids` (array opcional de IDs de alumnos).
+    - Carga únicamente a los alumnos con solicitudes activas (`whereIn('estado', ['aceptado', 'pendiente'])`), excluyendo de forma automática a los alumnos retirados/desasignados.
+    - Registro del comunicado en la tabla de base de datos `mensajes` (`tipo_destinatario = 'alumnos_oferta'`) y asociación en la tabla pivote `mensaje_destinatarios` para trazabilidad y acuse de lectura.
+    - Envío de correos electrónicos mediante `NotificacionService::enviar` (utilizando `Mail` y la plantilla oficial `NotificacionMailable`) a cada alumno destinatario con el remitente correspondiente y cabecera `reply-to` para respuesta directa.
+    - Creación simultánea de notificación in-app con enlace a la oferta.
+    - Redirección a `ofertas.show` con mensaje flash de éxito indicando el número exacto de alumnos notificados.
+- **Ruta y Endpoints (`routes/web.php`)**:
+  - Definida la ruta `POST /ofertas/{oferta}/mensaje-alumnos` con nombre `ofertas.mensaje-alumnos` protegida bajo los middlewares `auth`, `active` y `rgpd`.
+- **Interfaz de Usuario y Modal Interactivo (`resources/views/ofertas/show.blade.php`)**:
+  - Añadido botón "Mensaje a alumnos" en la botonera principal superior de la oferta (`header actions`) y botón "Contactar alumnado" en la cabecera de la sección de solicitudes y alumnado asignado.
+  - Desarrollada ventana modal interactiva en Alpine.js (`modalMensajeOpen: false`) que incluye:
+    - Selector interactivo de alumnos destinatarios con casillas de verificación (todos preseleccionados por defecto) y botones rápidos para "Marcar todos" o "Desmarcar todos".
+    - Campo de asunto del mensaje precompletado con la especialidad y empresa de la oferta.
+    - Área de texto para la redacción del cuerpo del comunicado.
+    - Aviso informativo indicando que el mensaje se remitirá directamente al correo de cada alumno y a sus notificaciones.
+    - Botón de envío que muestra dinámicamente el conteo de alumnos seleccionados y se deshabilita si no hay ningún alumno marcado.
+- **Tests y Validación**:
+  - Creada suite de pruebas automatizada `tests/Feature/OfertaMensajeAlumnosTest.php` con 8 tests y 37 aserciones superadas al 100%, verificando la visualización del botón y modal, el envío de correos vía Mail fake a todos o subconjuntos de alumnos, la recepción por alumnos, la autorización por roles (profesor, empresa propia, rechazo a empresa ajena y a alumno), la exclusión de alumnos retirados y la validación de campos obligatorios.
+  - Verificada la ejecución de toda la batería de ofertas (35 tests, 181 aserciones pasando al 100%).
+
 ## 2026-11-12 — Redirección a dashboard en raíz para usuarios autenticados y eliminación de perfil/logout del menú lateral
 
 - **Redirección en Raíz (`app/Http/Controllers/ProyectoController.php`)**:

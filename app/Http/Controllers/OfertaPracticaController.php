@@ -6,6 +6,7 @@ use App\Models\Alumno;
 use App\Models\Ciclo;
 use App\Models\Empresa;
 use App\Models\Grupo;
+use App\Models\Mensaje;
 use App\Models\OfertaPractica;
 use App\Models\SolicitudPractica;
 use App\Models\User;
@@ -256,6 +257,7 @@ class OfertaPracticaController extends Controller
         $thisCanEdit = $this->canEditOferta($oferta);
         $thisCanEnviar = $this->canEnviarOferta($oferta);
         $thisCanDescargarCvs = $this->canDescargarCvs($oferta);
+        $thisCanContactarAlumnos = $this->canContactarAlumnos($oferta);
 
         $totalCvsDisponibles = $oferta->solicitudes->filter(function ($solicitud) {
             $user = $solicitud->alumno?->user;
@@ -267,7 +269,7 @@ class OfertaPracticaController extends Controller
             ? $oferta->solicitudes()->where('alumno_id', $alumno->id)->first()
             : null;
 
-        return view('ofertas.show', compact('oferta', 'thisCanEdit', 'thisCanEnviar', 'thisCanDescargarCvs', 'totalCvsDisponibles', 'miSolicitud', 'solicitudesRetiradas'));
+        return view('ofertas.show', compact('oferta', 'thisCanEdit', 'thisCanEnviar', 'thisCanDescargarCvs', 'thisCanContactarAlumnos', 'totalCvsDisponibles', 'miSolicitud', 'solicitudesRetiradas'));
     }
 
     /**
@@ -804,6 +806,145 @@ class OfertaPracticaController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * Comprobar si el usuario autenticado tiene permiso para contactar a los alumnos de la oferta.
+     */
+    public function canContactarAlumnos(OfertaPractica $oferta): bool
+    {
+        $user = auth()->user();
+        if (! $user) {
+            return false;
+        }
+
+        // Administradores, Profesores y Coordinadores Duales
+        if ($user->hasRole(User::ROLE_ADMIN) || $user->hasAnyRole([User::ROLE_PROFESOR, User::ROLE_COORDINADOR_DUAL])) {
+            return true;
+        }
+
+        // Representante de Empresa: solo para ofertas de su propia empresa
+        if ($user->hasRole(User::ROLE_EMPRESA)) {
+            $empresa = $user->empresa;
+            return $empresa && (int) $oferta->empresa_id === (int) $empresa->id;
+        }
+
+        // Creador de la oferta
+        if ($oferta->creador_id === $user->id && $oferta->creador_type === User::class) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Enviar mensaje por correo electrónico al alumnado de la oferta.
+     */
+    public function enviarMensajeAlumnos(Request $request, OfertaPractica $oferta): RedirectResponse
+    {
+        abort_unless($this->canContactarAlumnos($oferta), 403, 'No tienes permiso para enviar mensajes a los alumnos de esta oferta.');
+
+        $request->validate([
+            'asunto' => 'required|string|max:255',
+            'mensaje' => 'required|string|min:3',
+            'alumno_ids' => 'nullable|array',
+            'alumno_ids.*' => 'exists:alumnos,id',
+        ], [
+            'asunto.required' => 'El asunto del mensaje es obligatorio.',
+            'mensaje.required' => 'El contenido del mensaje no puede estar vacío.',
+            'mensaje.min' => 'El mensaje debe tener al menos 3 caracteres.',
+        ]);
+
+        // Cargar solicitudes activas (candidatos preseleccionados y pendientes) de la oferta
+        $solicitudesQuery = $oferta->solicitudes()
+            ->whereIn('estado', ['aceptado', 'pendiente'])
+            ->with(['alumno.user']);
+
+        if ($request->has('alumno_ids')) {
+            $alumnoIds = (array) $request->input('alumno_ids', []);
+            if (empty($alumnoIds)) {
+                return back()->withInput()->with('error', 'Debes seleccionar al menos un alumno destinatario.');
+            }
+            $solicitudesQuery->whereIn('alumno_id', $alumnoIds);
+        }
+
+        $solicitudes = $solicitudesQuery->get();
+
+        if ($solicitudes->isEmpty()) {
+            return back()->withInput()->with('error', 'No se encontraron alumnos destinatarios activos en esta oferta.');
+        }
+
+        $remitenteUser = auth()->user();
+        $remitenteNombre = $remitenteUser->name;
+        if ($remitenteUser->hasRole(User::ROLE_EMPRESA) && $oferta->empresa) {
+            $remitenteNombre = $remitenteUser->name . ' (' . $oferta->empresa->nombre . ')';
+        }
+
+        $remitenteEmail = $remitenteUser->email;
+        $remitenteTelefono = $remitenteUser->telefono ?? '958 89 38 50';
+
+        $recipientUsers = $solicitudes->map(fn($s) => $s->alumno?->user)->filter()->unique('id');
+
+        if ($recipientUsers->isEmpty()) {
+            return back()->withInput()->with('error', 'Los alumnos seleccionados no cuentan con una cuenta de usuario activa con correo electrónico.');
+        }
+
+        // Crear registro en tabla de Mensajes para trazabilidad e historial
+        $resumenOferta = 'Oferta: ' . $oferta->especialidad_requerida . ($oferta->empresa ? ' — ' . $oferta->empresa->nombre : '');
+        $mensajeModel = Mensaje::create([
+            'remitente_id' => $remitenteUser->id,
+            'asunto' => $request->asunto,
+            'cuerpo' => $request->mensaje,
+            'tipo_destinatario' => 'alumnos_oferta',
+            'resumen_destinatarios' => $resumenOferta,
+            'total_destinatarios' => $recipientUsers->count(),
+        ]);
+
+        $syncData = [];
+        foreach ($recipientUsers as $user) {
+            $syncData[$user->id] = [
+                'leido_at' => null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        }
+        $mensajeModel->destinatarios()->sync($syncData);
+
+        // Enviar a cada alumno por email y registrar notificación in-app
+        $enlaceOferta = route('ofertas.show', $oferta);
+
+        foreach ($recipientUsers as $user) {
+            $this->notificacionService->enviar(
+                usuarioId: $user->id,
+                tipo: 'mensaje_oferta',
+                titulo: $request->asunto,
+                mensaje: $request->mensaje,
+                enlace: $enlaceOferta,
+                datos: [
+                    'oferta_id' => $oferta->id,
+                    'mensaje_id' => $mensajeModel->id,
+                    'empresa' => $oferta->empresa?->nombre,
+                    'especialidad' => $oferta->especialidad_requerida,
+                ],
+                duracionDias: 90,
+                remitente: $remitenteNombre,
+                asuntoEmail: $request->asunto,
+                replyToEmail: $remitenteEmail,
+                replyToNombre: $remitenteNombre,
+                contactoRemitente: [
+                    'nombre' => $remitenteNombre,
+                    'email' => $remitenteEmail,
+                    'telefono' => $remitenteTelefono,
+                ],
+                esParaEmpresa: false
+            );
+        }
+
+        $totalEnviados = $recipientUsers->count();
+        $textoAlumnos = $totalEnviados === 1 ? '1 alumno' : "{$totalEnviados} alumnos";
+
+        return redirect()->route('ofertas.show', $oferta)
+            ->with('success', "Mensaje enviado correctamente por correo electrónico a {$textoAlumnos} de la oferta.");
     }
 
     /**

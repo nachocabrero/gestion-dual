@@ -257,6 +257,7 @@ Route::middleware(['auth', 'active', 'rgpd'])->prefix('ofertas')->name('ofertas.
     Route::get('/{oferta}/descargar-cvs', [OfertaPracticaController::class, 'descargarCvsZip'])->name('descargar-cvs');
     Route::get('/{oferta}/alumnos/{alumno}/cv', [OfertaPracticaController::class, 'descargarCvAlumno'])->name('descargar-cv-alumno');
     Route::post('/{oferta}/regenerar-token', [OfertaPracticaController::class, 'regenerarToken'])->name('regenerar-token');
+    Route::post('/{oferta}/mensaje-alumnos', [OfertaPracticaController::class, 'enviarMensajeAlumnos'])->name('mensaje-alumnos');
 });
 // Gestión de Prácticas
 Route::middleware(['auth', 'active', 'rgpd'])->prefix('practicas')->name('practicas.')->group(function () {
