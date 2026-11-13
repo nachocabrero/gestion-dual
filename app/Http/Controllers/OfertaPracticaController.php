@@ -734,15 +734,15 @@ class OfertaPracticaController extends Controller
             ->get();
     }
 
-    private function canEditOferta(OfertaPractica $oferta): bool
+    public function canEditOferta(OfertaPractica $oferta): bool
     {
         $user = auth()->user();
         if (!$user) {
             return false;
         }
 
-        // Admin puede editar todo
-        if ($user->hasRole(\App\Models\User::ROLE_ADMIN)) {
+        // Admin y Coordinador Dual pueden editar cualquier oferta sin importar quién la creara
+        if ($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL])) {
             return true;
         }
 
@@ -763,7 +763,7 @@ class OfertaPracticaController extends Controller
         return false;
     }
 
-    private function canEnviarOferta(OfertaPractica $oferta): bool
+    public function canEnviarOferta(OfertaPractica $oferta): bool
     {
         $user = auth()->user();
         if (!$user) {
@@ -775,8 +775,13 @@ class OfertaPracticaController extends Controller
             return false;
         }
 
+        // Admin y Coordinador Dual pueden asignar alumnos a cualquier oferta sin importar quién la creara
+        if ($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL])) {
+            return true;
+        }
+
         return $this->canEditOferta($oferta)
-            || $user->hasAnyRole([\App\Models\User::ROLE_PROFESOR, \App\Models\User::ROLE_COORDINADOR_DUAL]);
+            || $user->hasRole(\App\Models\User::ROLE_PROFESOR);
     }
 
     /**

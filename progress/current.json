@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "ofertas-coordinador-dual-editar-y-asignar-alumnos",
         "oferta-mensaje-correo-alumnos",
         "root-redirect-auth-and-sidebar-cleanup-profile-logout",
         "oferta-exclusion-solicitudes-desasignadas-retiradas",

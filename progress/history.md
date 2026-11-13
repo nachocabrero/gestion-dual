@@ -1,3 +1,20 @@
+## 2026-11-13 — Permiso a Coordinador Dual para editar cualquier oferta y asignarle alumnos sin importar creador
+
+- **Controlador y Reglas de Autorización (`app/Http/Controllers/OfertaPracticaController.php`)**:
+  - En `canEditOferta(OfertaPractica $oferta)`: se incorporó la comprobación `$user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL])`, facultando al Coordinador Dual para editar (`ofertas.edit`), actualizar (`ofertas.update`), consultar solicitudes (`ofertas.solicitudes`) y eliminar (`ofertas.destroy`) cualquier oferta de prácticas, con independencia de si fue creada por un profesor, por una empresa o por otro usuario.
+  - En `canEnviarOferta(OfertaPractica $oferta)`: se garantizó que los usuarios con rol Coordinador Dual (`ROLE_COORDINADOR_DUAL`) tengan permisos directos para acceder al formulario de asignación (`ofertas.enviar-form`) y asignar o actualizar alumnos en la oferta (`ofertas.enviar`).
+  - En la vista de detalle de la oferta (`ofertas.show`), las variables `$thisCanEdit` y `$thisCanEnviar` se resuelven a `true` para los coordinadores duales, mostrando de manera clara los botones "Editar oferta" y "Asignar alumnos".
+- **Tests y Validación**:
+  - Creada suite de pruebas automatizada `tests/Feature/OfertaCoordinadorDualEditarYAsignarTest.php` con 7 tests y 31 aserciones superadas al 100%:
+    1. Edición y actualización por coordinador dual de ofertas creadas por profesores.
+    2. Edición y actualización por coordinador dual de ofertas creadas por empresas colaboradoras.
+    3. Asignación y envío de alumnos por coordinador dual a ofertas creadas por profesores.
+    4. Asignación y envío de alumnos por coordinador dual a ofertas creadas por empresas.
+    5. Visualización garantizada de los botones de acción ("Editar oferta" y "Asignar alumnos") en `ofertas.show` para coordinadores duales.
+    6. Mantenimiento de la restricción para profesores regulares (no creadores ni coordinadores), bloqueando su edición con 403 Forbidden.
+    7. Eliminación de ofertas por parte del coordinador dual.
+  - Verificada la suite completa de ofertas con 42 tests y 212 aserciones pasando al 100%.
+
 ## 2026-11-13 — Envío de mensajes por correo electrónico al alumnado de una oferta de prácticas
 
 - **Controlador y Lógica de Negocio (`app/Http/Controllers/OfertaPracticaController.php`)**:

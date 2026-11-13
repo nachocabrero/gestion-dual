@@ -1384,5 +1384,22 @@
         "priority": 80,
         "test_count": 8,
         "notes": "Implementado y verificado: 1) Incorporada acción de contacto 'Mensaje a alumnos' en la cabecera de la oferta y 'Contactar alumnado' en la sección de solicitudes de ofertas.show; 2) Desarrollado modal interactivo Alpine.js con listado de alumnos destinatarios activos (con avatar, email, selección individual y botones para marcar/desmarcar todos), campo de asunto preconfigurado y cuerpo del mensaje; 3) Creada ruta POST /ofertas/{oferta}/mensaje-alumnos con método OfertaPracticaController@enviarMensajeAlumnos y control de acceso estricto canContactarAlumnos (profesorado, coordinadores, admin y empresa colaboradora sobre sus propias ofertas); 4) Envío de correos electrónicos vía Mail/NotificacionMailable y NotificacionService a cada alumno seleccionado con datos de remitente y reply-to, creación de notificaciones in-app y registro en la tabla mensajes para trazabilidad; 5) Creada suite de pruebas automatizada OfertaMensajeAlumnosTest con 8 tests y 37 aserciones superadas al 100% y verificados 35 tests relacionados con 181 aserciones pasando."
+    },
+    {
+        "id": "ofertas-coordinador-dual-editar-y-asignar-alumnos",
+        "title": "Permiso a Coordinador Dual para editar cualquier oferta y asignarle alumnos sin importar quién la creó",
+        "description": "Cualquier usuario con rol Coordinador Dual puede editar ofertas de prácticas (acceso a ofertas.edit y ofertas.update) y asignarle alumnos (acceso a ofertas.enviar-form y ofertas.enviar), sin importar quién creara la oferta originalmente (profesor, empresa o administrador).",
+        "acceptance_criteria": [
+            "Coordinador Dual puede acceder a la edición (ofertas.edit) de ofertas creadas por profesores o empresas",
+            "Coordinador Dual puede actualizar los datos (ofertas.update) de ofertas creadas por profesores o empresas",
+            "Coordinador Dual visualiza el botón 'Editar oferta' en el detalle de la oferta (ofertas.show)",
+            "Coordinador Dual puede acceder al formulario de asignación (ofertas.enviar-form) y asignar alumnos (ofertas.enviar) a cualquier oferta",
+            "Coordinador Dual visualiza el botón 'Asignar alumnos' en el detalle de la oferta (ofertas.show)",
+            "Tests automatizados que verifiquen los permisos del Coordinador Dual frente a ofertas creadas por terceros"
+        ],
+        "status": "completed",
+        "priority": 81,
+        "test_count": 7,
+        "notes": "Implementado y verificado: 1) En OfertaPracticaController@canEditOferta se otorgó autorización completa a ROLE_COORDINADOR_DUAL ($user->hasAnyRole([User::ROLE_ADMIN, User::ROLE_COORDINADOR_DUAL])) para editar, actualizar, gestionar solicitudes y eliminar cualquier oferta con independencia de quién fuera su creador original (profesor, empresa o admin); 2) En canEnviarOferta se aseguró el permiso irrestricto de asignación a ofertas para coordinadores duales; 3) En ofertas.show se garantiza la visibilidad y funcionamiento de los botones 'Editar oferta' y 'Asignar alumnos'; 4) Creada suite de pruebas automatizada OfertaCoordinadorDualEditarYAsignarTest con 7 tests y 31 aserciones superadas al 100% y verificados 42 tests de ofertas con 212 aserciones pasando."
     }
 ]

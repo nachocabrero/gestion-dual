@@ -248,6 +248,9 @@ La aplicación gestiona:
   - En la vista de detalle (`ofertas.show`), si un usuario empresa intenta acceder a una oferta de otra empresa, el sistema devuelve un error 403 Forbidden.
   - La descarga de CVs (individual o masiva en ZIP) y la consulta de candidaturas de una oferta queda restringida exclusivamente a ofertas de la propia empresa.
   - En la creación de ofertas (`ofertas.create` y `ofertas.store`), el usuario empresa solo puede seleccionar y registrar ofertas para su propia empresa.
+- **Permisos de Coordinador Dual para edición y asignación de ofertas:**
+  - Cualquier usuario con rol Coordinador Dual (`ROLE_COORDINADOR_DUAL`) dispone de plenos permisos para editar ofertas de prácticas (formulario de edición `ofertas.edit` y actualización `ofertas.update`) y asignarle alumnos (formulario de asignación `ofertas.enviar-form` y confirmación de asignación `ofertas.enviar`), con independencia de quién fuera el creador original de la oferta (empresa colaboradora, profesorado o administrador).
+  - En la vista de detalle de la oferta (`ofertas.show`), los botones de acción "Editar oferta" y "Asignar alumnos" se muestran visibles y funcionales para los coordinadores duales en todas las ofertas del sistema.
 - **Comunicación y envío de mensajes por correo electrónico al alumnado de la oferta:**
   - En la vista de detalle de la oferta (`ofertas.show`), se incorpora la acción para contactar y remitir mensajes al alumnado candidato o asignado a dicha oferta.
   - Disponible tanto en la botonera superior de la oferta como en la cabecera de la sección de solicitudes/alumnado asignado para usuarios con permisos: profesorado, coordinadores duales, administradores y la empresa colaboradora propietaria de la oferta.
