@@ -35,66 +35,115 @@
                         </button>
                     </div>
 
-                    <div class="space-y-4">
-                        <div class="grid grid-cols-2 gap-4">
+                    <div class="space-y-5">
+                        <!-- Alumno y Curso -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <h3 class="text-sm font-medium text-gray-500">Alumno</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100">{{ $practica->alumno->user->name }}</p>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Alumno</h3>
+                                <p class="text-base font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->alumno->user->name }}</p>
                             </div>
                             <div>
-                                <h3 class="text-sm font-medium text-gray-500">Empresa</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100">{{ $practica->empresa->nombre }}</p>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <h3 class="text-sm font-medium text-gray-500">Tutor laboral</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100">{{ $practica->tutorLaboral->nombre ?? 'Sin asignar' }}</p>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-medium text-gray-500">Curso académico</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100">{{ $practica->cursoAcademico->nombre }}</p>
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Curso académico</h3>
+                                <p class="text-base font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->cursoAcademico->nombre }}</p>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-3 gap-4">
-                            <div>
-                                <h3 class="text-sm font-medium text-gray-500">Fecha inicio</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100">{{ $practica->fecha_inicio->format('d/m/Y') }}</p>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-medium text-gray-500">Fecha fin</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100">{{ $practica->fecha_fin ? $practica->fecha_fin->format('d/m/Y') : '...' }}</p>
-                            </div>
-                            <div>
-                                <h3 class="text-sm font-medium text-gray-500">Horas</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100">{{ $practica->horas_acumuladas }}h</p>
+                        <!-- Bloque Empresa y Responsable Legal -->
+                        <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-[#0048FE]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+                                <span>Empresa Colaboradora y Responsable</span>
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50/60 dark:bg-slate-700/30 p-3.5 rounded-xl border border-slate-100 dark:border-slate-700">
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Empresa</h3>
+                                    <p class="text-sm font-bold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->empresa->nombre }}</p>
+                                    @if($practica->empresa->cif)
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 font-mono mt-0.5">CIF: {{ $practica->empresa->cif }}</p>
+                                    @endif
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Persona responsable</h3>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
+                                        {{ $practica->empresa?->responsable_nombre ?: 'No especificado' }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">DNI responsable de empresa</h3>
+                                    <p class="text-sm font-semibold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+                                        {{ $practica->empresa?->responsable_dni ?: 'No especificado' }}
+                                    </p>
+                                </div>
                             </div>
                         </div>
 
-                        <div>
-                            <h3 class="text-sm font-medium text-gray-500">Convenio firmado</h3>
-                            <p class="text-sm text-gray-900 dark:text-gray-100">
-                                @if($practica->convenio_firmado)
-                                <span class="text-green-600 font-semibold">Sí</span>
-                                @else
-                                <span class="text-red-600 font-semibold">No</span>
-                                @endif
-                            </p>
+                        <!-- Bloque Tutor Laboral -->
+                        <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                <span>Tutoría Laboral</span>
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/60 dark:bg-slate-700/30 p-3.5 rounded-xl border border-slate-100 dark:border-slate-700">
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Tutor laboral asignado</h3>
+                                    <p class="text-sm font-bold text-gray-900 dark:text-gray-100 mt-0.5">
+                                        {{ $practica->tutorLaboral?->nombre ?: 'Sin asignar' }}
+                                    </p>
+                                    @if($practica->tutorLaboral?->email)
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $practica->tutorLaboral->email }}</p>
+                                    @endif
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">DNI del tutor laboral</h3>
+                                    <p class="text-sm font-semibold font-mono text-gray-900 dark:text-gray-100 mt-0.5">
+                                        {{ $practica->tutorLaboral?->dni ?: 'No especificado' }}
+                                    </p>
+                                </div>
+                            </div>
                         </div>
 
-                        <div>
-                            <h3 class="text-sm font-medium text-gray-500">Estado</h3>
-                            <p class="text-sm text-gray-900 dark:text-gray-100">
-                                @if($practica->estaEnCurso())
-                                <span class="text-blue-600 font-semibold">En curso</span>
-                                @elseif($practica->fecha_fin && $practica->fecha_fin < now())
-                                <span class="text-gray-600">Finalizada</span>
-                                @else
-                                <span class="text-yellow-600">Pendiente</span>
-                                @endif
-                            </p>
+                        <!-- Fechas y Horas -->
+                        <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
+                            <div class="grid grid-cols-3 gap-4">
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Fecha inicio</h3>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->fecha_inicio->format('d/m/Y') }}</p>
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Fecha fin</h3>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->fecha_fin ? $practica->fecha_fin->format('d/m/Y') : '...' }}</p>
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Horas acumuladas</h3>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->horas_acumuladas }}h</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Convenio firmado</h3>
+                                <p class="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
+                                    @if($practica->convenio_firmado)
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Sí</span>
+                                    @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">No</span>
+                                    @endif
+                                </p>
+                            </div>
+
+                            <div>
+                                <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Estado</h3>
+                                <p class="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
+                                    @if($practica->estaEnCurso())
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">En curso</span>
+                                    @elseif($practica->fecha_fin && $practica->fecha_fin < now())
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">Finalizada</span>
+                                    @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Pendiente</span>
+                                    @endif
+                                </p>
+                            </div>
                         </div>
                     </div>
 
@@ -102,7 +151,11 @@
                         @if(auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]))
                         <a href="{{ route('practicas.edit', $practica) }}" class="inline-flex items-center px-4 py-2 bg-yellow-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-yellow-700">Editar</a>
                         @endif
+                        @if(auth()->user()->hasRole(\App\Models\User::ROLE_ALUMNO))
+                        <a href="{{ route('dashboard') }}" class="inline-flex items-center px-4 py-2 bg-gray-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700">Volver</a>
+                        @else
                         <a href="{{ route('practicas.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-700">Volver</a>
+                        @endif
                     </div>
                 </div>
             </div>

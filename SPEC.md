@@ -292,6 +292,14 @@ La aplicación gestiona:
     4. Cada práctica creada almacena su `codigo_convenio` y dispone de un botón de un clic para copiarlo al portapapeles (`navigator.clipboard.writeText(...)`), visible en la oferta (`ofertas.show`), en el detalle de la práctica (`practicas.show`) y en el seguimiento por grupo (`practicas.grupos.show`).
     5. Los alumnos confirmados pasan a tener práctica asignada y son retirados automáticamente (`estado = 'retirado'`) de todas las demás ofertas de prácticas en las que figurasen como candidatos o con solicitud activa.
     6. Se notifica oficialmente al alumno la formalización definitiva de su práctica académica.
+- **Visualización de Responsable de Empresa y DNI de Tutor Laboral en la Vista de Práctica Confirmada:**
+  - En la vista de detalle de la práctica confirmada (`practicas.show`), se muestran de forma clara, estructurada y visible:
+    - Nombre de la persona responsable de la empresa colaboradora (`empresa.responsable_nombre`).
+    - DNI de la persona responsable de la empresa (`empresa.responsable_dni`).
+    - Nombre del tutor laboral asignado (`tutorLaboral.nombre`).
+    - DNI del tutor laboral asignado (`tutorLaboral.dni`).
+  - Si alguno de estos campos no está cumplimentado o no hay tutor laboral asignado, se muestra un texto elegante por defecto ("No especificado" / "Sin asignar").
+  - En las fichas donde se visualizan prácticas confirmadas (como `alumnos.show` y `practicas.grupos.show`), se refleja igualmente la persona responsable con su DNI y el tutor laboral con su DNI.
 - Alumno puede rechazar antes de que el convenio esté firmado
 - Alumno aceptado ve: datos empresa, tutor laboral, fechas, etc.
 - Creación de prácticas: en el formulario de creación de prácticas (`practicas.create`), los alumnos que están repitiendo 1º (`repitiendo_modulos_primero = true`) quedan excluidos del listado de selección.

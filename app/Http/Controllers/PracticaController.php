@@ -247,7 +247,7 @@ class PracticaController extends Controller
     public function show(Practica $practica): View
     {
         $user = auth()->user();
-        abort_unless($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR, \App\Models\User::ROLE_EMPRESA]), 403);
+        abort_unless($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR, \App\Models\User::ROLE_EMPRESA, \App\Models\User::ROLE_ALUMNO]), 403);
 
         $isAdminOrCoordinador = $user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
 
@@ -256,6 +256,8 @@ class PracticaController extends Controller
             abort_unless($empresa && (int) $practica->empresa_id === (int) $empresa->id, 403, 'No tienes permiso para acceder a prácticas de otra empresa.');
         } elseif (!$isAdminOrCoordinador && $user->hasRole(\App\Models\User::ROLE_PROFESOR)) {
             $this->authorizeProfesorPractica($user, $practica);
+        } elseif (!$isAdminOrCoordinador && $user->hasRole(\App\Models\User::ROLE_ALUMNO)) {
+            abort_unless($user->alumno && (int) $practica->alumno_id === (int) $user->alumno->id, 403, 'No tienes permiso para acceder a prácticas de otro alumno.');
         }
 
         $practica->load(['alumno.user', 'empresa', 'tutorLaboral', 'cursoAcademico']);

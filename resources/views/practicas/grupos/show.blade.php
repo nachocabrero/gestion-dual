@@ -494,7 +494,25 @@
                             </td>
                             @endif
                             <td class="text-slate-700 font-medium">
-                                {{ $item['empresa']->nombre }}
+                                <a href="{{ route('practicas.show', $item['practica']) }}" class="font-bold hover:text-[#0048FE] hover:underline block" title="Ver detalle de la práctica">
+                                    {{ $item['empresa']->nombre }}
+                                </a>
+                                @if($item['practica']->tutorLaboral)
+                                    <div class="text-[11px] text-slate-500 font-normal mt-0.5">
+                                        Tutor: {{ $item['practica']->tutorLaboral->nombre }}
+                                        @if($item['practica']->tutorLaboral->dni)
+                                            <span class="font-mono text-slate-400">({{ $item['practica']->tutorLaboral->dni }})</span>
+                                        @endif
+                                    </div>
+                                @endif
+                                @if($item['empresa']->responsable_nombre)
+                                    <div class="text-[11px] text-slate-400 font-normal">
+                                        Resp: {{ $item['empresa']->responsable_nombre }}
+                                        @if($item['empresa']->responsable_dni)
+                                            <span class="font-mono text-slate-400">({{ $item['empresa']->responsable_dni }})</span>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                             <td class="text-slate-500">
                                 {{ $item['practica']->oferta->especialidad_requerida ?? '—' }}
@@ -587,8 +605,28 @@
                     <div class="pt-2 border-t border-slate-100 text-xs space-y-1.5">
                         <div class="flex items-center justify-between">
                             <span class="text-slate-500 font-medium">Empresa:</span>
-                            <span class="font-bold text-slate-900">{{ $item['empresa']->nombre }}</span>
+                            <div class="text-right">
+                                <a href="{{ route('practicas.show', $item['practica']) }}" class="font-bold text-slate-900 hover:text-[#0048FE] hover:underline">
+                                    {{ $item['empresa']->nombre }}
+                                </a>
+                                @if($item['empresa']->responsable_nombre)
+                                    <div class="text-[10px] text-slate-400 font-normal">
+                                        Resp: {{ $item['empresa']->responsable_nombre }} @if($item['empresa']->responsable_dni)({{ $item['empresa']->responsable_dni }})@endif
+                                    </div>
+                                @endif
+                            </div>
                         </div>
+                        @if($item['practica']->tutorLaboral)
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 font-medium">Tutor laboral:</span>
+                            <span class="text-slate-700 font-medium text-right">
+                                {{ $item['practica']->tutorLaboral->nombre }}
+                                @if($item['practica']->tutorLaboral->dni)
+                                    <span class="font-mono text-slate-400 text-[10px]">({{ $item['practica']->tutorLaboral->dni }})</span>
+                                @endif
+                            </span>
+                        </div>
+                        @endif
                         <div class="flex items-center justify-between">
                             <span class="text-slate-500 font-medium">Especialidad:</span>
                             <span class="text-slate-600">{{ $item['practica']->oferta->especialidad_requerida ?? '—' }}</span>

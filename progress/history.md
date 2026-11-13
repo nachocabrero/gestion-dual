@@ -1,3 +1,25 @@
+## 2026-11-13 — Visualización del nombre y DNI del responsable de la empresa y DNI del tutor laboral en el detalle de la práctica
+
+- **Vista de Detalle de Práctica (`resources/views/practicas/show.blade.php`)**:
+  - Reestructurada la presentación visual de la práctica confirmada en bloques organizados y semánticos:
+    - **Empresa Colaboradora y Responsable**: visualiza el nombre de la empresa colaboradora, CIF, nombre de la persona responsable (`empresa.responsable_nombre`) y su DNI (`empresa.responsable_dni`).
+    - **Tutoría Laboral**: visualiza el nombre del tutor laboral asignado (`tutorLaboral.nombre`) y el DNI del tutor laboral (`tutorLaboral.dni`).
+    - Manejo elegante de campos nulos o no cumplimentados mostrando `"No especificado"` o `"Sin asignar"`.
+  - Botón de navegación "Volver" dinámico para redirigir al panel o al listado según el rol del usuario autenticado.
+- **Autorización y Control de Acceso (`app/Http/Controllers/PracticaController.php`)**:
+  - En `PracticaController@show`: autorizada la visualización para usuarios con rol Alumno (`ROLE_ALUMNO`) exclusivamente respecto a sus propias prácticas (`(int) $practica->alumno_id === (int) $user->alumno?->id`), bloqueando intentos de acceso no autorizados con error 403 Forbidden.
+- **Vistas Complementarias (`resources/views/alumnos/show.blade.php`, `resources/views/practicas/grupos/show.blade.php`, `app/Http/Controllers/GrupoPracticaController.php`)**:
+  - En la ficha del alumno (`alumnos.show`), sección "Prácticas / FCT en Curso": se detalla el responsable de la empresa (con su DNI) y el tutor laboral (con su DNI) junto a un enlace directo para consultar el detalle completo de la práctica.
+  - En el seguimiento de prácticas por grupo (`practicas.grupos.show`): tanto en la tabla para escritorio como en las tarjetas móviles, se incluye la información del responsable de empresa, su DNI y el tutor laboral con su DNI, optimizando la consulta con carga ansiosa (`with('tutorLaboral')`) en el controlador.
+- **Tests y Validación (`tests/Feature/PracticaShowResponsableYDniTest.php`)**:
+  - Creada suite de pruebas automatizadas con 6 tests y 27 aserciones verificando:
+    - Visualización del nombre del responsable, su DNI y el DNI del tutor laboral en `practicas.show`.
+    - Manejo correcto de valores por defecto cuando los datos no están cumplimentados.
+    - Acceso autorizado para el alumno a su propia práctica confirmada.
+    - Restricción 403 para alumnos que intenten consultar la práctica de otro compañero.
+    - Visualización de los datos del responsable y tutor en `alumnos.show` y `practicas.grupos.show`.
+  - Verificados 39 tests de prácticas y convenios con 118 aserciones pasando al 100%.
+
 ## 2026-11-13 — Formalizar oferta de prácticas a prácticas oficiales con código de convenio copiable y exclusión de otras ofertas
 
 - **Base de Datos y Modelo (`database/migrations/2026_11_13_120000_add_codigo_convenio_to_practicas_table.php`, `app/Models/Practica.php`)**:

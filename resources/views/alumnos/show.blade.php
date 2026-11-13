@@ -485,19 +485,42 @@
                 <div class="space-y-3">
                     @foreach($alumno->practicas as $practica)
                     <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div>
-                            <h4 class="font-bold text-slate-900 text-sm">{{ $practica->empresa->nombre ?? 'Empresa no asignada' }}</h4>
-                            <p class="text-xs text-slate-500 mt-0.5">
-                                @if($practica->fecha_inicio)
-                                    Desde {{ $practica->fecha_inicio->format('d/m/Y') }}
-                                    @if($practica->fecha_fin) hasta {{ $practica->fecha_fin->format('d/m/Y') }} @endif
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-slate-900 text-sm">{{ $practica->empresa->nombre ?? 'Empresa no asignada' }}</h4>
+                                <a href="{{ route('practicas.show', $practica) }}" class="text-xs text-[#0048FE] hover:underline font-semibold inline-flex items-center gap-0.5">
+                                    <span>Ver práctica</span>
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                                </a>
+                            </div>
+                            <div class="text-xs text-slate-500 mt-1 space-y-0.5">
+                                @if($practica->empresa?->responsable_nombre)
+                                    <div>
+                                        <span class="text-slate-400">Responsable empresa:</span>
+                                        <strong class="text-slate-700 font-semibold">{{ $practica->empresa->responsable_nombre }}</strong>
+                                        @if($practica->empresa->responsable_dni)
+                                            <span class="font-mono text-slate-500">({{ $practica->empresa->responsable_dni }})</span>
+                                        @endif
+                                    </div>
                                 @endif
                                 @if($practica->tutorLaboral)
-                                    · Tutor laboral: {{ $practica->tutorLaboral->nombre }}
+                                    <div>
+                                        <span class="text-slate-400">Tutor laboral:</span>
+                                        <strong class="text-slate-700 font-semibold">{{ $practica->tutorLaboral->nombre }}</strong>
+                                        @if($practica->tutorLaboral->dni)
+                                            <span class="font-mono text-slate-500">(DNI: {{ $practica->tutorLaboral->dni }})</span>
+                                        @endif
+                                    </div>
                                 @endif
-                            </p>
+                                @if($practica->fecha_inicio)
+                                    <div class="text-slate-400">
+                                        Desde {{ $practica->fecha_inicio->format('d/m/Y') }}
+                                        @if($practica->fecha_fin) hasta {{ $practica->fecha_fin->format('d/m/Y') }} @endif
+                                    </div>
+                                @endif
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 shrink-0">
                             <span class="stitch-badge-neutral text-xs font-semibold">
                                 {{ $practica->horas_acumuladas }}h acumuladas
                             </span>

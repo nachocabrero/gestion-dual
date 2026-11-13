@@ -1420,5 +1420,21 @@
         "priority": 82,
         "test_count": 8,
         "notes": "Implementado y verificado: 1) Añadido campo 'codigo_convenio' en la tabla 'practicas' con migración y métodos de generación normalizados en el modelo Practica con formato {GRUPO}_{EMPRESA}_{ALUMNO} (ej. 2DAW M_Innovasur_A. Megías); 2) Incorporado botón 'Formalizar prácticas' y modal interactivo en ofertas.show permitiendo a docentes, coordinadores duales y administradores marcar los alumnos confirmados que realizarán las prácticas; 3) Ruta POST /ofertas/{oferta}/formalizar-practicas con transacción que crea la Práctica oficial, genera su código de convenio, cierra la oferta ('cerrada'), notifica formalmente al alumnado y retira automáticamente las solicitudes del alumno en todas las demás ofertas ('retirado'); 4) Botones de copia al portapapeles ('navigator.clipboard.writeText') con feedback visual integrados en ofertas.show, practicas.show y practicas.grupos.show; 5) Creada suite automatizada FormalizarOfertaAPracticasTest con 8 tests y 32 aserciones superados al 100% y verificados 64 tests relacionados con 243 aserciones pasando."
+    },
+    {
+        "id": "practica-vista-responsable-empresa-y-dni-tutor-laboral",
+        "title": "Visualización del nombre y DNI del responsable de la empresa y DNI del tutor laboral en el detalle de la práctica",
+        "description": "En la vista de detalle de la práctica confirmada (practicas.show y vistas asociadas), mostrar de forma clara y visible el nombre de la persona responsable de la empresa, su DNI y el DNI del tutor laboral asignado.",
+        "acceptance_criteria": [
+            "En practicas.show se visualiza el nombre de la persona responsable de la empresa (empresa.responsable_nombre)",
+            "En practicas.show se visualiza el DNI de la persona responsable de la empresa (empresa.responsable_dni)",
+            "En practicas.show se visualiza el DNI del tutor laboral asignado a la práctica (tutorLaboral.dni)",
+            "Manejo elegante cuando alguno de los campos no esté cumplimentado (mostrando 'No especificado' o '—')",
+            "Tests automatizados que verifiquen la correcta visualización del responsable, DNI de empresa y DNI del tutor laboral en la práctica"
+        ],
+        "status": "completed",
+        "priority": 83,
+        "test_count": 6,
+        "notes": "Implementado y verificado: 1) En practicas.show se reestructuró la ficha de detalle de la práctica confirmada incorporando bloques dedicados para 'Empresa Colaboradora y Responsable' (con nombre de la persona responsable y su DNI) y 'Tutoría Laboral' (con nombre del tutor laboral y su DNI), manejando valores por defecto elegantes ('No especificado' / 'Sin asignar'); 2) En PracticaController@show se autorizó a los alumnos (ROLE_ALUMNO) el acceso directo y seguro a la ficha de su propia práctica (con control 403 ante intentos de acceso a prácticas ajenas); 3) En la vista de perfil de alumno (alumnos.show) y en el seguimiento de prácticas por grupo (practicas.grupos.show, tanto vista de escritorio como tarjetas móviles), se añadieron los detalles del responsable de empresa, su DNI y el DNI del tutor laboral asignado junto a enlaces directos a la práctica; 4) Creada suite automatizada PracticaShowResponsableYDniTest con 6 tests y 27 aserciones superadas al 100%, verificados 39 tests de prácticas con 118 aserciones pasando."
     }
 ]

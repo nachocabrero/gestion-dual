@@ -270,7 +270,7 @@ class GrupoPracticaController extends Controller
 
         $practicas = Practica::whereIn('alumno_id', $alumnosIds)
             ->where('curso_academico_id', $cursoActual?->id)
-            ->with(['alumno.user', 'empresa', 'oferta'])
+            ->with(['alumno.user', 'empresa', 'oferta', 'tutorLaboral'])
             ->get()
             ->sortBy(fn($p) => \App\Support\StrSort::normalize($p->alumno->user->name ?? ''));
 
