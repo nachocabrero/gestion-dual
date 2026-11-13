@@ -1,3 +1,41 @@
+## 2026-11-13 — Formalizar oferta de prácticas a prácticas oficiales con código de convenio copiable y exclusión de otras ofertas
+
+- **Base de Datos y Modelo (`database/migrations/2026_11_13_120000_add_codigo_convenio_to_practicas_table.php`, `app/Models/Practica.php`)**:
+  - Incorporada columna `codigo_convenio` (string 120, nullable, indexada) a la tabla `practicas`.
+  - En `Practica.php`:
+    - Añadido `codigo_convenio` a `$fillable`.
+    - Implementados métodos generadores normalizados:
+      - `generarCodigoGrupo(?Grupo $grupo)`: genera el código del grupo a partir del curso, ciclo y turno (ej. `2DAW M`, `2DAW T`, `1DAM M`).
+      - `generarCodigoEmpresa(?Empresa $empresa)`: extrae las 9 primeras letras/caracteres del nombre de la empresa colaboradora (ej. `Innovasur`, `Aircury`, `Academia`).
+      - `generarCodigoAlumno(?string $nombreCompleto)`: formatea la inicial del nombre de pila seguido de punto y primer apellido (ej. `A. Megías` para Alejandro Megías Moles o Antonio Megías).
+      - `generarCodigoConvenio(?Grupo $grupo, ?Empresa $empresa, ?Alumno $alumno)`: combina los elementos en el formato especificado `{GRUPO}_{EMPRESA}_{ALUMNO}` (ej. `2DAW M_Innovasur_A. Megías`).
+      - `generarCodigoConvenioParaPractica(Practica $practica)`: resuelve automáticamente el grupo correspondiente y genera el código de convenio de la práctica.
+    - Hook de modelo `booted()` con evento `creating` para auto-generar el código de convenio si no se proporciona expresamente.
+- **Controlador y Reglas de Negocio (`app/Http/Controllers/OfertaPracticaController.php`, `app/Http/Controllers/PracticaController.php`)**:
+  - Implementado `canFormalizarPracticas(OfertaPractica $oferta): bool`, autorizando a usuarios con rol `admin`, `coordinador_dual` o `profesor` para formalizar las ofertas (las empresas no formalizan convenios académicos de forma unilateral).
+  - Implementado `formalizarPracticas(Request $request, OfertaPractica $oferta): RedirectResponse`:
+    - Valida los `alumno_ids` seleccionados por el docente/coordinador/admin.
+    - Ejecuta en una transacción de base de datos la creación/actualización del registro de `Practica` para cada alumno confirmado con su correspondiente `codigo_convenio`.
+    - Marca la solicitud del alumno en dicha oferta como `aceptado`.
+    - Retira automáticamente al alumno de todas las demás ofertas activas en las que figurase (`SolicitudPractica::where('alumno_id', $alumnoId)->where('oferta_id', '!=', $ofertaId)->whereIn('estado', ['pendiente', 'aceptado'])->update(['estado' => 'retirado'])`).
+    - Actualiza el estado de la oferta a `cerrada`.
+    - Envía notificación oficial al alumno mediante `NotificacionService::practicaFormalizada`.
+    - Marca las candidaturas no seleccionadas de esa oferta como `rechazado`.
+  - En `PracticaController@store`: se añade la extracción automática del alumno de otras ofertas (`retirado`) cuando se crea una práctica vinculada a una oferta.
+- **Rutas (`routes/web.php`)**:
+  - Registrada la ruta `POST /ofertas/{oferta}/formalizar-practicas` con nombre `ofertas.formalizar-practicas`.
+- **Interfaz de Usuario y Botones de Copia (`ofertas/show.blade.php`, `practicas/show.blade.php`, `practicas/grupos/show.blade.php`)**:
+  - En `ofertas/show.blade.php`:
+    - Añadido botón "Formalizar prácticas" en la botonera superior y en la barra de acciones de candidaturas para ofertas no cerradas.
+    - Desarrollado modal interactivo Alpine.js que lista a los candidatos con casillas de verificación, vista previa en tiempo real de su Código de Convenio generado, selector de fechas y tutor laboral.
+    - Banner informativo tras la formalización que detalla los códigos generados y ofrece botón de copiar para cada alumno.
+    - En la tabla de alumnado asignado, para cada alumno con práctica creada se muestra el distintivo de su `codigo_convenio` junto a un botón de copia al portapapeles (`navigator.clipboard.writeText`) con feedback reactivo "¡Copiado!".
+  - En `practicas/show.blade.php`: incorporado bloque destacado con el código de convenio y botón de copia.
+  - En `practicas/grupos/show.blade.php`: agregada la columna "Código Convenio" con botón de copia en la tabla de escritorio y en las tarjetas para dispositivos móviles.
+- **Tests y Validación**:
+  - Creada suite de pruebas automatizada `tests/Feature/FormalizarOfertaAPracticasTest.php` con 8 tests y 32 aserciones superados al 100%.
+  - Ejecutada suite completa de verificación relacionada con 64 tests y 243 aserciones pasando al 100%.
+
 ## 2026-11-13 — Permiso a Coordinador Dual para editar cualquier oferta y asignarle alumnos sin importar creador
 
 - **Controlador y Reglas de Autorización (`app/Http/Controllers/OfertaPracticaController.php`)**:

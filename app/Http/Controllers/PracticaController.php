@@ -215,6 +215,14 @@ class PracticaController extends Controller
                     ->where('alumno_id', $validated['alumno_id'])
                     ->update(['estado' => 'aceptado']);
 
+                \App\Models\SolicitudPractica::where('alumno_id', $validated['alumno_id'])
+                    ->where('oferta_id', '!=', $oferta->id)
+                    ->whereIn('estado', ['pendiente', 'aceptado'])
+                    ->update([
+                        'estado' => 'retirado',
+                        'motivo_rechazo' => 'Práctica formalizada en ' . ($oferta->empresa?->nombre ?? 'otra oferta'),
+                    ]);
+
                 if ($oferta->practicas()->count() >= $oferta->num_alumnos) {
                     $oferta->update(['estado' => 'cerrada']);
                 }

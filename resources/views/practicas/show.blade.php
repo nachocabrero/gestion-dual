@@ -16,6 +16,25 @@
                     </div>
                     @endif
 
+                    @php
+                        $codigoConv = $practica->codigo_convenio ?: \App\Models\Practica::generarCodigoConvenioParaPractica($practica);
+                    @endphp
+                    <div class="mb-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-700/40 border border-slate-200 dark:border-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-3" x-data="{ copiado: false }">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Código de Convenio</h3>
+                            <p class="text-base font-mono font-bold text-slate-900 dark:text-white mt-0.5 select-all">
+                                {{ $codigoConv }}
+                            </p>
+                        </div>
+                        <button type="button"
+                                @click="navigator.clipboard.writeText('{{ $codigoConv }}'); copiado = true; setTimeout(() => copiado = false, 2000)"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-[#0048FE] text-white hover:bg-blue-700 transition-colors shadow-sm self-start sm:self-auto">
+                            <svg x-show="!copiado" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                            <svg x-show="copiado" class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span x-text="copiado ? '¡Código copiado!' : 'Copiar código de convenio'"></span>
+                        </button>
+                    </div>
+
                     <div class="space-y-4">
                         <div class="grid grid-cols-2 gap-4">
                             <div>

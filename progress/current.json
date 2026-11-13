@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "formalizar-oferta-a-practicas-codigo-convenio",
         "ofertas-coordinador-dual-editar-y-asignar-alumnos",
         "oferta-mensaje-correo-alumnos",
         "root-redirect-auth-and-sidebar-cleanup-profile-logout",
@@ -87,6 +88,7 @@
         "oferta-descarga-cvs"
     ],
     "completed_tasks": [
+        "formalizar-oferta-a-practicas-codigo-convenio",
         "permitir-profesores-editar-grupos-y-modulos-perfil-docente",
         "renombrar-columnas-practicas-cursos-y-vaciar-primero",
         "eliminar-bloque-observaciones-y-ordenar-por-puesto-practicas-grupos",

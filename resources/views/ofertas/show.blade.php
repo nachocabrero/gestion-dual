@@ -16,13 +16,22 @@
 @section('content')
 <div class="py-12" x-data="{
     modalMensajeOpen: false,
+    modalFormalizarOpen: false,
     alumnosSeleccionados: {{ json_encode($oferta->solicitudes->pluck('alumno_id')->map(fn($id) => (int)$id)->values()->all()) }},
     todosAlumnosIds: {{ json_encode($oferta->solicitudes->pluck('alumno_id')->map(fn($id) => (int)$id)->values()->all()) }},
+    alumnosFormalizar: {{ json_encode($oferta->solicitudes->pluck('alumno_id')->map(fn($id) => (int)$id)->values()->all()) }},
+    todosFormalizarIds: {{ json_encode($oferta->solicitudes->pluck('alumno_id')->map(fn($id) => (int)$id)->values()->all()) }},
     seleccionarTodos() {
         this.alumnosSeleccionados = [...this.todosAlumnosIds];
     },
     deseleccionarTodos() {
         this.alumnosSeleccionados = [];
+    },
+    seleccionarTodosFormalizar() {
+        this.alumnosFormalizar = [...this.todosFormalizarIds];
+    },
+    deseleccionarTodosFormalizar() {
+        this.alumnosFormalizar = [];
     }
 }">
     <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
@@ -31,6 +40,37 @@
             <div class="mb-6 p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-800 dark:text-emerald-300 text-sm flex items-center gap-2">
                 <svg class="w-5 h-5 shrink-0 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                 <span>{{ session('success') }}</span>
+            </div>
+        @endif
+
+        @if(session('codigos_formalizados'))
+            <div class="mb-6 p-5 bg-emerald-50 dark:bg-emerald-950/40 border-2 border-emerald-300 dark:border-emerald-700 rounded-2xl shadow-sm">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 dark:text-white text-base">Prácticas formalizadas con éxito</h3>
+                        <p class="text-xs text-slate-600 dark:text-slate-300">Se han generado los siguientes códigos oficiales de convenio:</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                    @foreach(session('codigos_formalizados') as $item)
+                        <div x-data="{ copiado: false }" class="p-3 bg-white dark:bg-slate-800 rounded-xl border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3 shadow-xs">
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-900 dark:text-white truncate">{{ $item['alumno'] }}</p>
+                                <p class="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400 select-all truncate mt-0.5">{{ $item['codigo'] }}</p>
+                            </div>
+                            <button type="button"
+                                    @click="navigator.clipboard.writeText('{{ $item['codigo'] }}'); copiado = true; setTimeout(() => copiado = false, 2000)"
+                                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 dark:bg-emerald-900/60 dark:text-emerald-200 transition-colors shrink-0">
+                                <svg x-show="!copiado" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                                <svg x-show="copiado" class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                <span x-text="copiado ? '¡Copiado!' : 'Copiar'"></span>
+                            </button>
+                        </div>
+                    @endforeach
+                </div>
             </div>
         @endif
 
@@ -116,6 +156,14 @@
                                     </span>
                                 </span>
                             @endif
+                        @endif
+
+                        @if($thisCanFormalizar && $oferta->estado !== 'cerrada' && $oferta->solicitudes->count() > 0)
+                            <button type="button" @click="modalFormalizarOpen = true"
+                                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-lg shadow-emerald-600/30 hover:bg-emerald-700 transition-colors">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Formalizar prácticas</span>
+                            </button>
                         @endif
 
                         @if($thisCanContactarAlumnos && $oferta->solicitudes->count() > 0)
@@ -301,6 +349,15 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    @if($thisCanFormalizar && $oferta->estado !== 'cerrada' && $oferta->solicitudes->count() > 0)
+                        <button type="button" @click="modalFormalizarOpen = true"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm shadow-emerald-600/30 transition-all"
+                                title="Formalizar la oferta a prácticas oficiales para los alumnos seleccionados">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>Formalizar prácticas</span>
+                        </button>
+                    @endif
+
                     @if($thisCanContactarAlumnos && $oferta->solicitudes->count() > 0)
                         <button type="button" @click="modalMensajeOpen = true"
                                 class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-600/30 transition-all"
@@ -385,9 +442,29 @@
                             @endphp
                             <td class="px-6 py-4">
                                 @if($esAsignado)
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                                        Asignado
-                                    </span>
+                                    <div class="flex flex-col gap-1.5 items-start">
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                            Asignado
+                                        </span>
+                                        @php
+                                            $codigoConv = $practicaAsignada->codigo_convenio ?: \App\Models\Practica::generarCodigoConvenioParaPractica($practicaAsignada);
+                                        @endphp
+                                        @if($codigoConv)
+                                            <div x-data="{ copiado: false }" class="inline-flex items-center gap-1">
+                                                <code class="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700/70 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-600 select-all" title="Código de convenio oficial">
+                                                    {{ $codigoConv }}
+                                                </code>
+                                                <button type="button"
+                                                        @click="navigator.clipboard.writeText('{{ $codigoConv }}'); copiado = true; setTimeout(() => copiado = false, 2000)"
+                                                        class="p-1 rounded text-slate-400 hover:text-[#0048FE] dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                                                        :title="copiado ? '¡Copiado!' : 'Copiar código de convenio'">
+                                                    <svg x-show="!copiado" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                                                    <svg x-show="copiado" class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                                </button>
+                                                <span x-show="copiado" x-transition class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400" style="display: none;">¡Copiado!</span>
+                                            </div>
+                                        @endif
+                                    </div>
                                 @elseif($solicitud->estado === 'aceptado')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300" title="Candidato preseleccionado">
                                         Candidato
@@ -608,6 +685,171 @@
                                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-indigo-600/25 transition-all">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
                             <span>Enviar mensaje por email</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        @endif
+
+        @if($thisCanFormalizar && $oferta->estado !== 'cerrada')
+        <!-- Modal Formalizar Prácticas -->
+        <div x-show="modalFormalizarOpen"
+             x-cloak
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0"
+             x-transition:enter-end="opacity-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100"
+             x-transition:leave-end="opacity-0"
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs"
+             style="display: none;">
+
+            <div @click.away="modalFormalizarOpen = false"
+                 class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-5 border border-slate-200 dark:border-slate-700 max-h-[90vh] overflow-y-auto">
+
+                <!-- Cabecera del Modal -->
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-base text-slate-900 dark:text-white font-display">
+                                Formalizar Oferta a Prácticas
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">
+                                Confirmar asignación oficial en {{ $oferta->empresa?->nombre }}
+                            </p>
+                        </div>
+                    </div>
+                    <button type="button" @click="modalFormalizarOpen = false" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form action="{{ route('ofertas.formalizar-practicas', $oferta) }}" method="POST" class="space-y-4">
+                    @csrf
+
+                    <!-- Alumnos a formalizar -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                                Alumnos confirmados para la práctica (<span x-text="alumnosFormalizar.length"></span> de {{ $oferta->solicitudes->count() }}) *
+                            </label>
+                            <div class="flex items-center gap-2 text-xs">
+                                <button type="button" @click="seleccionarTodosFormalizar()" class="text-emerald-600 hover:text-emerald-800 font-semibold hover:underline">
+                                    Marcar todos
+                                </button>
+                                <span class="text-slate-300 dark:text-slate-600">|</span>
+                                <button type="button" @click="deseleccionarTodosFormalizar()" class="text-slate-500 hover:text-slate-700 font-semibold hover:underline">
+                                    Desmarcar todos
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700 p-1 bg-slate-50/50 dark:bg-slate-900/40 custom-scrollbar">
+                            @foreach($oferta->solicitudes as $solicitud)
+                            @php
+                                $alumno = $solicitud->alumno;
+                                $grupoAlumno = null;
+                                if ($oferta->grupos && $oferta->grupos->isNotEmpty()) {
+                                    $grupoAlumno = $alumno?->grupos?->whereIn('id', $oferta->grupos->pluck('id'))->first();
+                                }
+                                if (!$grupoAlumno) {
+                                    $grupoAlumno = $alumno?->gruposActuales()?->first() ?? $alumno?->grupos?->first() ?? $oferta->grupos->first();
+                                }
+                                $codigoPreview = \App\Models\Practica::generarCodigoConvenio($grupoAlumno, $oferta->empresa, $alumno);
+                            @endphp
+                            <label class="flex items-center gap-3 p-2.5 hover:bg-white dark:hover:bg-slate-800 rounded-lg cursor-pointer transition-colors">
+                                <input type="checkbox" name="alumno_ids[]" value="{{ $solicitud->alumno_id }}"
+                                       x-model="alumnosFormalizar"
+                                       class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4">
+                                <div class="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xs font-bold shrink-0">
+                                    {{ strtoupper(substr($alumno?->user?->name ?? 'A', 0, 1)) }}
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">
+                                            {{ $alumno?->user?->name ?? 'Alumno' }}
+                                        </span>
+                                        <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                            {{ $grupoAlumno?->nombre ?? 'Grupo' }}
+                                        </span>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 mt-0.5">
+                                        <span class="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Código convenio:</span>
+                                        <code class="text-[11px] font-mono font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 truncate">
+                                            {{ $codigoPreview }}
+                                        </code>
+                                    </div>
+                                </div>
+                            </label>
+                            @endforeach
+                        </div>
+                        <p x-show="alumnosFormalizar.length === 0" class="text-xs text-rose-600 mt-1 font-medium" style="display: none;">
+                            ⚠️ Debes seleccionar al menos un alumno para formalizar la práctica.
+                        </p>
+                    </div>
+
+                    <!-- Datos complementarios de la práctica -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="fecha_inicio" class="block mb-1 font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                                Fecha de inicio
+                            </label>
+                            <input type="date" id="fecha_inicio" name="fecha_inicio"
+                                   value="{{ date('Y-m-d') }}"
+                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label for="fecha_fin" class="block mb-1 font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                                Fecha de finalización
+                            </label>
+                            <input type="date" id="fecha_fin" name="fecha_fin"
+                                   value="{{ date('Y-m-d', strtotime('+3 months')) }}"
+                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-700 dark:text-white">
+                        </div>
+                    </div>
+
+                    @if($oferta->empresa && $oferta->empresa->tutoresLaborales->isNotEmpty())
+                    <div>
+                        <label for="tutor_laboral_id" class="block mb-1 font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                            Tutor laboral de la empresa
+                        </label>
+                        <select id="tutor_laboral_id" name="tutor_laboral_id"
+                                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-700 dark:text-white">
+                            <option value="">-- Asignar más adelante o primer tutor --</option>
+                            @foreach($oferta->empresa->tutoresLaborales as $tutor)
+                                <option value="{{ $tutor->id }}">{{ $tutor->nombre }} ({{ $tutor->puesto ?? 'Tutor' }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    @endif
+
+                    <!-- Aviso de consecuencias de la formalización -->
+                    <div class="p-3.5 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                        <p class="font-bold flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                            <span>Efectos de la formalización:</span>
+                        </p>
+                        <ul class="list-disc list-inside space-y-0.5 text-amber-800 dark:text-amber-300 pl-1">
+                            <li>La oferta pasará automáticamente a estado <strong>cerrada</strong>.</li>
+                            <li>Se generará una <strong>práctica oficial</strong> con su correspondiente código de convenio.</li>
+                            <li>Los alumnos confirmados <strong>serán retirados automáticamente de las demás ofertas</strong>.</li>
+                        </ul>
+                    </div>
+
+                    <!-- Botones de Acción -->
+                    <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-700">
+                        <button type="button" @click="modalFormalizarOpen = false"
+                                class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors">
+                            Cancelar
+                        </button>
+                        <button type="submit" :disabled="alumnosFormalizar.length === 0"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-emerald-600/25 transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            <span>Confirmar y formalizar prácticas</span>
                         </button>
                     </div>
                 </form>

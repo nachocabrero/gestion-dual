@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Alumno;
 use App\Models\Ciclo;
 use App\Models\Empresa;
+use App\Models\CursoAcademico;
 use App\Models\Grupo;
 use App\Models\Mensaje;
 use App\Models\OfertaPractica;
+use App\Models\Practica;
 use App\Models\SolicitudPractica;
 use App\Models\User;
 use App\Services\EvaluacionGrupoService;
@@ -242,11 +244,11 @@ class OfertaPracticaController extends Controller
         }
 
         $oferta->load([
-            'empresa',
+            'empresa.tutoresLaborales',
             'creador',
-            'solicitudes' => fn($q) => $q->whereIn('estado', ['aceptado', 'pendiente'])->with(['alumno.user', 'alumno.practicas']),
-            'grupos',
-            'practicas',
+            'solicitudes' => fn($q) => $q->whereIn('estado', ['aceptado', 'pendiente'])->with(['alumno.user', 'alumno.practicas', 'alumno.grupos.linea.ciclo']),
+            'grupos.linea.ciclo',
+            'practicas.alumno.user',
         ]);
 
         $solicitudesRetiradas = $oferta->solicitudes()
@@ -256,6 +258,7 @@ class OfertaPracticaController extends Controller
 
         $thisCanEdit = $this->canEditOferta($oferta);
         $thisCanEnviar = $this->canEnviarOferta($oferta);
+        $thisCanFormalizar = $this->canFormalizarPracticas($oferta);
         $thisCanDescargarCvs = $this->canDescargarCvs($oferta);
         $thisCanContactarAlumnos = $this->canContactarAlumnos($oferta);
 
@@ -269,7 +272,7 @@ class OfertaPracticaController extends Controller
             ? $oferta->solicitudes()->where('alumno_id', $alumno->id)->first()
             : null;
 
-        return view('ofertas.show', compact('oferta', 'thisCanEdit', 'thisCanEnviar', 'thisCanDescargarCvs', 'thisCanContactarAlumnos', 'totalCvsDisponibles', 'miSolicitud', 'solicitudesRetiradas'));
+        return view('ofertas.show', compact('oferta', 'thisCanEdit', 'thisCanEnviar', 'thisCanFormalizar', 'thisCanDescargarCvs', 'thisCanContactarAlumnos', 'totalCvsDisponibles', 'miSolicitud', 'solicitudesRetiradas'));
     }
 
     /**
@@ -840,6 +843,156 @@ class OfertaPracticaController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * Comprobar si el usuario autenticado tiene permiso para formalizar prácticas de la oferta.
+     */
+    public function canFormalizarPracticas(OfertaPractica $oferta): bool
+    {
+        $user = auth()->user();
+        if (!$user) {
+            return false;
+        }
+
+        // Admin, Coordinador Dual y Profesores pueden formalizar prácticas
+        if ($user->hasAnyRole([User::ROLE_ADMIN, User::ROLE_COORDINADOR_DUAL, User::ROLE_PROFESOR])) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Formalizar una oferta de prácticas a prácticas oficiales con código de convenio normalizado.
+     */
+    public function formalizarPracticas(Request $request, OfertaPractica $oferta): RedirectResponse
+    {
+        abort_unless($this->canFormalizarPracticas($oferta), 403, 'No tienes permisos para formalizar prácticas de esta oferta.');
+
+        if ($oferta->estado === 'cerrada') {
+            return back()->withErrors(['error' => 'Esta oferta ya ha sido cerrada previamente.']);
+        }
+
+        $validated = $request->validate([
+            'alumno_ids' => ['required', 'array', 'min:1'],
+            'alumno_ids.*' => ['integer', 'exists:alumnos,id'],
+            'fecha_inicio' => ['nullable', 'date'],
+            'fecha_fin' => ['nullable', 'date', 'after_or_equal:fecha_inicio'],
+            'tutor_laboral_id' => ['nullable', 'exists:tutores_laborales,id'],
+        ], [
+            'alumno_ids.required' => 'Selecciona al menos un alumno para formalizar sus prácticas.',
+            'alumno_ids.min' => 'Selecciona al menos un alumno para formalizar sus prácticas.',
+        ]);
+
+        $selectedIds = array_map('intval', $validated['alumno_ids']);
+
+        // Cargar alumnos seleccionados
+        $alumnos = Alumno::whereIn('id', $selectedIds)
+            ->with(['user', 'grupos.linea.ciclo'])
+            ->get();
+
+        // Validar que todos los alumnos seleccionados puedan hacer prácticas
+        foreach ($alumnos as $alumno) {
+            if (!$alumno->puedeHacerPracticas()) {
+                return back()->withErrors(['alumno_ids' => "El alumno {$alumno->user->name} no puede realizar prácticas este curso."]);
+            }
+        }
+
+        $oferta->loadMissing(['empresa.tutoresLaborales', 'grupos.linea.ciclo']);
+
+        $cursoAcademicoId = $oferta->curso_academico_id
+            ?? CursoAcademico::active()->orderBy('fecha_inicio', 'desc')->first()?->id;
+
+        $fechaInicio = !empty($validated['fecha_inicio']) ? $validated['fecha_inicio'] : now()->toDateString();
+        $fechaFin = !empty($validated['fecha_fin']) ? $validated['fecha_fin'] : now()->addMonths(3)->toDateString();
+        $tutorLaboralId = $validated['tutor_laboral_id'] ?? $oferta->empresa?->tutoresLaborales?->first()?->id;
+
+        $codigosGenerados = [];
+
+        DB::transaction(function () use ($oferta, $alumnos, $selectedIds, $cursoAcademicoId, $fechaInicio, $fechaFin, $tutorLaboralId, &$codigosGenerados) {
+            foreach ($alumnos as $alumno) {
+                // Resolver el grupo más representativo para el alumno en esta oferta
+                $grupo = null;
+                if ($oferta->grupos && $oferta->grupos->isNotEmpty()) {
+                    $grupo = $alumno->grupos->whereIn('id', $oferta->grupos->pluck('id'))->first();
+                }
+                if (!$grupo) {
+                    $grupo = $alumno->gruposActuales()?->first() ?? $alumno->grupos?->first();
+                }
+                if (!$grupo && $oferta->grupos) {
+                    $grupo = $oferta->grupos->first();
+                }
+
+                $codigoConvenio = Practica::generarCodigoConvenio($grupo, $oferta->empresa, $alumno);
+
+                // Crear o actualizar la práctica de este alumno en esta oferta
+                $practica = Practica::updateOrCreate(
+                    [
+                        'alumno_id' => $alumno->id,
+                        'oferta_id' => $oferta->id,
+                    ],
+                    [
+                        'empresa_id' => $oferta->empresa_id,
+                        'curso_academico_id' => $cursoAcademicoId,
+                        'tutor_laboral_id' => $tutorLaboralId,
+                        'fecha_inicio' => $fechaInicio,
+                        'fecha_fin' => $fechaFin,
+                        'horas_acumuladas' => 0,
+                        'convenio_firmado' => false,
+                        'codigo_convenio' => $codigoConvenio,
+                    ]
+                );
+
+                $codigosGenerados[] = [
+                    'alumno' => $alumno->user?->name ?? 'Alumno',
+                    'codigo' => $codigoConvenio,
+                ];
+
+                // Asegurar solicitud aceptada en esta oferta
+                SolicitudPractica::updateOrCreate(
+                    [
+                        'oferta_id' => $oferta->id,
+                        'alumno_id' => $alumno->id,
+                    ],
+                    [
+                        'estado' => 'aceptado',
+                        'motivo_rechazo' => null,
+                    ]
+                );
+
+                // Requisito: "esos alumnos pasan a tener practica asignada y se les saca de todas las demas ofertas de practicas"
+                SolicitudPractica::where('alumno_id', $alumno->id)
+                    ->where('oferta_id', '!=', $oferta->id)
+                    ->whereIn('estado', ['pendiente', 'aceptado'])
+                    ->update([
+                        'estado' => 'retirado',
+                        'motivo_rechazo' => 'Práctica formalizada en ' . ($oferta->empresa?->nombre ?? 'otra oferta'),
+                    ]);
+
+                // Notificar formalización oficial al alumno
+                $this->notificacionService->practicaFormalizada($practica);
+            }
+
+            // Marcar solicitudes no seleccionadas de esta oferta como rechazadas/no seleccionadas
+            SolicitudPractica::where('oferta_id', $oferta->id)
+                ->whereNotIn('alumno_id', $selectedIds)
+                ->whereIn('estado', ['pendiente', 'aceptado'])
+                ->update([
+                    'estado' => 'rechazado',
+                    'motivo_rechazo' => 'No seleccionado en la formalización definitiva de la oferta',
+                ]);
+
+            // Requisito: "esa oferta pasa a cerrada y se crea una practica."
+            $oferta->update(['estado' => 'cerrada']);
+        });
+
+        $count = count($codigosGenerados);
+        $msg = "Oferta formalizada correctamente: se han creado {$count} práctica(s) oficial(es) y la oferta ha quedado cerrada. Los alumnos asignados han sido retirados automáticamente del resto de ofertas de prácticas.";
+
+        return redirect()->route('ofertas.show', $oferta)
+            ->with('success', $msg)
+            ->with('codigos_formalizados', $codigosGenerados);
     }
 
     /**

@@ -1401,5 +1401,24 @@
         "priority": 81,
         "test_count": 7,
         "notes": "Implementado y verificado: 1) En OfertaPracticaController@canEditOferta se otorgó autorización completa a ROLE_COORDINADOR_DUAL ($user->hasAnyRole([User::ROLE_ADMIN, User::ROLE_COORDINADOR_DUAL])) para editar, actualizar, gestionar solicitudes y eliminar cualquier oferta con independencia de quién fuera su creador original (profesor, empresa o admin); 2) En canEnviarOferta se aseguró el permiso irrestricto de asignación a ofertas para coordinadores duales; 3) En ofertas.show se garantiza la visibilidad y funcionamiento de los botones 'Editar oferta' y 'Asignar alumnos'; 4) Creada suite de pruebas automatizada OfertaCoordinadorDualEditarYAsignarTest con 7 tests y 31 aserciones superadas al 100% y verificados 42 tests de ofertas con 212 aserciones pasando."
+    },
+    {
+        "id": "formalizar-oferta-a-practicas-codigo-convenio",
+        "title": "Formalizar oferta de prácticas a prácticas oficiales con código de convenio copiable y exclusión de otras ofertas",
+        "description": "Permitir formalizar una oferta de prácticas definiendo cuáles de los alumnos candidatos realizan las prácticas realmente. La oferta pasa a cerrada, se crean los registros de práctica oficiales con un código de convenio normalizado ({GRUPO}_{EMPRESA}_{ALUMNO}) acompañado de un botón de copiar, los alumnos quedan con práctica asignada y son retirados automáticamente de las demás ofertas.",
+        "acceptance_criteria": [
+            "Botón 'Formalizar prácticas' en ofertas.show con modal interactivo para seleccionar a los alumnos confirmados",
+            "La oferta pasa automáticamente a estado 'cerrada'",
+            "Creación del registro de Práctica para cada alumno seleccionado con su código de convenio",
+            "Formato del código de convenio: {GRUPO}_{EMPRESA}_{ALUMNO} (ej. 2DAW M_Innovasur_A. Megías)",
+            "Botón de un clic para copiar el código de convenio al portapapeles en ofertas, prácticas y prácticas por grupo",
+            "Exclusión automática de los alumnos formalizados de todas las demás ofertas de prácticas (solicitudes cambiadas a 'retirado')",
+            "Notificación formal al alumno de la asignación definitiva de su práctica",
+            "Tests automatizados que verifiquen el flujo completo de formalización, formato de código de convenio y exclusión de otras ofertas"
+        ],
+        "status": "completed",
+        "priority": 82,
+        "test_count": 8,
+        "notes": "Implementado y verificado: 1) Añadido campo 'codigo_convenio' en la tabla 'practicas' con migración y métodos de generación normalizados en el modelo Practica con formato {GRUPO}_{EMPRESA}_{ALUMNO} (ej. 2DAW M_Innovasur_A. Megías); 2) Incorporado botón 'Formalizar prácticas' y modal interactivo en ofertas.show permitiendo a docentes, coordinadores duales y administradores marcar los alumnos confirmados que realizarán las prácticas; 3) Ruta POST /ofertas/{oferta}/formalizar-practicas con transacción que crea la Práctica oficial, genera su código de convenio, cierra la oferta ('cerrada'), notifica formalmente al alumnado y retira automáticamente las solicitudes del alumno en todas las demás ofertas ('retirado'); 4) Botones de copia al portapapeles ('navigator.clipboard.writeText') con feedback visual integrados en ofertas.show, practicas.show y practicas.grupos.show; 5) Creada suite automatizada FormalizarOfertaAPracticasTest con 8 tests y 32 aserciones superados al 100% y verificados 64 tests relacionados con 243 aserciones pasando."
     }
 ]

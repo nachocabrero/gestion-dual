@@ -27,6 +27,7 @@ use RegistrableCambio;
         'fecha_fin',
         'horas_acumuladas',
         'convenio_firmado',
+        'codigo_convenio',
     ];
 
     protected $casts = [
@@ -35,6 +36,137 @@ use RegistrableCambio;
         'horas_acumuladas' => 'integer',
         'convenio_firmado' => 'boolean',
     ];
+
+    /**
+     * Boot model events.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Practica $practica) {
+            if (empty($practica->codigo_convenio)) {
+                $practica->codigo_convenio = static::generarCodigoConvenioParaPractica($practica);
+            }
+        });
+    }
+
+    /**
+     * Generar código identificativo del grupo (ej. '2DAW M', '2DAW T', '1DAM M').
+     */
+    public static function generarCodigoGrupo(?Grupo $grupo): string
+    {
+        if (!$grupo) {
+            return 'PRACT';
+        }
+
+        $curso = $grupo->numero;
+        $codigoCiclo = $grupo->linea?->ciclo?->codigo;
+        $turno = $grupo->linea?->turno;
+
+        if ($curso && $codigoCiclo && $turno) {
+            $turnoLetra = strtoupper(substr($turno, 0, 1));
+            return "{$curso}{$codigoCiclo} {$turnoLetra}";
+        }
+
+        $nombre = $grupo->nombre ?? '';
+        if (preg_match('/(\d+)\s*º?\s*([A-Za-z0-9]+)\s*[-–]?\s*([A-Za-zÁÉÍÓÚáéíóúñÑ]+)/u', $nombre, $m)) {
+            $turnoLetra = strtoupper(substr(trim($m[3]), 0, 1));
+            return strtoupper($m[1] . $m[2]) . ' ' . $turnoLetra;
+        }
+
+        return strtoupper(str_replace(' ', '', $nombre ?: 'GRUPO'));
+    }
+
+    /**
+     * Generar código identificativo de la empresa (primeras 9 letras).
+     */
+    public static function generarCodigoEmpresa(?Empresa $empresa): string
+    {
+        if (!$empresa || empty($empresa->nombre)) {
+            return 'EMPRESA';
+        }
+
+        return rtrim(mb_substr(trim($empresa->nombre), 0, 9));
+    }
+
+    /**
+     * Generar código identificativo del alumno: inicial del nombre + primer apellido (ej. 'A. Megías').
+     */
+    public static function generarCodigoAlumno(?string $nombreCompleto): string
+    {
+        if (empty($nombreCompleto)) {
+            return 'A. Alumno';
+        }
+
+        $parts = preg_split('/\s+/u', trim($nombreCompleto));
+        if (empty($parts) || empty($parts[0])) {
+            return 'A. Alumno';
+        }
+
+        $initial = mb_strtoupper(mb_substr($parts[0], 0, 1)) . '.';
+
+        if (count($parts) === 1) {
+            return $initial . ' ' . $parts[0];
+        }
+
+        $surnameParts = [];
+        $i = 1;
+        while ($i < count($parts) && in_array(mb_strtolower($parts[$i]), ['de', 'del', 'la', 'las', 'los'])) {
+            $surnameParts[] = $parts[$i];
+            $i++;
+        }
+        if ($i < count($parts)) {
+            $surnameParts[] = $parts[$i];
+        } elseif (!empty($surnameParts)) {
+            $surnameParts[] = $parts[1];
+        } else {
+            $surnameParts[] = $parts[1];
+        }
+
+        $surname = implode(' ', $surnameParts);
+        return "{$initial} {$surname}";
+    }
+
+    /**
+     * Generar código de convenio con formato: {GRUPO}_{EMPRESA}_{ALUMNO}
+     */
+    public static function generarCodigoConvenio(?Grupo $grupo, ?Empresa $empresa, ?Alumno $alumno): string
+    {
+        $codigoGrupo = static::generarCodigoGrupo($grupo);
+        $codigoEmpresa = static::generarCodigoEmpresa($empresa);
+        $nombreAlumno = $alumno?->user?->name ?? '';
+        $codigoAlumno = static::generarCodigoAlumno($nombreAlumno);
+
+        return "{$codigoGrupo}_{$codigoEmpresa}_{$codigoAlumno}";
+    }
+
+    /**
+     * Generar código de convenio a partir de los datos y relaciones de una práctica.
+     */
+    public static function generarCodigoConvenioParaPractica(Practica $practica): string
+    {
+        $alumno = $practica->alumno ?: Alumno::with(['user', 'grupos.linea.ciclo'])->find($practica->alumno_id);
+        $empresa = $practica->empresa ?: Empresa::find($practica->empresa_id);
+
+        $oferta = null;
+        if (!empty($practica->oferta_id)) {
+            $oferta = $practica->oferta ?: OfertaPractica::with('grupos.linea.ciclo')->find($practica->oferta_id);
+        }
+
+        $grupo = null;
+        if ($alumno) {
+            if ($oferta && $oferta->grupos && $oferta->grupos->isNotEmpty()) {
+                $grupo = $alumno->grupos->whereIn('id', $oferta->grupos->pluck('id'))->first();
+            }
+            if (!$grupo) {
+                $grupo = $alumno->gruposActuales()?->first() ?? $alumno->grupos?->first();
+            }
+        }
+        if (!$grupo && $oferta && $oferta->grupos) {
+            $grupo = $oferta->grupos->first();
+        }
+
+        return static::generarCodigoConvenio($grupo, $empresa, $alumno);
+    }
 
     /**
      * Alumno.

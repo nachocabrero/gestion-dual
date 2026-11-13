@@ -278,7 +278,20 @@ La aplicación gestiona:
   - En la fase de Oferta de Prácticas, el alumno asignado o cuya solicitud es aceptada es considerado **candidato preseleccionado** en fase de selección (no tiene prácticas aseguradas).
   - La notificación (email e in-app) aclara de forma explícita que se trata de una candidatura en proceso de revisión/selección y que no supone la concesión definitiva de las prácticas.
   - En las vistas del alumno (`ofertas.show`, `ofertas.mis-ofertas`), las solicitudes aceptadas se muestran con el distintivo *Candidato preseleccionado* (tono azul informativo) junto con un aviso aclaratorio de que la práctica oficial se formalizará posteriormente.
-  - La concesión y confirmación definitiva de la empresa y las prácticas se produce única y exclusivamente cuando el profesor o coordinador formaliza el registro de la práctica en el módulo de **Gestión de Prácticas** (`/practicas/create`), momento en el que se notifica oficialmente al alumno (*Práctica formalizada*).
+  - La concesión y confirmación definitiva de la empresa y las prácticas se produce única y exclusivamente cuando el profesor o coordinador formaliza el registro de la práctica en el módulo de **Gestión de Prácticas** (`/practicas/create`) o mediante la acción de **Formalizar prácticas** desde la oferta, momento en el que se notifica oficialmente al alumno (*Práctica formalizada*).
+- **Formalización de Oferta de Prácticas a Prácticas Oficiales y Código de Convenio:**
+  - En el detalle de la oferta (`ofertas.show`), los usuarios con permisos (profesores autorizados, coordinadores duales y administradores) disponen del botón de acción **Formalizar prácticas** (tanto en la cabecera como en la sección de candidaturas).
+  - Al pulsar el botón, una ventana modal interactiva permite definir y marcar qué alumnos candidatos realizarán las prácticas realmente (con opciones de selección individual y marcar/desmarcar todos).
+  - Al confirmar la formalización (`POST /ofertas/{oferta}/formalizar-practicas`):
+    1. La oferta de prácticas pasa automáticamente a estado `cerrada`.
+    2. Se genera y registra una práctica oficial (`Practica`) para cada alumno seleccionado, vinculada a la empresa, oferta, curso académico y fechas correspondientes.
+    3. Se genera un **Código de Convenio** normalizado con el patrón `{GRUPO}_{EMPRESA}_{ALUMNO}`:
+       - `{GRUPO}`: Código identificativo de curso, ciclo y turno (ej. `2DAW M` para 2º DAW Mañana, `2DAW T` para 2º DAW Tarde, `2DAM M`, etc.).
+       - `{EMPRESA}`: Primeras 9 letras del nombre de la empresa colaboradora (ej. `Aircury`, `Innovasur`, `Academia`).
+       - `{ALUMNO}`: Inicial del nombre de pila seguido de punto y primer apellido (ej. `A. Megías` para Alejandro Megías Moles).
+    4. Cada práctica creada almacena su `codigo_convenio` y dispone de un botón de un clic para copiarlo al portapapeles (`navigator.clipboard.writeText(...)`), visible en la oferta (`ofertas.show`), en el detalle de la práctica (`practicas.show`) y en el seguimiento por grupo (`practicas.grupos.show`).
+    5. Los alumnos confirmados pasan a tener práctica asignada y son retirados automáticamente (`estado = 'retirado'`) de todas las demás ofertas de prácticas en las que figurasen como candidatos o con solicitud activa.
+    6. Se notifica oficialmente al alumno la formalización definitiva de su práctica académica.
 - Alumno puede rechazar antes de que el convenio esté firmado
 - Alumno aceptado ve: datos empresa, tutor laboral, fechas, etc.
 - Creación de prácticas: en el formulario de creación de prácticas (`practicas.create`), los alumnos que están repitiendo 1º (`repitiendo_modulos_primero = true`) quedan excluidos del listado de selección.
@@ -454,7 +467,7 @@ sustituciones (id, profesor_titular_id, profesor_sustituto_id, asignatura_id, gr
 ofertas_practicas (id, empresa_id, creador_id, especialidad_requerida, num_alumnos, descripcion, estado, created_at, updated_at)
 grupo_oferta (id, grupo_id, oferta_practica_id, created_at, updated_at) -- muchos a muchos; una oferta se dirige a varios grupos
 solicitudes_practicas (id, oferta_id, alumno_id, estado [pendiente, aceptado, rechazado, retirado], created_at, updated_at)
-practicas (id, alumno_id, oferta_id, empresa_id, tutor_laboral_id, fecha_inicio, fecha_fin, horas_acumuladas, convenio_firmado, created_at, updated_at)
+practicas (id, alumno_id, oferta_id, empresa_id, curso_academico_id, tutor_laboral_id, fecha_inicio, fecha_fin, horas_acumuladas, convenio_firmado, codigo_convenio, created_at, updated_at)
 proyectos (id, alumno_id, ciclo_id, curso_academico_id, titulo, descripcion, enlace_repositorio, enlace_despliegue, calificacion, es_destacado, destacado_por_id, created_at, updated_at)
 proyecto_imagenes (id, proyecto_id, url, created_at, updated_at)
 notificaciones (id, user_id, tipo, mensaje, enlace, leida, created_at, updated_at)

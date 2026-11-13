@@ -424,6 +424,7 @@
                             @endif
                             <th class="min-w-[160px]">Empresa</th>
                             <th class="min-w-[140px]">Especialidad</th>
+                            <th class="min-w-[190px]">Código Convenio</th>
                             <th class="text-center min-w-[120px]">Estado Convenio</th>
                         </tr>
                     </thead>
@@ -497,6 +498,26 @@
                             </td>
                             <td class="text-slate-500">
                                 {{ $item['practica']->oferta->especialidad_requerida ?? '—' }}
+                            </td>
+                            <td>
+                                @php
+                                    $codigoConv = $item['practica']->codigo_convenio ?: \App\Models\Practica::generarCodigoConvenioParaPractica($item['practica']);
+                                @endphp
+                                @if($codigoConv)
+                                    <div x-data="{ copiado: false }" class="inline-flex items-center gap-1.5">
+                                        <code class="text-xs font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 select-all">
+                                            {{ $codigoConv }}
+                                        </code>
+                                        <button type="button" @click="navigator.clipboard.writeText('{{ $codigoConv }}'); copiado = true; setTimeout(() => copiado = false, 2000)"
+                                                class="p-1 rounded text-slate-400 hover:text-[#0048FE] hover:bg-slate-100 transition-colors"
+                                                :title="copiado ? '¡Copiado!' : 'Copiar código de convenio'">
+                                            <svg x-show="!copiado" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                                            <svg x-show="copiado" class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                        </button>
+                                    </div>
+                                @else
+                                    <span class="text-slate-400 text-xs">—</span>
+                                @endif
                             </td>
                             <td class="text-center">
                                 @if($item['practica']->convenio_firmado)
@@ -572,6 +593,25 @@
                             <span class="text-slate-500 font-medium">Especialidad:</span>
                             <span class="text-slate-600">{{ $item['practica']->oferta->especialidad_requerida ?? '—' }}</span>
                         </div>
+                        @php
+                            $codigoConvMob = $item['practica']->codigo_convenio ?: \App\Models\Practica::generarCodigoConvenioParaPractica($item['practica']);
+                        @endphp
+                        @if($codigoConvMob)
+                        <div class="flex items-center justify-between" x-data="{ copiado: false }">
+                            <span class="text-slate-500 font-medium">Código Convenio:</span>
+                            <div class="inline-flex items-center gap-1">
+                                <code class="text-[11px] font-mono font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 select-all">
+                                    {{ $codigoConvMob }}
+                                </code>
+                                <button type="button" @click="navigator.clipboard.writeText('{{ $codigoConvMob }}'); copiado = true; setTimeout(() => copiado = false, 2000)"
+                                        class="p-1 rounded text-slate-400 hover:text-[#0048FE]"
+                                        :title="copiado ? '¡Copiado!' : 'Copiar código'">
+                                    <svg x-show="!copiado" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+                                    <svg x-show="copiado" class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        @endif
                         <div class="flex items-center justify-between">
                             <span class="text-slate-500 font-medium">Estado Convenio:</span>
                             @if($item['practica']->convenio_firmado)
