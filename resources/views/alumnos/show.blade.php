@@ -512,6 +512,12 @@
                                         @endif
                                     </div>
                                 @endif
+                                @if($practica->tutorDocente)
+                                    <div>
+                                        <span class="text-slate-400">Tutor docente:</span>
+                                        <strong class="text-slate-700 font-semibold">{{ $practica->tutorDocente->user->name }}</strong>
+                                    </div>
+                                @endif
                                 @if($practica->fecha_inicio)
                                     <div class="text-slate-400">
                                         Desde {{ $practica->fecha_inicio->format('d/m/Y') }}

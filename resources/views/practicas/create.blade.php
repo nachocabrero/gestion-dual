@@ -122,6 +122,21 @@
                             @error('tutor_laboral_id') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                         </div>
 
+                        <!-- Tutor Docente -->
+                        <div>
+                            <label for="tutor_docente_id" class="stitch-label">Tutor Docente (Profesor) *</label>
+                            <select id="tutor_docente_id" name="tutor_docente_id" required
+                                    class="stitch-input @error('tutor_docente_id') border-rose-300 ring-rose-200 @enderror">
+                                <option value="">Seleccionar tutor docente...</option>
+                                @foreach($profesores as $prof)
+                                <option value="{{ $prof->id }}" {{ old('tutor_docente_id', $preselectedTutorDocenteId ?? '') == $prof->id ? 'selected' : '' }}>
+                                    {{ $prof->user->name ?? 'Profesor #' . $prof->id }} ({{ $prof->especialidad ?: 'Docente' }})
+                                </option>
+                                @endforeach
+                            </select>
+                            @error('tutor_docente_id') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+
                         <!-- Curso Académico -->
                         <div>
                             <label for="curso_academico_id" class="stitch-label">Curso Académico *</label>

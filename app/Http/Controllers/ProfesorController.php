@@ -81,14 +81,15 @@ class ProfesorController extends Controller
             $cursoActual = CursoAcademico::orderBy('fecha_inicio', 'desc')->first();
         }
 
-        // Prácticas donde el profesor es tutor docente (tutor de prácticas del alumno o tutor docente en convenio)
+        // Prácticas donde el profesor es tutor docente (tutor_docente_id directo, tutor de prácticas del alumno o tutor docente en convenio)
         $todasPracticas = Practica::query()
             ->where(function ($query) use ($profesor) {
-                $query->whereHas('alumno', function ($q) use ($profesor) {
-                    $q->where('tutor_practicas_id', $profesor->user_id);
-                })->orWhereHas('alumno.convenios', function ($q) use ($profesor) {
-                    $q->where('tutor_docente_id', $profesor->id);
-                });
+                $query->where('tutor_docente_id', $profesor->id)
+                    ->orWhereHas('alumno', function ($q) use ($profesor) {
+                        $q->where('tutor_practicas_id', $profesor->user_id);
+                    })->orWhereHas('alumno.convenios', function ($q) use ($profesor) {
+                        $q->where('tutor_docente_id', $profesor->id);
+                    });
             })
             ->with(['alumno.user', 'empresa', 'tutorLaboral', 'cursoAcademico'])
             ->orderByDesc('fecha_inicio')

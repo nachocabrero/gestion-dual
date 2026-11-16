@@ -10,6 +10,7 @@ use App\Models\Grupo;
 use App\Models\Mensaje;
 use App\Models\OfertaPractica;
 use App\Models\Practica;
+use App\Models\Profesor;
 use App\Models\SolicitudPractica;
 use App\Models\User;
 use App\Services\EvaluacionGrupoService;
@@ -272,7 +273,35 @@ class OfertaPracticaController extends Controller
             ? $oferta->solicitudes()->where('alumno_id', $alumno->id)->first()
             : null;
 
-        return view('ofertas.show', compact('oferta', 'thisCanEdit', 'thisCanEnviar', 'thisCanFormalizar', 'thisCanDescargarCvs', 'thisCanContactarAlumnos', 'totalCvsDisponibles', 'miSolicitud', 'solicitudesRetiradas'));
+        $profesores = Profesor::active()
+            ->with('user')
+            ->get()
+            ->sortBy(fn($p) => \App\Support\StrSort::normalize($p->user?->name))
+            ->values();
+
+        $tutorDocenteDefaultId = null;
+        if (auth()->user()->hasRole(\App\Models\User::ROLE_PROFESOR) && auth()->user()->profesor) {
+            $tutorDocenteDefaultId = auth()->user()->profesor->id;
+        } elseif ($oferta->creador_id) {
+            $profCreador = Profesor::where('user_id', $oferta->creador_id)->first();
+            if ($profCreador) {
+                $tutorDocenteDefaultId = $profCreador->id;
+            }
+        }
+        if (!$tutorDocenteDefaultId && $oferta->grupos && $oferta->grupos->isNotEmpty()) {
+            $primerGrupo = $oferta->grupos->first();
+            if ($primerGrupo->tutor_id) {
+                $profTutor = Profesor::where('user_id', $primerGrupo->tutor_id)->first();
+                if ($profTutor) {
+                    $tutorDocenteDefaultId = $profTutor->id;
+                }
+            }
+        }
+        if (!$tutorDocenteDefaultId) {
+            $tutorDocenteDefaultId = $profesores->first()?->id;
+        }
+
+        return view('ofertas.show', compact('oferta', 'thisCanEdit', 'thisCanEnviar', 'thisCanFormalizar', 'thisCanDescargarCvs', 'thisCanContactarAlumnos', 'totalCvsDisponibles', 'miSolicitud', 'solicitudesRetiradas', 'profesores', 'tutorDocenteDefaultId'));
     }
 
     /**
@@ -877,15 +906,19 @@ class OfertaPracticaController extends Controller
         $validated = $request->validate([
             'alumno_ids' => ['required', 'array', 'min:1'],
             'alumno_ids.*' => ['integer', 'exists:alumnos,id'],
+            'tutor_docente_id' => ['required', 'exists:profesores,id'],
             'fecha_inicio' => ['nullable', 'date'],
             'fecha_fin' => ['nullable', 'date', 'after_or_equal:fecha_inicio'],
             'tutor_laboral_id' => ['nullable', 'exists:tutores_laborales,id'],
         ], [
             'alumno_ids.required' => 'Selecciona al menos un alumno para formalizar sus prácticas.',
             'alumno_ids.min' => 'Selecciona al menos un alumno para formalizar sus prácticas.',
+            'tutor_docente_id.required' => 'Debes seleccionar el tutor docente asignado a las prácticas.',
+            'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
         ]);
 
         $selectedIds = array_map('intval', $validated['alumno_ids']);
+        $tutorDocenteId = (int) $validated['tutor_docente_id'];
 
         // Cargar alumnos seleccionados
         $alumnos = Alumno::whereIn('id', $selectedIds)
@@ -910,7 +943,7 @@ class OfertaPracticaController extends Controller
 
         $codigosGenerados = [];
 
-        DB::transaction(function () use ($oferta, $alumnos, $selectedIds, $cursoAcademicoId, $fechaInicio, $fechaFin, $tutorLaboralId, &$codigosGenerados) {
+        DB::transaction(function () use ($oferta, $alumnos, $selectedIds, $cursoAcademicoId, $fechaInicio, $fechaFin, $tutorLaboralId, $tutorDocenteId, &$codigosGenerados) {
             foreach ($alumnos as $alumno) {
                 // Resolver el grupo más representativo para el alumno en esta oferta
                 $grupo = null;
@@ -936,6 +969,7 @@ class OfertaPracticaController extends Controller
                         'empresa_id' => $oferta->empresa_id,
                         'curso_academico_id' => $cursoAcademicoId,
                         'tutor_laboral_id' => $tutorLaboralId,
+                        'tutor_docente_id' => $tutorDocenteId,
                         'fecha_inicio' => $fechaInicio,
                         'fecha_fin' => $fechaFin,
                         'horas_acumuladas' => 0,

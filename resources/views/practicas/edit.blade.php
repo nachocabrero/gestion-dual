@@ -55,6 +55,20 @@
                             </select>
                         </div>
 
+                        <!-- Tutor docente -->
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Tutor docente *</label>
+                            <select name="tutor_docente_id" class="mt-1 block w-full border rounded px-3 py-2 text-sm" required>
+                                <option value="">Seleccionar tutor docente...</option>
+                                @foreach($profesores as $prof)
+                                <option value="{{ $prof->id }}" {{ old('tutor_docente_id', $practica->tutor_docente_id) == $prof->id ? 'selected' : '' }}>
+                                    {{ $prof->user->name ?? 'Profesor #' . $prof->id }} ({{ $prof->especialidad ?: 'Docente' }})
+                                </option>
+                                @endforeach
+                            </select>
+                            @error('tutor_docente_id') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        </div>
+
                         <!-- Curso académico -->
                         <div class="mb-4">
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Curso académico</label>

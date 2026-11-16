@@ -6,6 +6,7 @@ use App\Models\Alumno;
 use App\Models\CursoAcademico;
 use App\Models\Empresa;
 use App\Models\Practica;
+use App\Models\Profesor;
 use App\Models\TutorLaboral;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -25,6 +26,7 @@ class PracticaFactory extends Factory
             'alumno_id' => fn () => Alumno::factory(),
             'empresa_id' => fn () => Empresa::factory(),
             'tutor_laboral_id' => fn () => TutorLaboral::factory(),
+            'tutor_docente_id' => fn () => Profesor::factory(),
             'curso_academico_id' => fn () => CursoAcademico::factory(),
             'fecha_inicio' => $inicio,
             'fecha_fin' => $fin,

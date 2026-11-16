@@ -116,6 +116,14 @@ use RegistrableCambio;
     }
 
     /**
+     * Prácticas de las que es tutor docente.
+     */
+    public function practicasTutorizadas(): HasMany
+    {
+        return $this->hasMany(Practica::class, 'tutor_docente_id');
+    }
+
+    /**
      * Scopes
      */
     public function scopeActive($query)

@@ -1,3 +1,33 @@
+## 2026-11-16 — Tutor docente obligatorio al crear prácticas y al confirmar oferta de prácticas
+
+- **Base de Datos y Migración (`database/migrations/2026_11_16_110000_add_tutor_docente_id_to_practicas_table.php`)**:
+  - Incorporada columna `tutor_docente_id` (foreign key hacia la tabla `profesores(id)`, nullable en BD para respetar registros históricos previos, con borrado restrictivo e índice correspondiente).
+- **Modelo Practica y Profesor (`app/Models/Practica.php`, `app/Models/Profesor.php`)**:
+  - En `Practica.php`:
+    - Añadido `tutor_docente_id` al atributo `$fillable`.
+    - Definida la relación `tutorDocente(): BelongsTo` vinculando con el modelo `Profesor`.
+    - En el validador `validarDatos(array $datos)`: agregada regla `'tutor_docente_id' => 'required|exists:profesores,id'` con mensaje personalizado en español: `"Debes asignar un tutor docente a las prácticas."`.
+  - En `Profesor.php`:
+    - Definida la relación inversa `practicasTutorizadas(): HasMany` vinculando con el modelo `Practica`.
+- **Controlador de Prácticas (`app/Http/Controllers/PracticaController.php`, `app/Http/Controllers/ProfesorController.php`)**:
+  - En `PracticaController@create`: se obtienen los profesores activos (`Profesor::active()->with('user')`), se preselecciona el tutor docente si el usuario autenticado es profesor o según el tutor de prácticas del alumno, y se suministran a la vista.
+  - En `PracticaController@store` y `PracticaController@update`: se exige obligatoriamente `'tutor_docente_id' => 'required|exists:profesores,id'`, bloqueando la confirmación de cualquier práctica que carezca de tutor docente asignado.
+  - En `PracticaController@show`: se incluye la relación `tutorDocente.user` en la carga ansiosa.
+  - En `PracticaController@authorizeProfesorPractica`: se autoriza el acceso a la práctica si el profesor autenticado es el tutor docente asignado (`$practica->tutor_docente_id === $user->profesor->id`).
+  - En `ProfesorController@show`: se incluyen las prácticas tutorizadas por el profesor en su panel de perfil docente.
+- **Formalización de Ofertas a Prácticas (`app/Http/Controllers/OfertaPracticaController.php`, `resources/views/ofertas/show.blade.php`)**:
+  - En `OfertaPracticaController@show`: se cargan los profesores activos (`Profesor::active()->with('user')`) y se calcula el `$tutorDocenteDefaultId` para precargarlo en el formulario modal.
+  - En `resources/views/ofertas/show.blade.php`: incorporado en el modal de formalización el selector obligatorio de tutor docente asignado (`<select name="tutor_docente_id" required>`), con badges y estilos unificados.
+  - En `OfertaPracticaController@formalizarPracticas`: se valida obligatoriamente `'tutor_docente_id' => ['required', 'exists:profesores,id']`, asignándolo a cada una de las prácticas oficiales generadas para los alumnos seleccionados.
+- **Vistas y UI (`resources/views/practicas/create.blade.php`, `resources/views/practicas/edit.blade.php`, `resources/views/practicas/show.blade.php`, `resources/views/alumnos/show.blade.php`, `resources/views/practicas/grupos/show.blade.php`)**:
+  - En `practicas.create` y `practicas.edit`: selector obligatorio de Tutor Docente con listado de profesores activos y preselección inteligente.
+  - En `practicas.show`: nuevo bloque destacado "Tutoría Docente del Centro" con nombre, especialidad y correo corporativo del profesor asignado.
+  - En `alumnos.show` y `practicas.grupos.show`: detalle del tutor docente asignado visible para facilitar el seguimiento académico.
+- **Factorías y Tests (`database/factories/PracticaFactory.php`, `tests/Feature/PracticaTutorDocenteTest.php`)**:
+  - Actualizado `PracticaFactory` asignando por defecto `'tutor_docente_id' => fn () => Profesor::factory()`.
+  - Creada suite de pruebas automatizadas `tests/Feature/PracticaTutorDocenteTest.php` con 8 tests y 27 aserciones verificando obligatoriedad, persistencia, exclusión de docentes inactivos, validación en formalización y visualización.
+  - Actualizadas suites de ofertas y prácticas (`PracticaModuleTest`, `FormalizarOfertaAPracticasTest`, `OfertaNotificacionesAsignacionYCierreTest`, `OfertaEstadosAndNotificacionesFixTest`, `OfertaPracticaTest`), alcanzando 58 tests y 200 aserciones pasando al 100%.
+
 ## 2026-11-16 — Buscador de empresas incluye cualquier tipo de empresa por defecto al buscar por nombre
 
 - **Controlador (`app/Http/Controllers/EmpresaController.php`)**:

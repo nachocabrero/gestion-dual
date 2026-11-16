@@ -114,7 +114,7 @@ class FormalizarOfertaAPracticasTest extends TestCase
         $empresa = Empresa::factory()->create(['nombre' => 'Innovasur SL']);
 
         $profesor = User::factory()->create(['roles' => [User::ROLE_PROFESOR], 'is_active' => true, 'consent_rgpd' => true]);
-        Profesor::factory()->create(['user_id' => $profesor->id]);
+        $profModel = Profesor::factory()->create(['user_id' => $profesor->id]);
 
         $coordinador = User::factory()->create(['roles' => [User::ROLE_COORDINADOR_DUAL], 'is_active' => true, 'consent_rgpd' => true]);
 
@@ -135,9 +135,10 @@ class FormalizarOfertaAPracticasTest extends TestCase
         SolicitudPractica::create(['oferta_id' => $oferta->id, 'alumno_id' => $alumno1->id, 'estado' => 'aceptado']);
         SolicitudPractica::create(['oferta_id' => $oferta->id, 'alumno_id' => $alumno2->id, 'estado' => 'aceptado']);
 
-        // Coordinador formaliza la oferta seleccionando a alumno1
+        // Coordinador formaliza la oferta seleccionando a alumno1 con tutor docente
         $response = $this->actingAs($coordinador)->post(route('ofertas.formalizar-practicas', $oferta), [
             'alumno_ids' => [$alumno1->id],
+            'tutor_docente_id' => $profModel->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
         ]);
@@ -189,9 +190,12 @@ class FormalizarOfertaAPracticasTest extends TestCase
         $solicitud1 = SolicitudPractica::create(['oferta_id' => $oferta1->id, 'alumno_id' => $alumno->id, 'estado' => 'aceptado']);
         $solicitud2 = SolicitudPractica::create(['oferta_id' => $oferta2->id, 'alumno_id' => $alumno->id, 'estado' => 'pendiente']);
 
+        $prof = Profesor::factory()->create();
+
         // Formalizar oferta 1 con el alumno
         $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta1), [
             'alumno_ids' => [$alumno->id],
+            'tutor_docente_id' => $prof->id,
         ]);
 
         // Oferta 1: cerrada, alumno aceptado y con práctica
@@ -231,9 +235,12 @@ class FormalizarOfertaAPracticasTest extends TestCase
         $response->assertSee('Formalizar prácticas');
         $response->assertSee('modalFormalizarOpen');
 
+        $prof = Profesor::factory()->create();
+
         // 2. Formalizar
         $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta), [
             'alumno_ids' => [$alumno->id],
+            'tutor_docente_id' => $prof->id,
         ]);
 
         // 3. Tras formalizar: se visualiza el código de convenio y el botón de copiar
@@ -326,8 +333,11 @@ class FormalizarOfertaAPracticasTest extends TestCase
         ]);
         SolicitudPractica::create(['oferta_id' => $oferta->id, 'alumno_id' => $alumno->id, 'estado' => 'aceptado']);
 
+        $prof = Profesor::factory()->create();
+
         $response = $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta), [
             'alumno_ids' => [$alumno->id],
+            'tutor_docente_id' => $prof->id,
         ]);
 
         $response->assertSessionHasErrors('alumno_ids');

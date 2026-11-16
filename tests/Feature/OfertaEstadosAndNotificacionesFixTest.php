@@ -9,6 +9,7 @@ use App\Models\Mensaje;
 use App\Models\Notificacion;
 use App\Models\OfertaPractica;
 use App\Models\Practica;
+use App\Models\Profesor;
 use App\Models\SolicitudPractica;
 use App\Models\User;
 use Tests\TestCase;
@@ -286,6 +287,7 @@ class OfertaEstadosAndNotificacionesFixTest extends TestCase
             'roles' => [User::ROLE_PROFESOR],
             'is_active' => true,
         ]);
+        $profesorModel = Profesor::factory()->create(['user_id' => $profesor->id]);
 
         $alumnoAsignadoUser = User::factory()->create([
             'roles' => [User::ROLE_ALUMNO],
@@ -323,6 +325,7 @@ class OfertaEstadosAndNotificacionesFixTest extends TestCase
             'alumno_id' => $alumnoAsignado->id,
             'empresa_id' => $empresa->id,
             'oferta_id' => $oferta->id,
+            'tutor_docente_id' => $profesorModel->id,
             'curso_academico_id' => $grupo->curso_academico_id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),

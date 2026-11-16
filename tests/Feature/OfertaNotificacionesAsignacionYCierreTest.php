@@ -9,6 +9,7 @@ use App\Models\Grupo;
 use App\Models\Notificacion;
 use App\Models\OfertaPractica;
 use App\Models\Practica;
+use App\Models\Profesor;
 use App\Models\SolicitudPractica;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
@@ -18,7 +19,7 @@ class OfertaNotificacionesAsignacionYCierreTest extends TestCase
 {
     private function createProfesor(): User
     {
-        return User::factory()->create([
+        $user = User::factory()->create([
             'name' => 'Profesor Test ' . uniqid(),
             'email' => 'profesor_' . uniqid() . '@test.com',
             'roles' => [User::ROLE_PROFESOR],
@@ -26,6 +27,8 @@ class OfertaNotificacionesAsignacionYCierreTest extends TestCase
             'consent_rgpd' => true,
             'consent_rgpd_at' => now(),
         ]);
+        Profesor::factory()->create(['user_id' => $user->id]);
+        return $user;
     }
 
     private function createAlumno(): array
@@ -203,6 +206,7 @@ class OfertaNotificacionesAsignacionYCierreTest extends TestCase
             'alumno_id' => $alumno->id,
             'empresa_id' => $empresa->id,
             'oferta_id' => $oferta->id,
+            'tutor_docente_id' => $profesor->profesor->id,
             'curso_academico_id' => $cursoActual->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),

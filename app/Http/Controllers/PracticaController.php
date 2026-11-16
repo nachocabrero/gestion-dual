@@ -6,6 +6,7 @@ use App\Models\Alumno;
 use App\Models\CursoAcademico;
 use App\Models\Empresa;
 use App\Models\Practica;
+use App\Models\Profesor;
 use App\Models\TutorLaboral;
 use App\Services\NotificacionService;
 use Illuminate\Http\RedirectResponse;
@@ -146,16 +147,35 @@ class PracticaController extends Controller
             'empresa_id' => $t->empresa_id,
         ])->values();
 
+        $profesores = Profesor::active()
+            ->with('user')
+            ->get()
+            ->sortBy(fn($p) => \App\Support\StrSort::normalize($p->user?->name))
+            ->values();
+
+        $preselectedTutorDocenteId = null;
+        if ($user->hasRole(\App\Models\User::ROLE_PROFESOR) && $user->profesor) {
+            $preselectedTutorDocenteId = $user->profesor->id;
+        } elseif ($preselectedAlumnoId) {
+            $alumnoSel = $alumnos->firstWhere('id', $preselectedAlumnoId);
+            if ($alumnoSel && $alumnoSel->tutor_practicas_id) {
+                $profTutor = Profesor::where('user_id', $alumnoSel->tutor_practicas_id)->first();
+                $preselectedTutorDocenteId = $profTutor?->id;
+            }
+        }
+
         return view('practicas.create', compact(
             'alumnos',
             'empresas',
             'tutores',
             'cursos',
+            'profesores',
             'alumnosData',
             'tutoresData',
             'preselectedAlumnoId',
             'preselectedEmpresaId',
-            'preselectedOfertaId'
+            'preselectedOfertaId',
+            'preselectedTutorDocenteId'
         ));
     }
 
@@ -178,11 +198,15 @@ class PracticaController extends Controller
             'empresa_id' => 'required|exists:empresas,id',
             'oferta_id' => 'nullable|exists:ofertas_practicas,id',
             'tutor_laboral_id' => 'nullable|exists:tutores_laborales,id',
+            'tutor_docente_id' => 'required|exists:profesores,id',
             'curso_academico_id' => 'required|exists:cursos_academicos,id',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'horas_acumuladas' => 'required|integer|min:0',
             'convenio_firmado' => 'boolean',
+        ], [
+            'tutor_docente_id.required' => 'Debes asignar un tutor docente a las prácticas.',
+            'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
         ]);
 
         $alumno = Alumno::findOrFail($validated['alumno_id']);
@@ -260,7 +284,7 @@ class PracticaController extends Controller
             abort_unless($user->alumno && (int) $practica->alumno_id === (int) $user->alumno->id, 403, 'No tienes permiso para acceder a prácticas de otro alumno.');
         }
 
-        $practica->load(['alumno.user', 'empresa', 'tutorLaboral', 'cursoAcademico']);
+        $practica->load(['alumno.user', 'empresa', 'tutorLaboral', 'tutorDocente.user', 'cursoAcademico']);
 
         return view('practicas.show', compact('practica'));
     }
@@ -291,12 +315,17 @@ class PracticaController extends Controller
             $alumnos = Alumno::with('user')->get();
         }
 
-        $practica->load(['alumno', 'empresa', 'tutorLaboral', 'cursoAcademico']);
+        $practica->load(['alumno', 'empresa', 'tutorLaboral', 'tutorDocente.user', 'cursoAcademico']);
         $empresas = Empresa::active()->get();
         $tutores = TutorLaboral::with('empresa')->get();
         $cursos = CursoAcademico::active()->get();
+        $profesores = Profesor::active()
+            ->with('user')
+            ->get()
+            ->sortBy(fn($p) => \App\Support\StrSort::normalize($p->user?->name))
+            ->values();
 
-        return view('practicas.edit', compact('practica', 'alumnos', 'empresas', 'tutores', 'cursos'));
+        return view('practicas.edit', compact('practica', 'alumnos', 'empresas', 'tutores', 'cursos', 'profesores'));
     }
 
     /**
@@ -321,11 +350,15 @@ class PracticaController extends Controller
             'alumno_id' => 'required|exists:alumnos,id',
             'empresa_id' => 'required|exists:empresas,id',
             'tutor_laboral_id' => 'nullable|exists:tutores_laborales,id',
+            'tutor_docente_id' => 'required|exists:profesores,id',
             'curso_academico_id' => 'required|exists:cursos_academicos,id',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'horas_acumuladas' => 'required|integer|min:0',
             'convenio_firmado' => 'boolean',
+        ], [
+            'tutor_docente_id.required' => 'Debes asignar un tutor docente a las prácticas.',
+            'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
         ]);
 
         $practica->update($validated);
@@ -397,6 +430,9 @@ class PracticaController extends Controller
      */
     private function authorizeProfesorPractica(\App\Models\User $user, Practica $practica): void
     {
+        if ($user->profesor && (int) $practica->tutor_docente_id === (int) $user->profesor->id) {
+            return;
+        }
         $this->authorizeProfesorAlumno($user, $practica->alumno_id);
     }
 

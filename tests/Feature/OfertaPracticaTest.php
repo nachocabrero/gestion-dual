@@ -6,6 +6,7 @@ use App\Models\Alumno;
 use App\Models\Ciclo;
 use App\Models\Empresa;
 use App\Models\OfertaPractica;
+use App\Models\Profesor;
 use App\Models\SolicitudPractica;
 use App\Models\User;
 use Tests\TestCase;
@@ -802,6 +803,7 @@ class OfertaPracticaTest extends TestCase
     public function test_creacion_de_practica_notifica_formalizacion_oficial(): void
     {
         $admin = $this->createAdmin();
+        $profesor = Profesor::factory()->create();
         $userAlumno = $this->createAlumno();
         $alumno = Alumno::factory()->create(['user_id' => $userAlumno->id]);
         $empresa = Empresa::factory()->create(['nombre' => 'Empresa Oficial']);
@@ -810,6 +812,7 @@ class OfertaPracticaTest extends TestCase
         $response = $this->actingAs($admin)->post(route('practicas.store'), [
             'alumno_id' => $alumno->id,
             'empresa_id' => $empresa->id,
+            'tutor_docente_id' => $profesor->id,
             'curso_academico_id' => $curso->id,
             'fecha_inicio' => now()->format('Y-m-d'),
             'fecha_fin' => now()->addMonths(3)->format('Y-m-d'),

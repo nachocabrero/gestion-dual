@@ -1466,7 +1466,9 @@
             "En la vista de detalle de la práctica (practicas.show) y vistas relacionadas, mostrar el tutor docente asignado a la práctica",
             "Tests automatizados que validen la obligatoriedad del tutor docente en la creación y formalización de prácticas"
         ],
-        "status": "pending",
-        "priority": 85
+        "status": "completed",
+        "priority": 85,
+        "test_count": 8,
+        "notes": "Implementado y verificado: 1) Añadida migración 2026_11_16_110000_add_tutor_docente_id_to_practicas_table con foreign key hacia profesores(id); 2) Actualizado modelo Practica con tutor_docente_id en fillable, relación tutorDocente() y regla obligatoria en validarDatos(); 3) En PracticaController (create, edit, store, update) se implementó la selección y validación obligatoria del tutor docente, precargando los docentes activos y autorizando a los tutores docentes en el acceso a prácticas; 4) En OfertaPracticaController (show, formalizarPracticas) y en el modal de ofertas/show.blade.php se integró selector obligatorio de tutor docente, asignándolo a las prácticas generadas al formalizar; 5) En practicas.show, alumnos.show y practicas.grupos.show se visualiza el tutor docente asignado con sus datos de contacto; 6) Actualizado PracticaFactory y adaptadas suites previas; 7) Creada suite dedicada PracticaTutorDocenteTest con 8 tests superados al 100% y verificados 58 tests en total con 200 aserciones pasando."
     }
 ]

@@ -23,6 +23,7 @@ use RegistrableCambio;
         'empresa_id',
         'curso_academico_id',
         'tutor_laboral_id',
+        'tutor_docente_id',
         'fecha_inicio',
         'fecha_fin',
         'horas_acumuladas',
@@ -201,6 +202,14 @@ use RegistrableCambio;
     }
 
     /**
+     * Tutor docente (profesor).
+     */
+    public function tutorDocente(): BelongsTo
+    {
+        return $this->belongsTo(Profesor::class, 'tutor_docente_id');
+    }
+
+    /**
      * Curso académico.
      */
     public function cursoAcademico(): BelongsTo
@@ -252,11 +261,15 @@ use RegistrableCambio;
             'empresa_id' => 'required|exists:empresas,id',
             'oferta_id' => 'nullable|exists:ofertas_practicas,id',
             'tutor_laboral_id' => 'nullable|exists:tutores_laborales,id',
+            'tutor_docente_id' => 'required|exists:profesores,id',
             'curso_academico_id' => 'required|exists:cursos_academicos,id',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'horas_acumuladas' => 'required|integer|min:0',
             'convenio_firmado' => 'boolean',
+        ], [
+            'tutor_docente_id.required' => 'Debes asignar un tutor docente a las prácticas.',
+            'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
         ]);
 
         return $validator->errors()->toArray();

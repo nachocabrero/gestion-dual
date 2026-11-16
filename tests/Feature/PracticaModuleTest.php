@@ -6,6 +6,7 @@ use App\Models\Alumno;
 use App\Models\CursoAcademico;
 use App\Models\Empresa;
 use App\Models\Practica;
+use App\Models\Profesor;
 use App\Models\TutorLaboral;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -92,6 +93,7 @@ class PracticaModuleTest extends TestCase
     public function test_admin_can_store_practica(): void
     {
         $admin = $this->createAdmin();
+        $profesor = Profesor::factory()->create();
         $alumno = Alumno::factory()->create([
             'user_id' => $this->createAlumno()->id,
         ]);
@@ -104,6 +106,7 @@ class PracticaModuleTest extends TestCase
             'alumno_id' => $alumno->id,
             'empresa_id' => $empresa->id,
             'tutor_laboral_id' => $tutor->id,
+            'tutor_docente_id' => $profesor->id,
             'curso_academico_id' => $curso->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
@@ -114,6 +117,7 @@ class PracticaModuleTest extends TestCase
         $response->assertRedirect(route('practicas.index'));
         $this->assertDatabaseHas('practicas', [
             'alumno_id' => $alumno->id,
+            'tutor_docente_id' => $profesor->id,
             'horas_acumuladas' => 600,
         ]);
     }
@@ -143,6 +147,7 @@ class PracticaModuleTest extends TestCase
     public function test_admin_can_update_practica(): void
     {
         $admin = $this->createAdmin();
+        $profesor = Profesor::factory()->create();
         $practica = Practica::factory()->create(['horas_acumuladas' => 200]);
 
         $this->actingAs($admin);
@@ -150,6 +155,7 @@ class PracticaModuleTest extends TestCase
             'alumno_id' => $practica->alumno_id,
             'empresa_id' => $practica->empresa_id,
             'tutor_laboral_id' => $practica->tutor_laboral_id,
+            'tutor_docente_id' => $profesor->id,
             'curso_academico_id' => $practica->curso_academico_id,
             'fecha_inicio' => $practica->fecha_inicio->toDateString(),
             'fecha_fin' => $practica->fecha_fin?->toDateString() ?? now()->addMonth()->toDateString(),
@@ -159,6 +165,7 @@ class PracticaModuleTest extends TestCase
         $response->assertRedirect(route('practicas.show', $practica));
         $this->assertDatabaseHas('practicas', [
             'id' => $practica->id,
+            'tutor_docente_id' => $profesor->id,
             'horas_acumuladas' => 500,
         ]);
     }
@@ -246,6 +253,7 @@ class PracticaModuleTest extends TestCase
     public function test_practica_permite_horas_por_debajo_de_500_acumulando(): void
     {
         $admin = $this->createAdmin();
+        $profesor = Profesor::factory()->create();
         $alumno = Alumno::factory()->create([
             'user_id' => $this->createAlumno()->id,
         ]);
@@ -259,6 +267,7 @@ class PracticaModuleTest extends TestCase
             'alumno_id' => $alumno->id,
             'empresa_id' => $empresa->id,
             'tutor_laboral_id' => $tutor->id,
+            'tutor_docente_id' => $profesor->id,
             'curso_academico_id' => $curso->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
@@ -423,6 +432,7 @@ class PracticaModuleTest extends TestCase
             'dni' => '12345678A',
         ]);
         $curso = CursoAcademico::factory()->create(['is_active' => true]);
+        $profesor = Profesor::factory()->create();
         $oferta = \App\Models\OfertaPractica::factory()->create(['empresa_id' => $empresa->id]);
         $alumno = Alumno::factory()->create(['user_id' => $this->createAlumno()->id]);
 
@@ -437,6 +447,7 @@ class PracticaModuleTest extends TestCase
             'empresa_id' => $empresa->id,
             'oferta_id' => $oferta->id,
             'tutor_laboral_id' => $tutor->id,
+            'tutor_docente_id' => $profesor->id,
             'curso_academico_id' => $curso->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
@@ -451,12 +462,14 @@ class PracticaModuleTest extends TestCase
             'alumno_id' => $alumno->id,
             'empresa_id' => $empresa->id,
             'tutor_laboral_id' => $tutor->id,
+            'tutor_docente_id' => $profesor->id,
         ]);
     }
 
     public function test_tutor_laboral_must_belong_to_selected_empresa(): void
     {
         $admin = $this->createAdmin();
+        $profesor = Profesor::factory()->create();
         $empresa1 = Empresa::factory()->create(['is_active' => true]);
         $empresa2 = Empresa::factory()->create(['is_active' => true]);
         $tutorEmpresa2 = TutorLaboral::create([
@@ -471,6 +484,7 @@ class PracticaModuleTest extends TestCase
             'alumno_id' => $alumno->id,
             'empresa_id' => $empresa1->id,
             'tutor_laboral_id' => $tutorEmpresa2->id,
+            'tutor_docente_id' => $profesor->id,
             'curso_academico_id' => $curso->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),

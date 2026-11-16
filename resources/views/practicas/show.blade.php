@@ -102,6 +102,37 @@
                             </div>
                         </div>
 
+                        <!-- Bloque Tutor Docente -->
+                        <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
+                            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+                                <span>Tutoría Docente del Centro</span>
+                            </h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50/60 dark:bg-slate-700/30 p-3.5 rounded-xl border border-slate-100 dark:border-slate-700">
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Tutor docente asignado</h3>
+                                    <p class="text-sm font-bold text-gray-900 dark:text-gray-100 mt-0.5">
+                                        {{ $practica->tutorDocente?->user?->name ?: 'Sin asignar' }}
+                                    </p>
+                                    @if($practica->tutorDocente?->especialidad)
+                                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{{ $practica->tutorDocente->especialidad }}</p>
+                                    @endif
+                                </div>
+                                <div>
+                                    <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Correo electrónico</h3>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
+                                        @if($practica->tutorDocente?->user?->email)
+                                            <a href="mailto:{{ $practica->tutorDocente->user->email }}" class="text-[#0048FE] hover:underline">
+                                                {{ $practica->tutorDocente->user->email }}
+                                            </a>
+                                        @else
+                                            <span class="text-slate-400">—</span>
+                                        @endif
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Fechas y Horas -->
                         <div class="pt-4 border-t border-gray-100 dark:border-gray-700">
                             <div class="grid grid-cols-3 gap-4">

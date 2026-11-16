@@ -513,6 +513,11 @@
                                         @endif
                                     </div>
                                 @endif
+                                @if($item['practica']->tutorDocente)
+                                    <div class="text-[11px] text-indigo-600 font-normal mt-0.5">
+                                        Docente: {{ $item['practica']->tutorDocente->user->name }}
+                                    </div>
+                                @endif
                             </td>
                             <td class="text-slate-500">
                                 {{ $item['practica']->oferta->especialidad_requerida ?? '—' }}
@@ -624,6 +629,14 @@
                                 @if($item['practica']->tutorLaboral->dni)
                                     <span class="font-mono text-slate-400 text-[10px]">({{ $item['practica']->tutorLaboral->dni }})</span>
                                 @endif
+                            </span>
+                        </div>
+                        @endif
+                        @if($item['practica']->tutorDocente)
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-500 font-medium">Tutor docente:</span>
+                            <span class="text-slate-700 font-medium text-right">
+                                {{ $item['practica']->tutorDocente->user->name }}
                             </span>
                         </div>
                         @endif

@@ -293,6 +293,12 @@ La aplicación gestiona:
     4. Cada práctica creada almacena su `codigo_convenio` y dispone de un botón de un clic para copiarlo al portapapeles (`navigator.clipboard.writeText(...)`), visible en la oferta (`ofertas.show`), en el detalle de la práctica (`practicas.show`) y en el seguimiento por grupo (`practicas.grupos.show`).
     5. Los alumnos confirmados pasan a tener práctica asignada y son retirados automáticamente (`estado = 'retirado'`) de todas las demás ofertas de prácticas en las que figurasen como candidatos o con solicitud activa.
     6. Se notifica oficialmente al alumno la formalización definitiva de su práctica académica.
+- **Tutor Docente Obligatorio en la Creación y Formalización de Prácticas:**
+  - A la hora de registrar unas prácticas (`practicas.create`), editarlas (`practicas.edit`) o formalizar una oferta a prácticas oficiales (`ofertas.show` modal de formalización), es **obligatorio** elegir qué profesor es el tutor docente (`tutor_docente_id`).
+  - No se puede crear ni confirmar ninguna práctica si no tiene tutor docente asignado (regla de validación estricta).
+  - Los selectores de tutor docente muestran exclusivamente profesores activos del centro (`Profesor::active()`), ordenados alfabéticamente.
+  - En el modal de formalización de ofertas de prácticas (`ofertas.show`), se ofrece el selector obligatorio de tutor docente, preseleccionando al profesor autenticado si es docente, o al tutor del grupo/oferta.
+  - En la vista de detalle de la práctica (`practicas.show`), se visualiza el bloque de tutor docente asignado con su nombre y correo de contacto.
 - **Visualización de Responsable de Empresa y DNI de Tutor Laboral en la Vista de Práctica Confirmada:**
   - En la vista de detalle de la práctica confirmada (`practicas.show`), se muestran de forma clara, estructurada y visible:
     - Nombre de la persona responsable de la empresa colaboradora (`empresa.responsable_nombre`).
