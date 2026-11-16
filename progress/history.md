@@ -1,3 +1,15 @@
+## 2026-11-16 — Buscador de empresas incluye cualquier tipo de empresa por defecto al buscar por nombre
+
+- **Controlador (`app/Http/Controllers/EmpresaController.php`)**:
+  - Al realizar una consulta con término de búsqueda en el listado de empresas (`$request->filled('search')`), los valores por defecto de los filtros `active` y `admite_alumnos` cambian a `'todas'` en lugar de `'1'`, permitiendo que en los resultados de búsqueda figuren tanto empresas activas como inactivas, así como aquellas que no admiten alumnado este curso (empresas ocultas por defecto).
+  - Si el usuario selecciona explícitamente un filtro específico (como `active = 1` o `admite_alumnos = 0`), se respeta la selección manual.
+  - Sin búsqueda activa, se mantienen los valores por defecto habituales (solo activas y que cogen alumnado).
+- **Interfaz de Usuario (`resources/views/empresas/index.blade.php`)**:
+  - Implementada reactividad en la barra de búsqueda y filtros con Alpine.js (`searchTerm`, `activeVal`, `admiteVal`, `onSearchInput`): al escribir en el campo de búsqueda por nombre, los selectores de filtro cambian automáticamente a *"Todas las empresas"* y *"Todas las disponibilidades"*. Al borrar el texto de búsqueda, retornan de forma automática a los valores iniciales por defecto a menos que hayan sido modificados manualmente.
+- **Tests y Validación (`tests/Feature/BuscadorEmpresasIncluyeOcultasTest.php`, `tests/Feature/EmpresaAdmiteAlumnosCursoActualTest.php`)**:
+  - Creada suite de pruebas con 6 tests y 23 aserciones superadas al 100%.
+  - Actualizado test de comportamiento de búsqueda y verificados los 66 tests del módulo de empresas con 292 aserciones pasando.
+
 ## 2026-11-13 — Visualización del nombre y DNI del responsable de la empresa y DNI del tutor laboral en el detalle de la práctica
 
 - **Vista de Detalle de Práctica (`resources/views/practicas/show.blade.php`)**:

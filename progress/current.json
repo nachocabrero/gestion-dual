@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "empresas-buscador-incluir-cualquier-tipo-por-defecto",
         "practica-vista-responsable-empresa-y-dni-tutor-laboral",
         "formalizar-oferta-a-practicas-codigo-convenio",
         "ofertas-coordinador-dual-editar-y-asignar-alumnos",

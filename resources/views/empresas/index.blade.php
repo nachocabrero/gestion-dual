@@ -34,29 +34,43 @@
         @endif
 
         <!-- Filter & Search Toolbar -->
-        <div class="stitch-toolbar">
+        <div class="stitch-toolbar" x-data="{
+            searchTerm: '{{ addslashes(request('search', '')) }}',
+            activeVal: '{{ request('active', request()->filled('search') ? 'todas' : '1') }}',
+            admiteVal: '{{ request('admite_alumnos', request()->filled('search') ? 'todas' : '1') }}',
+            modificadoManualmente: {{ (request()->has('active') && request('active') !== (request()->filled('search') ? 'todas' : '1')) || (request()->has('admite_alumnos') && request('admite_alumnos') !== (request()->filled('search') ? 'todas' : '1')) ? 'true' : 'false' }},
+            onSearchInput(val) {
+                if (val.trim().length > 0 && !this.modificadoManualmente) {
+                    this.activeVal = 'todas';
+                    this.admiteVal = 'todas';
+                } else if (val.trim().length === 0 && !this.modificadoManualmente) {
+                    this.activeVal = '1';
+                    this.admiteVal = '1';
+                }
+            }
+        }">
             <form method="GET" action="{{ route('empresas.index') }}" class="w-full flex flex-col 2xl:flex-row items-stretch 2xl:items-center gap-3">
                 <div class="relative w-full 2xl:flex-1 min-w-[240px]">
                     <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
-                    <input type="text" name="search" value="{{ request('search') }}" placeholder="Buscar por nombre, CIF, email..." class="stitch-input !pl-10 w-full">
+                    <input type="text" name="search" x-model="searchTerm" @input="onSearchInput($event.target.value)" value="{{ request('search') }}" placeholder="Buscar por nombre, CIF, email..." class="stitch-input !pl-10 w-full">
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2.5 w-full 2xl:w-auto 2xl:shrink-0">
-                    <div class="w-full sm:w-44">
-                        <select name="active" class="stitch-input text-xs w-full">
-                            <option value="1" {{ request('active', '1') === '1' ? 'selected' : '' }}>Solo Activas (por defecto)</option>
-                            <option value="0" {{ request('active') === '0' ? 'selected' : '' }}>Solo Inactivas</option>
-                            <option value="todas" {{ request('active') === 'todas' ? 'selected' : '' }}>Todas las empresas</option>
+                    <div class="w-full sm:w-48">
+                        <select name="active" x-model="activeVal" @change="modificadoManualmente = true" class="stitch-input text-xs w-full">
+                            <option value="1">Solo Activas</option>
+                            <option value="0">Solo Inactivas</option>
+                            <option value="todas">Todas las empresas</option>
                         </select>
                     </div>
 
-                    <div class="w-full sm:w-52">
-                        <select name="admite_alumnos" class="stitch-input text-xs w-full">
-                            <option value="1" {{ request('admite_alumnos', '1') === '1' ? 'selected' : '' }}>Solo cogen alumnado (por defecto)</option>
-                            <option value="0" {{ request('admite_alumnos') === '0' ? 'selected' : '' }}>No cogen alumnado este curso</option>
-                            <option value="todas" {{ request('admite_alumnos') === 'todas' ? 'selected' : '' }}>Todas las disponibilidades</option>
+                    <div class="w-full sm:w-56">
+                        <select name="admite_alumnos" x-model="admiteVal" @change="modificadoManualmente = true" class="stitch-input text-xs w-full">
+                            <option value="1">Solo cogen alumnado</option>
+                            <option value="0">No cogen alumnado este curso</option>
+                            <option value="todas">Todas las disponibilidades</option>
                         </select>
                     </div>
 

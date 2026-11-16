@@ -138,11 +138,16 @@ class EmpresaAdmiteAlumnosCursoActualTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Por defecto (sin parámetro de filtro), NO deben salir las que no cogen alumnado
-        $responseDefecto = $this->actingAs($admin)->get(route('empresas.index', ['search' => $empresaNoAdmite->nombre]));
+        // Por defecto sin búsqueda ni filtros explícitos, NO deben salir las que no cogen alumnado
+        $responseDefecto = $this->actingAs($admin)->get(route('empresas.index'));
         $responseDefecto->assertOk();
         $this->assertFalse($responseDefecto->viewData('empresas')->pluck('id')->contains($empresaNoAdmite->id));
-        $responseDefecto->assertDontSee('No coge este curso');
+
+        // Al usar el buscador escribiendo un nombre, por defecto sí salen también las ocultas (no cogen alumnado)
+        $responseBuscador = $this->actingAs($admin)->get(route('empresas.index', ['search' => $empresaNoAdmite->nombre]));
+        $responseBuscador->assertOk();
+        $this->assertTrue($responseBuscador->viewData('empresas')->pluck('id')->contains($empresaNoAdmite->id));
+        $responseBuscador->assertSee('No coge este curso');
 
         // La empresa que sí coge alumnado sí sale por defecto
         $responseSiDefecto = $this->actingAs($admin)->get(route('empresas.index', ['search' => $empresaSiAdmite->nombre]));

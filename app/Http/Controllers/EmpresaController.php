@@ -50,14 +50,17 @@ class EmpresaController extends Controller
             }
         }
 
-        $activeFilter = $request->input('active', '1');
+        // Al buscar por nombre o término, por defecto incluir cualquier tipo de empresa (activas/inactivas, cogen/no cogen alumnado)
+        $defaultActive = $request->filled('search') ? 'todas' : '1';
+        $activeFilter = $request->input('active', $defaultActive);
         if ($activeFilter === '1') {
             $query->where('is_active', true);
         } elseif ($activeFilter === '0') {
             $query->where('is_active', false);
         }
 
-        $admiteFilter = $request->input('admite_alumnos', '1');
+        $defaultAdmite = $request->filled('search') ? 'todas' : '1';
+        $admiteFilter = $request->input('admite_alumnos', $defaultAdmite);
         if ($admiteFilter === '1') {
             $query->where('admite_alumnos_curso_actual', true);
         } elseif ($admiteFilter === '0') {

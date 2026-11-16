@@ -1436,5 +1436,37 @@
         "priority": 83,
         "test_count": 6,
         "notes": "Implementado y verificado: 1) En practicas.show se reestructuró la ficha de detalle de la práctica confirmada incorporando bloques dedicados para 'Empresa Colaboradora y Responsable' (con nombre de la persona responsable y su DNI) y 'Tutoría Laboral' (con nombre del tutor laboral y su DNI), manejando valores por defecto elegantes ('No especificado' / 'Sin asignar'); 2) En PracticaController@show se autorizó a los alumnos (ROLE_ALUMNO) el acceso directo y seguro a la ficha de su propia práctica (con control 403 ante intentos de acceso a prácticas ajenas); 3) En la vista de perfil de alumno (alumnos.show) y en el seguimiento de prácticas por grupo (practicas.grupos.show, tanto vista de escritorio como tarjetas móviles), se añadieron los detalles del responsable de empresa, su DNI y el DNI del tutor laboral asignado junto a enlaces directos a la práctica; 4) Creada suite automatizada PracticaShowResponsableYDniTest con 6 tests y 27 aserciones superadas al 100%, verificados 39 tests de prácticas con 118 aserciones pasando."
+    },
+    {
+        "id": "empresas-buscador-incluir-cualquier-tipo-por-defecto",
+        "title": "Buscador de empresas incluye cualquier tipo de empresa por defecto al buscar por nombre",
+        "description": "Cuando alguien usa el buscador de empresas escribiendo un nombre o término de búsqueda, el filtro cambia por defecto para incluir cualquier tipo de empresa (activas e inactivas, admitan o no admitan alumnado este curso), permitiendo que salgan también las empresas ocultas.",
+        "acceptance_criteria": [
+            "Al buscar empresas mediante el campo de búsqueda (search) sin especificar filtros explícitos, los filtros de estado (active) y disponibilidad (admite_alumnos) cambian por defecto a 'todas', incluyendo empresas inactivas y aquellas que no admiten alumnado este curso",
+            "En la interfaz de usuario (empresas/index.blade.php), al escribir en el buscador de empresas, los selectores de filtro cambian automáticamente a 'todas las empresas' y 'todas las disponibilidades'",
+            "Si el usuario selecciona explícitamente un filtro específico (ej. Solo Inactivas o Solo Activas), se respeta la selección manual del usuario",
+            "Si el buscador está vacío, se mantienen los valores por defecto habituales (Solo Activas y Solo cogen alumnado)",
+            "Tests automatizados que verifiquen el nuevo comportamiento del buscador con empresas ocultas"
+        ],
+        "status": "completed",
+        "priority": 84,
+        "test_count": 6,
+        "notes": "Implementado y verificado: 1) En EmpresaController@index, cuando se realiza una búsqueda por término o nombre ($request->filled('search')), los valores por defecto de los filtros 'active' y 'admite_alumnos' cambian automáticamente a 'todas', asegurando que aparezcan también las empresas inactivas y aquellas que no cogen alumnado este curso (ocultas); 2) Se preserva el filtrado explícito si el usuario selecciona manualmente una opción específica ('1' o '0'); 3) En resources/views/empresas/index.blade.php se integró reactividad Alpine.js en la barra de búsqueda y filtros, de modo que al escribir en el buscador, los selectores de filtro cambian de forma dinámica a 'Todas las empresas' y 'Todas las disponibilidades'; 4) Creada suite de pruebas BuscadorEmpresasIncluyeOcultasTest con 6 tests y 23 aserciones superadas al 100%, y verificados los 66 tests de empresas con 292 aserciones pasando."
+    },
+    {
+        "id": "practica-tutor-docente-obligatorio-crear-y-formalizar",
+        "title": "Tutor docente obligatorio al crear prácticas y al confirmar oferta de prácticas",
+        "description": "A la hora de crear unas prácticas o formalizar una oferta a prácticas, es obligatorio escoger qué profesor es el tutor docente. No se puede confirmar una práctica si no tiene tutor docente asignado. En la ventana modal de formalizar oferta de prácticas se ofrece el selector para elegir al tutor docente.",
+        "acceptance_criteria": [
+            "Añadir relación tutor_docente_id en la tabla practicas vinculada al modelo Profesor",
+            "En el formulario de creación de prácticas (practicas.create) y edición (practicas.edit), incluir selector obligatorio de tutor docente entre los profesores activos",
+            "En la validación de creación y actualización de prácticas (Practica::validarDatos y PracticaController), exigir que tutor_docente_id sea obligatorio y corresponda a un profesor válido",
+            "En la vista de detalle de la oferta (ofertas.show), en el modal interactivo de 'Formalizar prácticas', incluir el selector de tutor docente obligatorio preseleccionando un docente adecuado",
+            "En OfertaPracticaController@formalizarPracticas, validar obligatoriamente tutor_docente_id y asignarlo a cada práctica generada",
+            "En la vista de detalle de la práctica (practicas.show) y vistas relacionadas, mostrar el tutor docente asignado a la práctica",
+            "Tests automatizados que validen la obligatoriedad del tutor docente en la creación y formalización de prácticas"
+        ],
+        "status": "pending",
+        "priority": 85
     }
 ]
