@@ -74,6 +74,7 @@ class ProfileController extends Controller
             }
 
             $alumnoData['tiene_vehiculo_propio'] = $request->boolean('tiene_vehiculo_propio');
+            $alumnoData['tiene_numero_seguridad_social'] = $request->boolean('tiene_numero_seguridad_social');
 
             if ($user->alumno->esSegundoCurso()) {
                 $alumnoData['sin_practicas_primero'] = $request->boolean('sin_practicas_primero');
@@ -339,5 +340,32 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
+    }
+
+    /**
+     * Confirmación rápida del número de seguridad social del alumno.
+     */
+    public function confirmarSeguridadSocial(Request $request): RedirectResponse
+    {
+        $user = auth()->user();
+        abort_unless($user, 401);
+
+        if ($request->filled('alumno_id')) {
+            $alumnoId = (int) $request->input('alumno_id');
+            if ($user->hasRole(\App\Models\User::ROLE_ALUMNO)) {
+                abort_unless($user->alumno && (int) $user->alumno->id === $alumnoId, 403);
+                $alumno = $user->alumno;
+            } else {
+                abort_unless($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]), 403);
+                $alumno = \App\Models\Alumno::findOrFail($alumnoId);
+            }
+        } else {
+            abort_unless($user->hasRole(\App\Models\User::ROLE_ALUMNO) && $user->alumno, 403);
+            $alumno = $user->alumno;
+        }
+
+        $alumno->update(['tiene_numero_seguridad_social' => true]);
+
+        return back()->with('status', 'seguridad-social-confirmada');
     }
 }

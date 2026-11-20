@@ -1,3 +1,24 @@
+## 2026-11-20 — Campo «Tengo número de la seguridad social» con presentación destacada condicional y migración de alumnos de 2º
+
+- **Base de Datos y Migración (`database/migrations/2026_11_20_160000_add_tiene_numero_seguridad_social_to_alumnos_table.php`)**:
+  - Incorporada columna `tiene_numero_seguridad_social` (boolean, default false) a la tabla `alumnos`.
+  - En la propia migración se implementó la actualización de la base de datos para marcar automáticamente con `tiene_numero_seguridad_social = true` a todo el alumnado matriculado en 2º curso que ya hubiera realizado prácticas en 1º curso (`$alumno->esSegundoCurso() && ($alumno->haRealizadoPracticasPrimero() || $alumno->practicas()->exists())`), actualizando 87 alumnos en el sistema.
+- **Modelos y Factorías (`app/Models/Alumno.php`, `database/factories/AlumnoFactory.php`)**:
+  - Añadido `tiene_numero_seguridad_social` a `$fillable` y como `'boolean'` a `$casts` del modelo `Alumno`.
+  - Definido `tiene_numero_seguridad_social => false` en la factoría de alumnos.
+- **Controladores y Peticiones (`app/Http/Controllers/ProfileController.php`, `app/Http/Controllers/AlumnoController.php`, `app/Http/Requests/ProfileUpdateRequest.php`, `routes/web.php`)**:
+  - En `ProfileUpdateRequest` y `ProfileController@update`: admitido y persistido el campo `tiene_numero_seguridad_social`.
+  - Creada acción rápida `POST /profile/seguridad-social` (`ProfileController@confirmarSeguridadSocial`) para permitir confirmar el check con un solo clic tanto desde el Dashboard como desde la ficha de detalle del alumno.
+  - En `AlumnoController@store` y `AlumnoController@update`: habilitada la gestión administrativa de este campo para profesorado y administradores.
+- **Interfaz de Usuario y Vistas (`resources/views/profile/partials/update-profile-information-form.blade.php`, `resources/views/dashboard.blade.php`, `resources/views/alumnos/show.blade.php`, `resources/views/alumnos/create.blade.php`, `resources/views/alumnos/edit.blade.php`)**:
+  - En `profile.edit` (formulario de perfil): mientras el alumno no tenga marcado el check, se muestra en un contenedor destacado en ámbar de alta visibilidad con icono de advertencia, el check *"Tengo número de la seguridad social"* y la aclaración exacta: *"Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo"*. Una vez marcado, el contenedor cambia a presentación limpia y discreta exclusivamente informativa (borde estándar, sin color de resalte y omitiendo la aclaración larga).
+  - En `dashboard`: para todo alumno que no haya confirmado el check, se muestra un banner destacado superior con aviso y botón de confirmación inmediata *"Confirmar: Ya lo tengo"*. Al confirmarlo, el aviso desaparece del panel principal.
+  - En `alumnos.show`: presentación condicional: destacado con advertencia si está pendiente y badge verde informativo discreto si ya está confirmado.
+  - En `alumnos.create` y `alumnos.edit`: añadido el selector de seguridad social.
+- **Tests y Validación (`tests/Feature/AlumnoNumeroSeguridadSocialTest.php`)**:
+  - Creada suite de pruebas con 9 tests y 35 aserciones verificando: presentación destacada con aclaración cuando está pendiente, presentación informativa sin aclaración cuando está confirmado, actualización de perfil, confirmación rápida con 1 clic, visualización condicional en Dashboard y en ficha de alumno, gestión administrativa en CRUD de alumnos, y lógica de migración para alumnos de 2º.
+  - Verificados 35 tests del módulo de alumnado con 164 aserciones pasando al 100%.
+
 ## 2026-11-16 — Tutor docente obligatorio al crear prácticas y al confirmar oferta de prácticas
 
 - **Base de Datos y Migración (`database/migrations/2026_11_16_110000_add_tutor_docente_id_to_practicas_table.php`)**:

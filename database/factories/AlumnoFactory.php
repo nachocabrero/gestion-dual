@@ -21,6 +21,7 @@ class AlumnoFactory extends Factory
             'telefono' => fake()->phoneNumber(),
             'domicilio' => fake()->address(),
             'fecha_nacimiento' => fake()->date('Y-m-d', '2005-12-31'),
+            'tiene_numero_seguridad_social' => false,
         ];
     }
 }

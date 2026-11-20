@@ -63,6 +63,7 @@ Route::get('/dashboard', [\App\Http\Controllers\DashboardController::class, 'ind
 Route::middleware(['auth', 'active', 'rgpd'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('/profile/seguridad-social', [ProfileController::class, 'confirmarSeguridadSocial'])->name('profile.seguridad-social');
     Route::post('/profile/deletion-request', [ProfileController::class, 'requestDeletion'])->name('profile.deletion-request');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });

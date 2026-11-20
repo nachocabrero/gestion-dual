@@ -99,6 +99,7 @@ class RegisteredUserController extends Controller
                 'sin_practicas_primero' => $sinPracticas,
                 'repitiendo_modulos_primero' => $request->boolean('repitiendo_modulos_primero'),
                 'tiene_vehiculo_propio' => $request->boolean('tiene_vehiculo_propio'),
+                'tiene_numero_seguridad_social' => $request->boolean('tiene_numero_seguridad_social'),
                 'empresa_practicas_primero' => $sinPracticas ? null : ($request->empresa_practicas_primero ?: null),
                 'horas_practicas_primero' => $sinPracticas ? 0 : ($request->filled('horas_practicas_primero') ? (int) $request->horas_practicas_primero : null),
             ]);

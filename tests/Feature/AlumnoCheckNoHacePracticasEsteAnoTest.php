@@ -233,6 +233,7 @@ class AlumnoCheckNoHacePracticasEsteAnoTest extends TestCase
         $alumnoBlocked->grupos()->attach($ctx['grupo']->id, ['curso_academico_id' => $ctx['curso']->id]);
 
         $this->actingAs($admin);
+        $profesor = Profesor::factory()->create();
 
         // En create no aparece
         $createRes = $this->get(route('practicas.create'));
@@ -243,6 +244,7 @@ class AlumnoCheckNoHacePracticasEsteAnoTest extends TestCase
         $storeRes = $this->post(route('practicas.store'), [
             'alumno_id' => $alumnoBlocked->id,
             'empresa_id' => $ctx['empresa']->id,
+            'tutor_docente_id' => $profesor->id,
             'curso_academico_id' => $ctx['curso']->id,
             'fecha_inicio' => '2027-03-01',
             'fecha_fin' => '2027-06-15',

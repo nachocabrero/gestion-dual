@@ -56,6 +56,18 @@
                                 </label>
                             </div>
 
+                            <div class="md:col-span-2">
+                                <label class="flex items-center gap-3 cursor-pointer select-none">
+                                    <input type="checkbox" name="tiene_numero_seguridad_social" value="1"
+                                        class="rounded border-slate-300 dark:border-slate-600 text-[#0048FE] focus:ring-[#0048FE]/20 shadow-sm"
+                                        {{ old('tiene_numero_seguridad_social', $alumno->tiene_numero_seguridad_social) ? 'checked' : '' }}>
+                                    <span class="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
+                                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                        <span>Tengo número de la seguridad social</span>
+                                    </span>
+                                </label>
+                            </div>
+
                             <div>
                                 <x-input-label for="linkedin_url" :value="__('LinkedIn URL (Opcional)')" />
                                 <x-text-input id="linkedin_url" name="linkedin_url" :value="old('linkedin_url', $alumno->linkedin_url)" placeholder="https://linkedin.com/in/..." />

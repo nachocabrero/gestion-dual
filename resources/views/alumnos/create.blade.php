@@ -78,6 +78,18 @@
                         </label>
                     </div>
 
+                    <div class="md:col-span-2">
+                        <label class="flex items-center gap-3 cursor-pointer select-none">
+                            <input type="checkbox" name="tiene_numero_seguridad_social" value="1"
+                                class="rounded border-slate-300 text-[#0048FE] focus:ring-[#0048FE]/20 shadow-sm"
+                                {{ old('tiene_numero_seguridad_social') ? 'checked' : '' }}>
+                            <span class="text-sm font-medium text-slate-800 flex items-center gap-1.5">
+                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                <span>Tengo número de la seguridad social</span>
+                            </span>
+                        </label>
+                    </div>
+
                     <div>
                         <label for="linkedin_url" class="stitch-label">Perfil de LinkedIn (Opcional)</label>
                         <input id="linkedin_url" name="linkedin_url" type="url" value="{{ old('linkedin_url') }}" class="stitch-input" placeholder="https://linkedin.com/in/nombre-usuario">

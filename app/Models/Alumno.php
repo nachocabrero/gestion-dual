@@ -30,6 +30,7 @@ use RegistrableCambio;
         'repitiendo_modulos_primero',
         'no_hace_practicas_este_ano',
         'tiene_vehiculo_propio',
+        'tiene_numero_seguridad_social',
     ];
 
     protected $casts = [
@@ -39,6 +40,7 @@ use RegistrableCambio;
         'repitiendo_modulos_primero' => 'boolean',
         'no_hace_practicas_este_ano' => 'boolean',
         'tiene_vehiculo_propio' => 'boolean',
+        'tiene_numero_seguridad_social' => 'boolean',
     ];
 
     /**

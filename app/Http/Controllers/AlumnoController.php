@@ -235,6 +235,7 @@ class AlumnoController extends Controller
             'repitiendo_modulos_primero' => ['nullable', 'boolean'],
             'no_hace_practicas_este_ano' => ['nullable', 'boolean'],
             'tiene_vehiculo_propio' => ['nullable', 'boolean'],
+            'tiene_numero_seguridad_social' => ['nullable', 'boolean'],
             'matriculas' => ['nullable', 'array'],
             'matriculas.*.ciclo_id' => ['required_with:matriculas', 'exists:ciclos,id'],
             'matriculas.*.curso_academico' => ['required_with:matriculas', 'string', 'max:7'],
@@ -249,8 +250,9 @@ class AlumnoController extends Controller
         $repitiendoModulos = $request->boolean('repitiendo_modulos_primero');
         $noHacePracticas = $request->boolean('no_hace_practicas_este_ano');
         $tieneVehiculo = $request->boolean('tiene_vehiculo_propio');
+        $tieneSeguridadSocial = $request->boolean('tiene_numero_seguridad_social');
 
-        return DB::transaction(function () use ($validated, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo) {
+        return DB::transaction(function () use ($validated, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial) {
             // Crear usuario
             $user = User::create([
                 'name' => $validated['name'],
@@ -277,6 +279,7 @@ class AlumnoController extends Controller
                 'repitiendo_modulos_primero' => $repitiendoModulos,
                 'no_hace_practicas_este_ano' => $noHacePracticas,
                 'tiene_vehiculo_propio' => $tieneVehiculo,
+                'tiene_numero_seguridad_social' => $tieneSeguridadSocial,
                 'empresa_practicas_primero' => $sinPracticas ? null : ($validated['empresa_practicas_primero'] ?? null),
                 'horas_practicas_primero' => $sinPracticas ? 0 : (isset($validated['horas_practicas_primero']) && $validated['horas_practicas_primero'] !== ''
                     ? (int) $validated['horas_practicas_primero']
@@ -351,6 +354,7 @@ class AlumnoController extends Controller
             'repitiendo_modulos_primero' => ['nullable', 'boolean'],
             'no_hace_practicas_este_ano' => ['nullable', 'boolean'],
             'tiene_vehiculo_propio' => ['nullable', 'boolean'],
+            'tiene_numero_seguridad_social' => ['nullable', 'boolean'],
         ]);
 
         $linkedin = trim($validated['linkedin_url'] ?? '');
@@ -362,6 +366,7 @@ class AlumnoController extends Controller
         $repitiendoModulos = $request->boolean('repitiendo_modulos_primero');
         $noHacePracticas = $request->boolean('no_hace_practicas_este_ano');
         $tieneVehiculo = $request->boolean('tiene_vehiculo_propio');
+        $tieneSeguridadSocial = $request->boolean('tiene_numero_seguridad_social');
 
         $gruposIds = $validated['grupos_ids'] ?? [];
         $esSegundo = false;
@@ -373,7 +378,7 @@ class AlumnoController extends Controller
             $esSegundo = $alumno->esSegundoCurso();
         }
 
-        return DB::transaction(function () use ($validated, $alumno, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $gruposIds, $esSegundo) {
+        return DB::transaction(function () use ($validated, $alumno, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $gruposIds, $esSegundo) {
             // Actualizar usuario
             $alumno->user->update([
                 'name' => $validated['name'],
@@ -391,6 +396,7 @@ class AlumnoController extends Controller
                 'tutor_practicas_id' => $validated['tutor_practicas_id'] ?? null,
                 'no_hace_practicas_este_ano' => $noHacePracticas,
                 'tiene_vehiculo_propio' => $tieneVehiculo,
+                'tiene_numero_seguridad_social' => $tieneSeguridadSocial,
             ];
 
             if ($esSegundo) {

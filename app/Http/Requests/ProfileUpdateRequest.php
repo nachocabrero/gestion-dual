@@ -62,6 +62,7 @@ class ProfileUpdateRequest extends FormRequest
             'domicilio' => ['nullable', 'string', 'max:500'],
             'fecha_nacimiento' => ['nullable', 'date'],
             'tiene_vehiculo_propio' => ['nullable', 'boolean'],
+            'tiene_numero_seguridad_social' => ['nullable', 'boolean'],
         ];
     }
 

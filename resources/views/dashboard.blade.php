@@ -56,6 +56,37 @@
             </div>
         </div>
 
+        {{-- Banner de aviso destacado para el alumnado sin número de la Seguridad Social --}}
+        @if(auth()->user()->hasRole(\App\Models\User::ROLE_ALUMNO) && auth()->user()->alumno && !auth()->user()->alumno->tiene_numero_seguridad_social)
+        <div class="p-5 sm:p-6 rounded-3xl bg-amber-50 border-2 border-amber-400 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-5 transition-all">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0 shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900 border border-amber-300">
+                            Atención requerida • FCT / Prácticas
+                        </span>
+                        <h3 class="text-base font-extrabold text-slate-900 font-display">
+                            Tengo número de la seguridad social
+                        </h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-amber-950 font-medium leading-relaxed max-w-3xl">
+                        Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.
+                    </p>
+                </div>
+            </div>
+            <form action="{{ route('profile.seguridad-social') }}" method="POST" class="shrink-0 self-end md:self-center">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-amber-600/30 transition-all hover:scale-105 active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                    <span>Confirmar: Ya lo tengo</span>
+                </button>
+            </form>
+        </div>
+        @endif
+
         <!-- Role Quick Metrics Section -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
 

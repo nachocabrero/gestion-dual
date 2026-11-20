@@ -77,6 +77,13 @@ La aplicación gestiona:
   - Se puede gestionar tanto desde el perfil del alumno (`alumnos.show`) mediante un panel interactivo dedicado para el profesorado como en los formularios de edición de alumno (`alumnos.edit`).
   - El propio alumno no tiene permisos para marcar ni modificar esta casilla desde su perfil.
   - En el listado general de alumnado (`alumnos.index`), la columna del curso actual muestra la insignia naranja *"No hace prácticas"*.
+- **Check «Tengo número de la seguridad social» (`tiene_numero_seguridad_social`):**
+  - Campo booleano de confirmación para todo el alumnado.
+  - Aclaración obligatoria mientras esté pendiente: *"Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo"*.
+  - Para todo alumno que aún no lo haya marcado, aparece de forma destacada y llamativa (borde, fondo y aviso de alta visibilidad) tanto en su edición de perfil (`profile.edit`) como en el panel principal (`dashboard`) y en la vista de detalle (`alumnos.show`).
+  - Una vez marcado por el alumno, pasa a mostrarse únicamente como informativo, sin texto de aclaración y sin resaltar.
+  - Alumnos de 2º curso que ya hayan realizado prácticas en 1º curso tienen este check marcado automáticamente en la base de datos.
+  - Administradores y profesores pueden consultar y gestionar este campo en las vistas administrativas del alumnado (`alumnos.create`, `alumnos.edit`, `alumnos.show`).
 - **Listado de alumnado (`alumnos.index`):**
   - Columna Estado eliminada de la tabla.
   - Columna **"Grupos"**: Muestra de forma limpia las insignias de los grupos en los que está matriculado el alumno. Se omite el ciclo formativo ya que el nombre del grupo identifica inequívocamente el ciclo correspondiente.
