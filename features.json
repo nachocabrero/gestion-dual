@@ -1562,5 +1562,19 @@
         "priority": 90,
         "test_count": 3,
         "notes": "Implementado y verificado: 1) En GrupoPracticaController@getOfertasConPlazasLibres se calcula el total de solicitudes recibidas por cada oferta ($totalSolicitudes = SolicitudPractica::where('oferta_id', $oferta->id)->count()) y se pasa en 'total_solicitudes'; 2) En resources/views/practicas/grupos/show.blade.php, la columna de plazas disponibles se actualiza con cabecera 'Solicitudes' y muestra el conteo exacto de alumnos solicitantes, manteniendo intacta la columna 'Detalle asignación' con el desglose de plazas cubiertas/totales; 3) En la sección de alumnos sin práctica y alumnos con práctica asignada, los distintivos de observaciones ('💬 N obs.') se transformaron en botones interactivos que disparan openObservaciones(nombre, obs); 4) Creado e integrado un modal flotante elegante y accesible (con soporte para cierre vía botón, backdrop y tecla Escape) que muestra las observaciones detalladas del profesorado (nombre de docente, fecha, puesto propuesto, título y contenido con salto de líneas); 5) Creada suite Feature PracticasGruposSolicitudesYModalObservacionesTest con 3 tests y 21 aserciones pasando al 100%."
+    },
+    {
+        "id": "dashboard-metricas-practicas-multiples-alumnos",
+        "title": "Métricas de prácticas creadas en Dashboard para grupos con prácticas de múltiples alumnos",
+        "description": "Corregir el cálculo de alumnos con práctica creada y con oferta en DashboardController@index para considerar la relación alumnos() en la tabla pivote alumno_practica, asegurando concordancia exacta con la vista detallada de prácticas por grupo (practicas.grupos.show).",
+        "acceptance_criteria": [
+            "En DashboardController@index se consultan las prácticas considerando tanto alumno_id como la relación alumnos() en la tabla pivote alumno_practica",
+            "Los alumnos asociados a prácticas compartidas/múltiples se computan correctamente en con_practica y con_oferta en sus respectivos grupos en el panel principal",
+            "Tests automatizados que verifiquen el cómputo de métricas en dashboard cuando un alumno está asociado a una práctica compartida mediante alumno_practica"
+        ],
+        "status": "completed",
+        "priority": 91,
+        "test_count": 8,
+        "notes": "Corregido y verificado: En DashboardController@index, el cálculo de alumnos con práctica creada y con oferta utilizaba únicamente la columna practicas.alumno_id directa, omitiendo la tabla pivote alumno_practica. Por esta razón, cuando una práctica contaba con múltiples alumnos (como la práctica unificada de Cívica, donde el alumno principal registrado en practicas.alumno_id pertenecía a 2º DAM Mañana y el alumno Hugo Barceló de 2º DAW Tarde estaba vinculado vía alumno_practica), en el panel principal el grupo 2º DAW Tarde mostraba '0 con prácticas creadas' a pesar de tener 1 asignado. Se actualizó DashboardController para consultar prácticas mediante whereIn('alumno_id', ...)->orWhereHas('alumnos', ...) cargando con eager loading la relación 'alumnos' y mapeando todos los alumnos implicados tanto para 'con_practica' como para 'con_oferta'. Añadido test específico en DashboardMetricasPracticasGruposTest y validadas las 37 pruebas de seguimiento sin regresiones."
     }
 ]

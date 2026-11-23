@@ -62,12 +62,29 @@ class DashboardController extends Controller
                 ->where('estado', 'aceptado')
                 ->pluck('alumno_id');
 
-            $practicasConOferta = Practica::whereIn('alumno_id', $allAlumnoIds)
-                ->whereNotNull('oferta_id')
-                ->pluck('alumno_id');
+            // Cargar prácticas vinculadas por alumno_id o a través de la tabla pivote alumno_practica (prácticas compartidas)
+            $practicasQuery = Practica::query();
+            if ($cursoActual) {
+                $practicasQuery->where(function ($q) use ($cursoActual) {
+                    $q->where('curso_academico_id', $cursoActual->id)
+                      ->orWhereNull('curso_academico_id');
+                });
+            }
+            $practicas = $practicasQuery->where(function ($q) use ($allAlumnoIds) {
+                $q->whereIn('alumno_id', $allAlumnoIds)
+                  ->orWhereHas('alumnos', fn($qa) => $qa->whereIn('alumnos.id', $allAlumnoIds));
+            })->with('alumnos')->get();
 
-            $alumnosConOfertaGlobal = $solicitudesAceptadas->merge($practicasConOferta)->flip();
-            $alumnosConPracticaGlobal = Practica::whereIn('alumno_id', $allAlumnoIds)->pluck('alumno_id')->flip();
+            $alumnosConPracticaIds = $practicas->flatMap(function ($p) {
+                return $p->alumnos->pluck('id')->push($p->alumno_id);
+            })->filter()->unique();
+
+            $practicasConOfertaIds = $practicas->whereNotNull('oferta_id')->flatMap(function ($p) {
+                return $p->alumnos->pluck('id')->push($p->alumno_id);
+            })->filter()->unique();
+
+            $alumnosConOfertaGlobal = $solicitudesAceptadas->merge($practicasConOfertaIds)->unique()->flip();
+            $alumnosConPracticaGlobal = $alumnosConPracticaIds->flip();
 
             $gruposPracticasStats = $grupos->map(function ($grupo) use ($user, $alumnosConOfertaGlobal, $alumnosConPracticaGlobal) {
                 $alumnosDelGrupo = $grupo->alumnos->filter(function ($a) use ($grupo) {

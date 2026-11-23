@@ -370,7 +370,7 @@ La aplicación gestiona:
     - Para cada grupo se detallan 3 métricas esenciales:
       1. **Número de alumnos del grupo**: total de alumnos matriculados en dicho grupo.
       2. **Alumnos con al menos una oferta de prácticas asignada**: total de alumnos del grupo que cuentan con al menos una oferta asignada (solicitud en estado aceptado o vinculada a oferta).
-      3. **Alumnos con prácticas creadas**: total de alumnos del grupo que ya cuentan con al menos una práctica formalizada registrada en el sistema.
+      3. **Alumnos con prácticas creadas**: total de alumnos del grupo que ya cuentan con al menos una práctica formalizada registrada en el sistema (computando tanto prácticas individuales por `alumno_id` directo como prácticas grupales/compartidas a través de la relación en la tabla pivote `alumno_practica`).
     - Cada grupo incluye enlace directo a su vista de prácticas (`practicas.grupos.show`) y distinción de "Tutoría" si el docente es su tutor.
     - Los alumnos o empresas no ven este bloque en su panel principal.
 

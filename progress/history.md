@@ -1,3 +1,14 @@
+## 2026-11-23 — Corrección de métricas de prácticas creadas en Dashboard para prácticas de múltiples alumnos
+
+- **Controlador (`app/Http/Controllers/DashboardController.php`)**:
+  - Corregido el cálculo global de alumnos con práctica (`con_practica`) y con oferta (`con_oferta`) en el bloque de métricas de seguimiento de grupos del panel principal (`index`).
+  - Previamente, `DashboardController` ejecutaba `Practica::whereIn('alumno_id', $allAlumnoIds)->pluck('alumno_id')`, consultando exclusivamente la columna `alumno_id` directa de la tabla `practicas`.
+  - En prácticas con múltiples alumnos vinculados (como la práctica compartida de Cívica), el campo `alumno_id` almacenaba al primer alumno (perteneciente a 2º DAM Mañana), mientras que el alumno de 2º DAW Tarde (Hugo Barceló Fernández) y los demás alumnos estaban asociados mediante la tabla pivote `alumno_practica`. Como consecuencia, el grupo 2º DAW Tarde reflejaba `0 con prácticas creadas` en el panel principal a pesar de que al entrar a la vista detallada del grupo (`practicas.grupos.show`) sí figuraba 1 alumno con práctica.
+  - Se modificó la consulta para incluir `where(fn($q) => $q->whereIn('alumno_id', $allAlumnoIds)->orWhereHas('alumnos', fn($qa) => $qa->whereIn('alumnos.id', $allAlumnoIds)))` con carga ansiosa (`with('alumnos')`), mapeando todos los IDs de alumnos asociados tanto directamente como a través de la relación pivote.
+- **Tests automatizados (`tests/Feature/DashboardMetricasPracticasGruposTest.php`)**:
+  - Incorporado el test `test_practica_compartida_multiple_alumnos_computa_correctamente_en_metricas_dashboard` verificando que cuando un alumno pertenece a una práctica compartida a través de la tabla pivote `alumno_practica`, su grupo computa de forma precisa `con_practica = 1` en las métricas del panel principal.
+  - Ejecutada la suite completa de 37 tests de seguimiento y prácticas pasando al 100%.
+
 ## 2026-11-23 — Columna Solicitudes en plazas disponibles y modal flotante de observaciones en prácticas por grupo
 
 - **Controlador (`app/Http/Controllers/GrupoPracticaController.php`)**:

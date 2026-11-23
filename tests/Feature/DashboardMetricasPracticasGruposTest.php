@@ -312,4 +312,72 @@ class DashboardMetricasPracticasGruposTest extends TestCase
         $response->assertSee('Seguimiento de Prácticas por Grupo');
         $response->assertSee('No hay grupos asignados para mostrar en este curso.');
     }
+
+    public function test_practica_compartida_multiple_alumnos_computa_correctamente_en_metricas_dashboard(): void
+    {
+        $curso = CursoAcademico::firstOrCreate(
+            ['is_active' => true],
+            ['nombre' => '2026-2027', 'fecha_inicio' => '2026-09-01', 'fecha_fin' => '2027-06-30']
+        );
+        $familia = Familia::firstOrCreate(['codigo' => 'INF_MULTI'], ['nombre' => 'Informática Multi', 'is_active' => true]);
+        $ciclo = Ciclo::firstOrCreate(['codigo' => 'DAW_M'], ['nombre' => 'DAW Multi', 'grado' => 'superior', 'familia_id' => $familia->id, 'is_active' => true]);
+        $linea = Linea::create(['ciclo_id' => $ciclo->id, 'nombre' => 'Tarde Multi', 'turno' => 'tarde', 'is_active' => true]);
+
+        $admin = $this->createAdmin();
+
+        $grupo1 = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 2,
+            'nombre' => '2º DAW Tarde Caso Multi',
+            'is_active' => true,
+        ]);
+
+        $grupo2 = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 2,
+            'nombre' => '2º DAM Mañana Caso Multi',
+            'is_active' => true,
+        ]);
+
+        $alumno1 = $this->createAlumno('Hugo Barcelo Test');
+        $alumno2 = $this->createAlumno('Sergio Cortes Test');
+
+        $grupo1->alumnos()->attach($alumno1->id, ['curso_academico_id' => $curso->id]);
+        $grupo2->alumnos()->attach($alumno2->id, ['curso_academico_id' => $curso->id]);
+
+        $empresa = Empresa::factory()->create(['is_active' => true]);
+
+        // Práctica compartida donde alumno_id directo es alumno2 (de grupo2),
+        // pero alumno1 (de grupo1) está asignado en la tabla pivote alumno_practica
+        $practica = Practica::create([
+            'alumno_id' => $alumno2->id,
+            'empresa_id' => $empresa->id,
+            'curso_academico_id' => $curso->id,
+            'fecha_inicio' => '2027-03-01',
+            'fecha_fin' => '2027-06-15',
+            'horas_acumuladas' => 400,
+        ]);
+        $practica->alumnos()->sync([$alumno1->id, $alumno2->id]);
+
+        $response = $this->actingAs($admin)->get(route('dashboard'));
+
+        $response->assertOk();
+        $response->assertSee('2º DAW Tarde Caso Multi');
+        $response->assertSee('2º DAM Mañana Caso Multi');
+
+        // Verificar a través de los datos pasados a la vista que ambos grupos tienen con_practica = 1
+        $stats = $response->viewData('gruposPracticasStats');
+        $statGrupo1 = $stats->firstWhere('grupo.id', $grupo1->id);
+        $statGrupo2 = $stats->firstWhere('grupo.id', $grupo2->id);
+
+        $this->assertNotNull($statGrupo1);
+        $this->assertEquals(1, $statGrupo1['total_alumnos']);
+        $this->assertEquals(1, $statGrupo1['con_practica'], 'El grupo 1 (alumno en tabla pivote) debe tener 1 con práctica creada');
+
+        $this->assertNotNull($statGrupo2);
+        $this->assertEquals(1, $statGrupo2['total_alumnos']);
+        $this->assertEquals(1, $statGrupo2['con_practica'], 'El grupo 2 (alumno en alumno_id directo y pivote) debe tener 1 con práctica creada');
+    }
 }
