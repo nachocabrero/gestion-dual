@@ -1,3 +1,25 @@
+## 2026-11-23 — Columna Solicitudes en plazas disponibles y modal flotante de observaciones en prácticas por grupo
+
+- **Controlador (`app/Http/Controllers/GrupoPracticaController.php`)**:
+  - En `getOfertasConPlazasLibres`: añadido el cálculo del número total de solicitudes que tiene cada oferta con `$totalSolicitudes = SolicitudPractica::where('oferta_id', $oferta->id)->count()`, exponiendo `'total_solicitudes'` y `'solicitudes_count'`.
+  - En `getAlumnosConPractica`: asegurada la disponibilidad de observaciones y nombre de alumno para posibilitar la consulta de observaciones en alumnos con prácticas ya formalizadas.
+- **Vista (`resources/views/practicas/grupos/show.blade.php`)**:
+  - En el listado de **Plazas disponibles**:
+    - Cabecera modificada de "Plazas libres" a **"Solicitudes"**.
+    - Celda actualizada para reflejar el número total de alumnos solicitantes de la oferta (`$of['total_solicitudes']`), preservando la columna "Detalle asignación" (`$of['plazas_asignadas'] / $of['total_plazas'] asignadas`).
+    - Versión móvil adaptada con `{{ $of['total_solicitudes'] }} solicitudes`.
+  - En los listados de alumnos (sin práctica y con práctica asignada):
+    - El distintivo de observaciones `💬 N obs.` es ahora un botón interactivo accesible que invoca `openObservaciones(nombre, obs)`.
+  - **Modal flotante de observaciones**:
+    - Implementado con Alpine.js (`modalObsOpen`, `modalAlumnoNombre`, `modalObservaciones`).
+    - Incluye animación de apertura/cierre, fondo difuminado (backdrop), cierre al hacer clic fuera o pulsar la tecla Escape, cabecera con nombre del alumno y conteo de observaciones, listado con tarjeta para cada observación (docente, fecha, puesto propuesto, título y contenido con saltos de línea preservados) y botón de cierre.
+- **Tests automatizados (`tests/Feature/PracticasGruposSolicitudesYModalObservacionesTest.php`)**:
+  - Creados 3 tests completos verificando:
+    1. Renderizado de la columna "Solicitudes", conteo exacto de solicitudes y persistencia de "Detalle asignación".
+    2. Botón interactivo de observaciones y presencia del modal con atributos y campos dinámicos.
+    3. Visualización y soporte de observaciones para alumnos con práctica confirmada.
+  - 21 aserciones pasando al 100%.
+
 ## 2026-11-23 — Prácticas con múltiples alumnos, código de convenio 'Varios' y unificación de prácticas de Cívica
 
 - **Base de Datos y Migración (`database/migrations/2026_11_23_230000_create_alumno_practica_table.php`)**:

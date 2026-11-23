@@ -348,6 +348,13 @@ La aplicación gestiona:
   - Si un grupo destinatario dispone de observaciones de evaluación realizadas por el profesorado, el listado de alumnado de ese grupo permite alternar la ordenación por **Nombre** o por **Evaluación**.
   - En la ordenación por evaluación, los alumnos se ordenan según su puesto en clase asignado por los profesores (menor número = mejor alumno: 1, 2, ..., 8...).
   - La tarjeta de cada alumno muestra de forma explícita y visible su puesto en clase (`Puesto 1 en clase (Mejor alumno)`, `Puesto 2 en clase (2º mejor)`, `Puesto 3 en clase`, `Puesto 8 en clase`, etc.) o `Obs. sin puesto en clase` / `Sin evaluar` cuando no conste número de puesto.
+- **Seguimiento de Prácticas por Grupo, Columna Solicitudes y Modal de Observaciones (`practicas.grupos.show`):**
+  - En la vista de prácticas por grupo, dentro de la sección "Plazas disponibles":
+    - La cabecera de la columna de plazas cambia de "Plazas libres" a **"Solicitudes"**.
+    - El valor de la columna indica el número de alumnos que han solicitado dicha oferta (`solicitudes_count`).
+    - La columna contigua "Detalle asignación" continúa reflejando las plazas asignadas respecto al total (ej. `0 / 2 asignadas`).
+    - En la vista móvil adaptable se muestra la información de solicitudes coherente con la versión de escritorio.
+  - Cuando un alumno tiene alguna observación docente registrada, al pulsar sobre su distintivo (ej. `💬 1 obs.`), se abre un **modal flotante** interactivo y elegante donde se puede leer lo que los profesores le han puesto (nombre del docente, fecha, puesto asignado si existe, título y el texto completo de la observación).
   - Al pulsar sobre el indicador de observaciones del alumno, la ventana modal muestra en su cabecera `Puesto en clase: {X}` y detalla en cada tarjeta individual la nota y el puesto asignado por cada profesor.
   - Si no existen observaciones de evaluación para ese grupo, la ordenación por evaluación y los distintivos de puesto se omiten automáticamente hasta que se registren.
 - **Prácticas por Grupo (`/practicas/grupos`):**

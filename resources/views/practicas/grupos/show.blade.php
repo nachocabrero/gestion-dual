@@ -8,7 +8,16 @@
         </div>
     </x-slot>
 
-    <div class="space-y-6">
+    <div class="space-y-6" x-data="{
+        modalObsOpen: false,
+        modalAlumnoNombre: '',
+        modalObservaciones: [],
+        openObservaciones(nombre, obs) {
+            this.modalAlumnoNombre = nombre;
+            this.modalObservaciones = Array.isArray(obs) ? obs : [];
+            this.modalObsOpen = true;
+        }
+    }">
         <!-- Selector de grupo -->
         <div class="stitch-card p-6 md:p-8">
             <label for="grupo" class="block font-medium text-sm text-slate-700 mb-2">Seleccionar grupo:</label>
@@ -115,9 +124,12 @@
                                             @endif
 
                                             @if(!empty($item['total_observaciones']) && $item['total_observaciones'] > 0)
-                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold border border-blue-200" title="{{ $item['total_observaciones'] }} observación(es) docente(s)">
+                                            <button type="button"
+                                                    @click="openObservaciones('{{ addslashes($item['nombre'] ?? $item['alumno']->user->name ?? '') }}', {{ Js::from($item['observaciones'] ?? []) }})"
+                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 text-[10px] font-semibold border border-blue-200 hover:border-blue-300 transition-colors cursor-pointer"
+                                                    title="Pulsar para leer las {{ $item['total_observaciones'] }} observaciones">
                                                 💬 {{ $item['total_observaciones'] }} obs.
-                                            </span>
+                                            </button>
                                             @endif
                                         </div>
                                     </div>
@@ -218,6 +230,14 @@
                     <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-2">
                         @if($item['tiene_oferta_aceptada'])
                             <span class="stitch-badge-warning inline-flex text-[11px] px-2 py-0.5">⚡ Candidato en oferta</span>
+                        @endif
+                        @if(!empty($item['total_observaciones']) && $item['total_observaciones'] > 0)
+                            <button type="button"
+                                    @click="openObservaciones('{{ addslashes($item['nombre'] ?? $item['alumno']->user->name ?? '') }}', {{ Js::from($item['observaciones'] ?? []) }})"
+                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-semibold border border-blue-200 cursor-pointer"
+                                    title="Pulsar para leer las observaciones">
+                                💬 {{ $item['total_observaciones'] }} obs.
+                            </button>
                         @endif
                         @if($item['alumno']->repitiendo_modulos_primero)
                             <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
@@ -320,7 +340,7 @@
                         <tr>
                             <th class="min-w-[180px]">Empresa</th>
                             <th class="min-w-[150px]">Especialidad</th>
-                            <th class="text-center min-w-[110px]">Plazas libres</th>
+                            <th class="text-center min-w-[110px]">Solicitudes</th>
                             <th class="text-center min-w-[140px]">Detalle asignación</th>
                             <th class="text-right min-w-[140px] whitespace-nowrap">Acciones</th>
                         </tr>
@@ -340,7 +360,9 @@
                                 </a>
                             </td>
                             <td class="text-center">
-                                <span class="stitch-badge-success text-sm font-bold px-2.5 py-1">{{ $of['plazas_libres'] }}</span>
+                                <span class="inline-flex items-center justify-center min-w-[32px] px-2.5 py-1 rounded-full text-xs font-bold {{ ($of['total_solicitudes'] ?? 0) > 0 ? 'bg-blue-50 text-[#0048FE] border border-blue-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }}" title="{{ $of['total_solicitudes'] ?? 0 }} alumnos han solicitado esta oferta">
+                                    {{ $of['total_solicitudes'] ?? 0 }}
+                                </span>
                             </td>
                             <td class="text-center text-xs font-medium text-slate-500">
                                 {{ $of['plazas_asignadas'] }} / {{ $of['total_plazas'] }} asignadas
@@ -371,12 +393,16 @@
                             </h4>
                             <p class="text-xs text-slate-500 mt-0.5">{{ $of['oferta']->especialidad_requerida }}</p>
                         </div>
-                        <span class="stitch-badge-success text-xs font-bold px-2 py-0.5 shrink-0">
-                            {{ $of['plazas_libres'] }} {{ $of['plazas_libres'] == 1 ? 'plaza libre' : 'plazas libres' }}
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold {{ ($of['total_solicitudes'] ?? 0) > 0 ? 'bg-blue-50 text-[#0048FE] border border-blue-200' : 'bg-slate-100 text-slate-500 border border-slate-200' }} shrink-0">
+                            {{ $of['total_solicitudes'] ?? 0 }} {{ ($of['total_solicitudes'] ?? 0) == 1 ? 'solicitud' : 'solicitudes' }}
                         </span>
                     </div>
 
                     <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span>Solicitudes:</span>
+                        <span class="font-semibold text-slate-700">{{ $of['total_solicitudes'] ?? 0 }}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-xs text-slate-500">
                         <span>Asignación:</span>
                         <span class="font-semibold text-slate-700">{{ $of['plazas_asignadas'] }} / {{ $of['total_plazas'] }} asignadas</span>
                     </div>
@@ -453,6 +479,15 @@
                                                 @endif
                                             @else
                                                 <span class="text-slate-400 italic">Sin prácticas en 1º</span>
+                                            @endif
+
+                                            @if(!empty($item['total_observaciones']) && $item['total_observaciones'] > 0)
+                                            <button type="button"
+                                                    @click="openObservaciones('{{ addslashes($item['nombre'] ?? $item['alumno']->user->name ?? '') }}', {{ Js::from($item['observaciones'] ?? []) }})"
+                                                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 hover:text-blue-900 text-[10px] font-semibold border border-blue-200 hover:border-blue-300 transition-colors cursor-pointer"
+                                                    title="Pulsar para leer las {{ $item['total_observaciones'] }} observaciones">
+                                                💬 {{ $item['total_observaciones'] }} obs.
+                                            </button>
                                             @endif
                                         </div>
                                     </div>
@@ -576,6 +611,14 @@
                             </a>
                             <p class="text-xs text-slate-400 truncate">{{ $item['alumno']->user->email }}</p>
                         </div>
+                        @if(!empty($item['total_observaciones']) && $item['total_observaciones'] > 0)
+                        <button type="button"
+                                @click="openObservaciones('{{ addslashes($item['nombre'] ?? $item['alumno']->user->name ?? '') }}', {{ Js::from($item['observaciones'] ?? []) }})"
+                                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-semibold border border-blue-200 cursor-pointer shrink-0"
+                                title="Pulsar para leer observaciones">
+                            💬 {{ $item['total_observaciones'] }} obs.
+                        </button>
+                        @endif
                     </div>
 
                     @if($tieneEvaluaciones ?? false)
@@ -676,6 +719,101 @@
                 @endforeach
             </div>
             @endif
+        </div>
+
+        <!-- Modal flotante de Observaciones de Alumno -->
+        <div x-show="modalObsOpen"
+             x-cloak
+             class="fixed inset-0 z-50 overflow-y-auto"
+             aria-labelledby="modal-observaciones-title"
+             role="dialog"
+             aria-modal="true"
+             style="display: none;">
+            <!-- Backdrop -->
+            <div x-show="modalObsOpen"
+                 x-transition:enter="ease-out duration-300"
+                 x-transition:enter-start="opacity-0"
+                 x-transition:enter-end="opacity-100"
+                 x-transition:leave="ease-in duration-200"
+                 x-transition:leave-start="opacity-100"
+                 x-transition:leave-end="opacity-0"
+                 class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"
+                 @click="modalObsOpen = false"></div>
+
+            <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+                <div x-show="modalObsOpen"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     @keydown.escape.window="modalObsOpen = false"
+                     class="relative transform overflow-hidden rounded-xl bg-white text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-lg border border-slate-200">
+                    
+                    <!-- Cabecera del modal -->
+                    <div class="bg-slate-50 px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2" id="modal-observaciones-title">
+                                <span>💬 Observaciones de evaluación</span>
+                            </h3>
+                            <p class="text-xs text-slate-600 mt-0.5">
+                                Alumno: <strong class="text-slate-800" x-text="modalAlumnoNombre"></strong>
+                                <span class="ml-1 text-slate-400">·</span>
+                                <span class="ml-1 text-slate-500 font-medium" x-text="(modalObservaciones ? modalObservaciones.length : 0) + ' ' + ((modalObservaciones ? modalObservaciones.length : 0) === 1 ? 'observación' : 'observaciones')"></span>
+                            </p>
+                        </div>
+                        <button type="button"
+                                @click="modalObsOpen = false"
+                                class="text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 p-1.5 rounded-lg transition-colors cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                            </svg>
+                            <span class="sr-only">Cerrar</span>
+                        </button>
+                    </div>
+
+                    <!-- Cuerpo del modal -->
+                    <div class="px-5 py-4 max-h-[60vh] overflow-y-auto space-y-3">
+                        <template x-for="(obs, index) in modalObservaciones" :key="index">
+                            <div class="p-3.5 rounded-lg bg-slate-50/80 border border-slate-200 space-y-2">
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <div class="font-semibold text-slate-800 flex items-center gap-1.5 truncate">
+                                        <svg class="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                                        </svg>
+                                        <span x-text="obs.profesor_nombre || 'Profesor'" class="truncate"></span>
+                                    </div>
+                                    <span class="text-slate-500 shrink-0 font-medium" x-text="obs.fecha || ''"></span>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2" x-show="obs.puesto || obs.titulo">
+                                    <span x-show="obs.puesto" class="inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                                        Puesto propuesto: <strong class="ml-1" x-text="obs.puesto"></strong>
+                                    </span>
+                                    <span x-show="obs.titulo" class="text-xs font-semibold text-slate-700" x-text="obs.titulo"></span>
+                                </div>
+
+                                <div class="text-xs text-slate-700 whitespace-pre-line leading-relaxed bg-white p-2.5 rounded border border-slate-100"
+                                     x-text="obs.contenido"></div>
+                            </div>
+                        </template>
+
+                        <div x-show="!modalObservaciones || modalObservaciones.length === 0" class="text-center py-6 text-sm text-slate-500">
+                            No hay observaciones registradas para este alumno.
+                        </div>
+                    </div>
+
+                    <!-- Pie del modal -->
+                    <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
+                        <button type="button"
+                                @click="modalObsOpen = false"
+                                class="stitch-btn-secondary text-xs sm:text-sm px-4 py-2 cursor-pointer">
+                            Cerrar
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
     </div>

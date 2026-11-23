@@ -247,11 +247,14 @@ class GrupoPracticaController extends Controller
             $plazasAsignadas = $solicitudesAceptadas->merge($practicasVinculadas)->unique()->count();
 
             $plazasLibres = $oferta->num_alumnos - $plazasAsignadas;
+            $totalSolicitudes = SolicitudPractica::where('oferta_id', $oferta->id)->count();
 
             if ($plazasLibres > 0) {
                 $resultado[] = [
                     'oferta' => $oferta,
                     'plazas_libres' => $plazasLibres,
+                    'total_solicitudes' => $totalSolicitudes,
+                    'solicitudes_count' => $totalSolicitudes,
                     'plazas_asignadas' => $plazasAsignadas,
                     'total_plazas' => $oferta->num_alumnos,
                 ];
@@ -295,10 +298,12 @@ class GrupoPracticaController extends Controller
                 $resultado[] = [
                     'practica' => $p,
                     'alumno' => $alumno,
+                    'nombre' => $alumno->user->name ?? '',
                     'empresa' => $p->empresa,
                     'puesto' => $evalItem['puesto'] ?? null,
                     'media_puesto' => $evalItem['media_puesto'] ?? null,
                     'total_observaciones' => $evalItem['total_observaciones'] ?? 0,
+                    'observaciones' => $evalItem['observaciones'] ?? collect(),
                 ];
             }
         }
