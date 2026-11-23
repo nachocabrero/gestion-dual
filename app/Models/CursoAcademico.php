@@ -34,6 +34,14 @@ class CursoAcademico extends Model
     }
 
     /**
+     * Calendarios de prácticas del curso.
+     */
+    public function calendariosPracticas(): HasMany
+    {
+        return $this->hasMany(CalendarioPractica::class, 'curso_academico_id');
+    }
+
+    /**
      * Scope: cursos activos.
      */
     public function scopeActive($query)

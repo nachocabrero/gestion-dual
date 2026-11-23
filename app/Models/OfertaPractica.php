@@ -20,6 +20,7 @@ use RegistrableCambio;
     protected $fillable = [
         'empresa_id',
         'curso_academico_id',
+        'calendario_practica_id',
         'creador_id',
         'creador_type',
         'especialidad_requerida',
@@ -140,6 +141,14 @@ use RegistrableCambio;
     public function cursoAcademico(): BelongsTo
     {
         return $this->belongsTo(CursoAcademico::class);
+    }
+
+    /**
+     * Calendario estimado de prácticas asignado a la oferta.
+     */
+    public function calendarioPractica(): BelongsTo
+    {
+        return $this->belongsTo(CalendarioPractica::class, 'calendario_practica_id');
     }
 
     /**

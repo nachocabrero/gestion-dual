@@ -1,3 +1,40 @@
+## 2026-11-23 — Calendarios de prácticas por curso y asignación de calendario estimado en ofertas
+
+- **Base de Datos y Modelos (`database/migrations/2026_11_23_220000_create_calendarios_practicas_table.php`, `app/Models/CalendarioPractica.php`, `app/Models/CursoAcademico.php`, `app/Models/OfertaPractica.php`)**:
+  - Creada tabla `calendarios_practicas` con campos `curso_academico_id`, `nombre`, `fecha_inicio`, `fecha_fin`, `horas_diarias` (decimal 4,2), `horas_totales` (unsigned smallint), `descripcion` (nullable text) e `is_active` (boolean, default true).
+  - Añadida columna foránea `calendario_practica_id` (nullable, nullOnDelete) en la tabla `ofertas_practicas`.
+  - Creado modelo `CalendarioPractica` con casts (`fecha_inicio:date`, `fecha_fin:date`, `horas_diarias:float`, `horas_totales:integer`, `is_active:boolean`), relaciones `cursoAcademico()` y `ofertasPracticas()`, scopes `active()` y `delCurso()`.
+  - Añadida relación `calendariosPracticas(): HasMany` en `CursoAcademico`.
+  - Añadida relación `calendarioPractica(): BelongsTo` en `OfertaPractica` y actualizado `$fillable`.
+  - Creada factoría `database/factories/CalendarioPracticaFactory.php`.
+- **Módulo y CRUD de Calendarios de Prácticas (`app/Http/Controllers/CalendarioPracticaController.php`, `routes/web.php`, `resources/views/calendarios_practicas/*.blade.php`)**:
+  - Implementado `CalendarioPracticaController` con acciones `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`:
+    - Control de acceso restringido a `ROLE_ADMIN` y `ROLE_COORDINADOR_DUAL` (y visualización de detalle para profesorado).
+    - Filtrado reactivo por curso académico y búsqueda insensible a tildes con `StrSort::applySearch`.
+    - Validación de fechas (`after_or_equal`), horas y campos obligatorios.
+    - Control en `destroy` para impedir la eliminación si el calendario está asignado a ofertas de prácticas activas.
+  - Creadas vistas Blade con interfaz moderna, responsive y soporte para modo oscuro:
+    - `calendarios_practicas/index.blade.php`: listado con tarjetas resumen, filtros por curso, buscador y acciones rápidas.
+    - `calendarios_practicas/create.blade.php` y `edit.blade.php`: formularios interactivos con información de cálculo orientativo.
+    - `calendarios_practicas/show.blade.php`: ficha detallada del calendario con listado de ofertas asociadas.
+  - Añadido enlace de navegación "Calendarios de Prácticas" bajo la sección "Prácticas y FCT" en el menú lateral (`resources/views/layouts/app.blade.php`).
+- **Integración en Ofertas de Prácticas (`app/Http/Controllers/OfertaPracticaController.php`, `resources/views/ofertas/*.blade.php`)**:
+  - En `ofertas.create` y `ofertas.edit`: incorporado selector de calendario de prácticas con los calendarios activos del curso académico, acompañado del texto informativo: *"Calendario estimado: indica las fechas orientativas y horas previstas para estas prácticas. Podrá adaptarse al formalizar las prácticas con el alumnado."*
+  - En `ofertas.show`: bloque destacado con icono, nombre del calendario estimado, periodo previsto (`d/m/Y`), jornada diaria (`h/día`), total de horas estimadas y aviso explícito: `* Puede sufrir cambios o adaptarse al formalizar las prácticas`.
+  - En `ofertas.show` (modal de formalización de prácticas): precarga automática de las fechas de inicio y fin desde el calendario de prácticas estimado de la oferta.
+  - En `ofertas.compartida` (vista pública por token para empresas colaboradoras): bloque informativo del calendario estimado de prácticas con aviso de fechas orientativas.
+- **Tests Automatizados (`tests/Feature/CalendariosPracticasTest.php`)**:
+  - Suite completa con 8 tests y 40 aserciones superados al 100%:
+    1. Visualización de índice por Administrador y Coordinador Dual.
+    2. Control de acceso 403 para usuarios sin permisos (alumnado).
+    3. Creación exitosa de calendario por Administrador.
+    4. Validación de campos requeridos y coherencia de fechas (`fecha_fin` >= `fecha_inicio`).
+    5. Edición y actualización de calendario existente.
+    6. Eliminación de calendario no asignado a ofertas.
+    7. Bloqueo de eliminación si el calendario está asignado a ofertas.
+    8. Creación de oferta con calendario estimado, persistencia de la relación, renderizado en vista de detalle y en vista compartida de empresa.
+  - Verificados 97 tests relacionados de ofertas y prácticas sin fallos ni regresiones.
+
 ## 2026-11-23 — Desasignación de alumnos de otras ofertas al formalizar prácticas y buscador insensible a tildes
 
 - **Desasignación al Formalizar Prácticas (`app/Models/OfertaPractica.php`, `app/Http/Controllers/OfertaPracticaController.php`, `app/Http/Controllers/PracticaController.php`)**:

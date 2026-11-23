@@ -70,6 +70,26 @@
                             @error('descripcion') <span class="text-red-400 text-xs">{{ $message }}</span> @enderror
                         </div>
 
+                        <!-- Calendario estimado de prácticas -->
+                        <div class="mb-5 p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60">
+                            <div class="flex items-center gap-2 mb-1.5">
+                                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                <label class="block text-sm font-bold text-slate-900 dark:text-white">Calendario estimado de prácticas</label>
+                            </div>
+                            <p class="text-xs text-blue-900 dark:text-blue-200 leading-relaxed mb-3">
+                                ℹ️ <strong>Aviso:</strong> Este es el <strong>calendario estimado</strong> para la oferta. Las fechas de inicio/fin y dedicación horaria son una previsión y <strong>pueden sufrir cambios o adaptarse al formalizar las prácticas</strong> definitivas con el alumno.
+                            </p>
+                            <select name="calendario_practica_id" class="block w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                                <option value="">-- Sin calendario estimado asignado --</option>
+                                @foreach($calendarios as $cal)
+                                <option value="{{ $cal->id }}" {{ old('calendario_practica_id') == $cal->id ? 'selected' : '' }}>
+                                    {{ $cal->nombre }} ({{ $cal->fecha_inicio?->format('d/m/Y') }} – {{ $cal->fecha_fin?->format('d/m/Y') }} · {{ $cal->horas_diarias }}h/día · {{ $cal->horas_totales }}h totales)
+                                </option>
+                                @endforeach
+                            </select>
+                            @error('calendario_practica_id') <span class="text-rose-500 text-xs">{{ $message }}</span> @enderror
+                        </div>
+
                         <!-- Estado inicial -->
                         <div class="mb-4">
                             <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Estado inicial</label>

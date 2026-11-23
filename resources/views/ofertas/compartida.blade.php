@@ -111,6 +111,52 @@
                     </div>
                 </div>
 
+                @if($oferta->calendarioPractica)
+                <div class="px-6 py-4 bg-blue-50/50 dark:bg-blue-950/20 border-t border-blue-100 dark:border-blue-900/40">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="p-1.5 rounded-lg bg-[#0048FE] text-white shrink-0">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                            </span>
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Calendario estimado de prácticas</span>
+                                <h4 class="text-sm font-bold text-slate-900 dark:text-white">{{ $oferta->calendarioPractica->nombre }}</h4>
+                            </div>
+                        </div>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400 italic">
+                            * Fechas y horario orientativos sujetos a formalización
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div class="bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/40">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Periodo previsto</span>
+                            <span class="font-bold text-slate-800 dark:text-slate-200 block mt-0.5">
+                                {{ $oferta->calendarioPractica->fecha_inicio?->format('d/m/Y') }} – {{ $oferta->calendarioPractica->fecha_fin?->format('d/m/Y') }}
+                            </span>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/40">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Jornada</span>
+                            <span class="font-bold text-slate-800 dark:text-slate-200 block mt-0.5">
+                                {{ $oferta->calendarioPractica->horas_diarias }} h / día
+                            </span>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/40">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total de horas estimado</span>
+                            <span class="font-bold text-blue-600 dark:text-blue-400 font-mono block mt-0.5">
+                                {{ $oferta->calendarioPractica->horas_totales }} horas
+                            </span>
+                        </div>
+                    </div>
+
+                    @if($oferta->calendarioPractica->descripcion)
+                        <p class="mt-2 text-xs text-slate-600 dark:text-slate-400 italic">
+                            "{{ $oferta->calendarioPractica->descripcion }}"
+                        </p>
+                    @endif
+                </div>
+                @endif
+
                 <div class="px-6 py-4 bg-slate-50/80 dark:bg-slate-900/30 border-t border-slate-100 dark:border-slate-700/60 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-slate-500 dark:text-slate-400">
                     <div>
                         <span class="font-bold text-slate-700 dark:text-slate-300">CIF Empresa:</span> {{ $oferta->empresa?->cif ?: '—' }}

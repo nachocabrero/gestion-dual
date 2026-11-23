@@ -314,6 +314,21 @@ La aplicación gestiona:
     - DNI del tutor laboral asignado (`tutorLaboral.dni`).
   - Si alguno de estos campos no está cumplimentado o no hay tutor laboral asignado, se muestra un texto elegante por defecto ("No especificado" / "Sin asignar").
   - En las fichas donde se visualizan prácticas confirmadas (como `alumnos.show` y `practicas.grupos.show`), se refleja igualmente la persona responsable con su DNI y el tutor laboral con su DNI.
+- **Calendarios de Prácticas por Curso Académico y Calendario Estimado en Ofertas:**
+  - Se pueden crear y gestionar múltiples calendarios de prácticas asociados a cada curso académico (`curso_academico_id`).
+  - Cada calendario incluye:
+    - Nombre descriptivo (ej. "Calendario 2º DAW Ordinario", "Calendario FCT 1º Trimestre").
+    - Fecha de inicio (`fecha_inicio`) y fecha de fin (`fecha_fin`).
+    - Número de horas diarias (`horas_diarias`).
+    - Número total de horas a realizar (`horas_totales`).
+    - Estado activo/inactivo (`is_active`).
+  - **Uso en Ofertas de Prácticas:**
+    - Al crear o editar una oferta de prácticas (`ofertas.create`, `ofertas.edit`), se selecciona uno de los calendarios definidos para ese curso como **calendario estimado**.
+    - El formulario muestra de forma clara y visible el aviso explicativo: *"Calendario estimado: las fechas y horas son una estimación inicial de la oferta y pueden sufrir cambios o adaptarse al formalizar las prácticas del alumno."*
+    - En el detalle de la oferta (`ofertas.show`) y en la vista pública/compartida con token para empresas (`ofertas.compartida`), se muestra el bloque con los datos del calendario estimado asignado (fechas inicio/fin, horas diarias y total de horas).
+    - En el modal de formalización de la oferta a prácticas oficiales (`ofertas.show`), las fechas de inicio y fin sugeridas se precargan automáticamente a partir del calendario estimado de la oferta.
+  - **Gestión Administrativa:**
+    - Módulo CRUD accesible para Coordinadores Duales y Administradores (`/calendarios-practicas`), con enlace en el menú lateral bajo *Prácticas y FCT* y filtro por curso académico.
 - Alumno puede rechazar antes de que el convenio esté firmado
 - Alumno aceptado ve: datos empresa, tutor laboral, fechas, etc.
 - Creación de prácticas: en el formulario de creación de prácticas (`practicas.create`), los alumnos que están repitiendo 1º (`repitiendo_modulos_primero = true`) quedan excluidos del listado de selección.

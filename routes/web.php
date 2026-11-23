@@ -261,6 +261,10 @@ Route::middleware(['auth', 'active', 'rgpd'])->prefix('ofertas')->name('ofertas.
     Route::post('/{oferta}/mensaje-alumnos', [OfertaPracticaController::class, 'enviarMensajeAlumnos'])->name('mensaje-alumnos');
     Route::post('/{oferta}/formalizar-practicas', [OfertaPracticaController::class, 'formalizarPracticas'])->name('formalizar-practicas');
 });
+
+// Calendarios de Prácticas por Curso
+Route::middleware(['auth', 'active', 'rgpd'])->resource('calendarios-practicas', \App\Http\Controllers\CalendarioPracticaController::class);
+
 // Gestión de Prácticas
 Route::middleware(['auth', 'active', 'rgpd'])->prefix('practicas')->name('practicas.')->group(function () {
     Route::get('/mis-practicas', [\App\Http\Controllers\PracticaController::class, 'misPracticas'])->name('mis-practicas');

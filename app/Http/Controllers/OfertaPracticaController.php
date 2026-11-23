@@ -161,8 +161,12 @@ class OfertaPracticaController extends Controller
         }
 
         $grupos = $this->gruposCursoActual();
+        $cursoActual = \App\Models\CursoAcademico::active()->orderBy('fecha_inicio', 'desc')->first();
+        $calendarios = $cursoActual
+            ? \App\Models\CalendarioPractica::active()->where('curso_academico_id', $cursoActual->id)->orderBy('fecha_inicio')->get()
+            : \App\Models\CalendarioPractica::active()->orderBy('fecha_inicio')->get();
 
-        return view('ofertas.create', compact('empresas', 'grupos'));
+        return view('ofertas.create', compact('empresas', 'grupos', 'calendarios'));
     }
 
     /**
@@ -181,6 +185,7 @@ class OfertaPracticaController extends Controller
             'grupo_ids' => ['nullable', 'array'],
             'grupo_ids.*' => ['integer', 'exists:grupos,id'],
             'estado' => ['nullable', 'in:pendiente,abierta,solicitada,cerrada,activa'],
+            'calendario_practica_id' => ['nullable', 'exists:calendarios_practicas,id'],
         ]);
 
         $isAdminOrCoord = $user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
@@ -192,6 +197,14 @@ class OfertaPracticaController extends Controller
             } else {
                 $user->update(['empresa_id' => $validated['empresa_id']]);
             }
+        }
+
+        $cursoActual = \App\Models\CursoAcademico::active()->orderBy('fecha_inicio', 'desc')->first();
+        if (!empty($validated['calendario_practica_id'])) {
+            $cal = \App\Models\CalendarioPractica::find($validated['calendario_practica_id']);
+            $validated['curso_academico_id'] = $cal?->curso_academico_id ?? ($cursoActual?->id);
+        } else {
+            $validated['curso_academico_id'] = $cursoActual?->id;
         }
 
         $validated['creador_id'] = $user->id;
@@ -250,6 +263,7 @@ class OfertaPracticaController extends Controller
             'solicitudes' => fn($q) => $q->whereIn('estado', ['aceptado', 'pendiente'])->with(['alumno.user', 'alumno.practicas', 'alumno.grupos.linea.ciclo']),
             'grupos.linea.ciclo',
             'practicas.alumno.user',
+            'calendarioPractica',
         ]);
 
         $solicitudesRetiradas = $oferta->solicitudes()
@@ -320,8 +334,14 @@ class OfertaPracticaController extends Controller
             ->sortBy(fn($e) => \App\Support\StrSort::normalize($e->nombre))
             ->values();
         $grupos = $this->gruposCursoActual();
+        $cursoOfertaId = $oferta->curso_academico_id
+            ?? \App\Models\CursoAcademico::active()->orderBy('fecha_inicio', 'desc')->first()?->id;
 
-        return view('ofertas.edit', compact('oferta', 'empresas', 'grupos'));
+        $calendarios = $cursoOfertaId
+            ? \App\Models\CalendarioPractica::where('curso_academico_id', $cursoOfertaId)->orderBy('fecha_inicio')->get()
+            : \App\Models\CalendarioPractica::orderBy('fecha_inicio')->get();
+
+        return view('ofertas.edit', compact('oferta', 'empresas', 'grupos', 'calendarios'));
     }
 
     /**
@@ -339,7 +359,15 @@ class OfertaPracticaController extends Controller
             'estado' => ['required', 'in:pendiente,abierta,solicitada,cerrada,activa'],
             'grupo_ids' => ['nullable', 'array'],
             'grupo_ids.*' => ['integer', 'exists:grupos,id'],
+            'calendario_practica_id' => ['nullable', 'exists:calendarios_practicas,id'],
         ]);
+
+        if (!empty($validated['calendario_practica_id']) && empty($oferta->curso_academico_id)) {
+            $cal = \App\Models\CalendarioPractica::find($validated['calendario_practica_id']);
+            if ($cal) {
+                $validated['curso_academico_id'] = $cal->curso_academico_id;
+            }
+        }
 
         $oferta->update($validated);
 
@@ -1176,6 +1204,7 @@ class OfertaPracticaController extends Controller
                 'creador',
                 'solicitudes' => fn($q) => $q->whereIn('estado', ['aceptado', 'pendiente'])->with('alumno.user'),
                 'grupos.linea.ciclo',
+                'calendarioPractica',
             ])
             ->firstOrFail();
 
