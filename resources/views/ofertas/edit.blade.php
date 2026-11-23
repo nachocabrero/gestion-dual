@@ -72,15 +72,17 @@
                         </div>
 
                         <!-- Calendario estimado de prácticas -->
-                        <div class="mb-5 p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60">
-                            <div class="flex items-center gap-2 mb-1.5">
-                                <svg class="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                                <label class="block text-sm font-bold text-slate-900 dark:text-white">Calendario estimado de prácticas</label>
+                        <div class="mb-5 p-4 rounded-xl bg-blue-50/90 border border-blue-200 shadow-sm">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="p-1.5 rounded-lg bg-[#0048FE] text-white shrink-0">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                                </span>
+                                <label class="block text-sm font-bold text-slate-900">Calendario estimado de prácticas</label>
                             </div>
-                            <p class="text-xs text-blue-900 dark:text-blue-200 leading-relaxed mb-3">
-                                ℹ️ <strong>Aviso:</strong> Este es el <strong>calendario estimado</strong> para la oferta. Las fechas de inicio/fin y dedicación horaria son una previsión y <strong>pueden sufrir cambios o adaptarse al formalizar las prácticas</strong> definitivas con el alumno.
-                            </p>
-                            <select name="calendario_practica_id" class="block w-full border border-slate-300 dark:border-slate-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                            <div class="p-3 bg-white rounded-lg border border-blue-200 mb-3 text-xs text-slate-800 leading-relaxed shadow-xs">
+                                <span class="font-bold text-blue-900">Aviso importante:</span> Este es el <strong>calendario estimado</strong> para la oferta. Las fechas de inicio/fin y dedicación horaria son una previsión y <strong>pueden sufrir cambios o adaptarse al formalizar las prácticas</strong> definitivas con el alumno.
+                            </div>
+                            <select name="calendario_practica_id" class="block w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white text-slate-900 shadow-sm focus:border-[#0048FE] focus:ring-2 focus:ring-[#0048FE]/20">
                                 <option value="">-- Sin calendario estimado asignado --</option>
                                 @foreach($calendarios as $cal)
                                 <option value="{{ $cal->id }}" {{ old('calendario_practica_id', $oferta->calendario_practica_id) == $cal->id ? 'selected' : '' }}>
@@ -88,7 +90,7 @@
                                 </option>
                                 @endforeach
                             </select>
-                            @error('calendario_practica_id') <span class="text-rose-500 text-xs">{{ $message }}</span> @enderror
+                            @error('calendario_practica_id') <span class="text-rose-600 text-xs font-semibold">{{ $message }}</span> @enderror
                         </div>
 
                         <!-- Estado -->

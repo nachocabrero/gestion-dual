@@ -219,45 +219,46 @@
 
                 @if($oferta->calendarioPractica)
                 <div class="mt-6 pt-5 border-t border-gray-100 dark:border-gray-700">
-                    <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60">
+                    <div class="p-4 rounded-xl bg-blue-50/90 border border-blue-200 shadow-sm">
                         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
                             <div class="flex items-center gap-2">
                                 <span class="p-1.5 rounded-lg bg-[#0048FE] text-white shrink-0">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                 </span>
                                 <div>
-                                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Calendario estimado de prácticas</span>
-                                    <h4 class="text-sm font-bold text-slate-900 dark:text-white">{{ $oferta->calendarioPractica->nombre }}</h4>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-900">Calendario estimado de prácticas</span>
+                                    <h4 class="text-sm font-bold text-slate-900">{{ $oferta->calendarioPractica->nombre }}</h4>
                                 </div>
                             </div>
-                            <span class="text-[11px] text-slate-500 dark:text-slate-400 italic">
-                                * Puede sufrir cambios o adaptarse al formalizar las prácticas
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 shadow-xs">
+                                <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                                <span>* Puede sufrir cambios o adaptarse al formalizar las prácticas</span>
                             </span>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                            <div class="bg-white/80 dark:bg-slate-800/80 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/40">
-                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Periodo previsto</span>
-                                <span class="font-bold text-slate-800 dark:text-slate-200 block mt-0.5">
+                            <div class="bg-white p-3 rounded-lg border border-blue-200/80 shadow-xs">
+                                <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Periodo previsto</span>
+                                <span class="font-bold text-slate-900 block mt-0.5">
                                     {{ $oferta->calendarioPractica->fecha_inicio?->format('d/m/Y') }} – {{ $oferta->calendarioPractica->fecha_fin?->format('d/m/Y') }}
                                 </span>
                             </div>
-                            <div class="bg-white/80 dark:bg-slate-800/80 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/40">
-                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Jornada</span>
-                                <span class="font-bold text-slate-800 dark:text-slate-200 block mt-0.5">
+                            <div class="bg-white p-3 rounded-lg border border-blue-200/80 shadow-xs">
+                                <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Jornada</span>
+                                <span class="font-bold text-slate-900 block mt-0.5">
                                     {{ $oferta->calendarioPractica->horas_diarias }} h / día
                                 </span>
                             </div>
-                            <div class="bg-white/80 dark:bg-slate-800/80 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/40">
-                                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">Total de horas estimado</span>
-                                <span class="font-bold text-blue-600 dark:text-blue-400 font-mono block mt-0.5">
+                            <div class="bg-white p-3 rounded-lg border border-blue-200/80 shadow-xs">
+                                <span class="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Total de horas estimado</span>
+                                <span class="font-bold text-blue-700 font-mono block mt-0.5">
                                     {{ $oferta->calendarioPractica->horas_totales }} horas
                                 </span>
                             </div>
                         </div>
 
                         @if($oferta->calendarioPractica->descripcion)
-                            <p class="mt-2 text-xs text-slate-600 dark:text-slate-400 italic">
+                            <p class="mt-2 text-xs text-slate-800 font-medium">
                                 "{{ $oferta->calendarioPractica->descripcion }}"
                             </p>
                         @endif
