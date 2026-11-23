@@ -28,7 +28,7 @@ class PracticaController extends Controller
         $user = auth()->user();
         abort_unless($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR, \App\Models\User::ROLE_EMPRESA]), 403);
 
-        $query = Practica::with(['alumno.user', 'empresa', 'tutorLaboral', 'cursoAcademico']);
+        $query = Practica::with(['alumno.user', 'alumnos.user', 'empresa', 'tutorLaboral', 'cursoAcademico']);
 
         $isAdminOrCoordinador = $user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
 
@@ -44,11 +44,18 @@ class PracticaController extends Controller
             $impartidosGroupIds = $user->profesor ? $user->profesor->gruposImpartidos()->pluck('grupos.id') : collect();
             $allGroupIds = $tutorGroupIds->merge($impartidosGroupIds)->unique()->filter()->values();
 
-            $query->whereHas('alumno', function ($q) use ($user, $allGroupIds) {
-                $q->where('tutor_practicas_id', $user->id)
-                  ->orWhereHas('grupos', function ($qGrupos) use ($allGroupIds) {
-                      $qGrupos->whereIn('grupos.id', $allGroupIds);
-                  });
+            $query->where(function ($qp) use ($user, $allGroupIds) {
+                $qp->whereHas('alumno', function ($q) use ($user, $allGroupIds) {
+                    $q->where('tutor_practicas_id', $user->id)
+                      ->orWhereHas('grupos', function ($qGrupos) use ($allGroupIds) {
+                          $qGrupos->whereIn('grupos.id', $allGroupIds);
+                      });
+                })->orWhereHas('alumnos', function ($q) use ($user, $allGroupIds) {
+                    $q->where('tutor_practicas_id', $user->id)
+                      ->orWhereHas('grupos', function ($qGrupos) use ($allGroupIds) {
+                          $qGrupos->whereIn('grupos.id', $allGroupIds);
+                      });
+                })->orWhere('tutor_docente_id', $user->profesor?->id);
             });
         }
 
@@ -56,6 +63,8 @@ class PracticaController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->whereHas('alumno.user', function ($q2) use ($search) {
+                    \App\Support\StrSort::whereLike($q2, 'name', $search);
+                })->orWhereHas('alumnos.user', function ($q2) use ($search) {
                     \App\Support\StrSort::whereLike($q2, 'name', $search);
                 })->orWhereHas('empresa', function ($q2) use ($search) {
                     \App\Support\StrSort::whereLike($q2, 'nombre', $search);
@@ -195,8 +204,20 @@ class PracticaController extends Controller
             return back()->withErrors($errors)->withInput();
         }
 
+        $alumnoIds = $request->input('alumno_ids', []);
+        if (empty($alumnoIds) && $request->filled('alumno_id')) {
+            $alumnoIds = [(int) $request->input('alumno_id')];
+        }
+        $alumnoIds = array_values(array_unique(array_filter(array_map('intval', (array) $alumnoIds))));
+
+        if (empty($alumnoIds)) {
+            return back()->withErrors(['alumno_ids' => 'Debes seleccionar al menos un alumno para las prácticas.'])->withInput();
+        }
+
         $validated = $request->validate([
-            'alumno_id' => 'required|exists:alumnos,id',
+            'alumno_id' => 'nullable|exists:alumnos,id',
+            'alumno_ids' => 'nullable|array|min:1',
+            'alumno_ids.*' => 'exists:alumnos,id',
             'empresa_id' => 'required|exists:empresas,id',
             'oferta_id' => 'nullable|exists:ofertas_practicas,id',
             'tutor_laboral_id' => 'nullable|exists:tutores_laborales,id',
@@ -211,9 +232,11 @@ class PracticaController extends Controller
             'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
         ]);
 
-        $alumno = Alumno::findOrFail($validated['alumno_id']);
-        if (!$alumno->puedeHacerPracticas()) {
-            return back()->withErrors(['alumno_id' => 'El alumno seleccionado no puede realizar prácticas este curso.'])->withInput();
+        $alumnos = Alumno::whereIn('id', $alumnoIds)->with('user', 'grupos.linea.ciclo')->get();
+        foreach ($alumnos as $al) {
+            if (!$al->puedeHacerPracticas()) {
+                return back()->withErrors(['alumno_ids' => "El alumno {$al->user?->name} no puede realizar prácticas este curso."])->withInput();
+            }
         }
 
         if (!empty($validated['tutor_laboral_id'])) {
@@ -226,24 +249,42 @@ class PracticaController extends Controller
         }
 
         if (!$user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]) && $user->hasRole(\App\Models\User::ROLE_PROFESOR)) {
-            $this->authorizeProfesorAlumno($user, $validated['alumno_id']);
+            foreach ($alumnoIds as $aId) {
+                $this->authorizeProfesorAlumno($user, $aId);
+            }
         }
 
-        $practica = Practica::create($validated);
+        $primerAlumno = $alumnos->first();
+        $grupo = $primerAlumno?->gruposActuales()?->first() ?? $primerAlumno?->grupos?->first();
+        $empresa = Empresa::find($validated['empresa_id']);
+        $codigoConvenio = Practica::generarCodigoConvenio($grupo, $empresa, $alumnos);
 
-        // Notificar al alumno la formalización oficial de su práctica
+        $practicaData = $validated;
+        $practicaData['alumno_id'] = $primerAlumno?->id;
+        $practicaData['codigo_convenio'] = $codigoConvenio;
+
+        $practica = Practica::create($practicaData);
+        $practica->alumnos()->sync($alumnoIds);
+
+        // Notificar a los alumnos la formalización oficial de su práctica
         $this->notificacionService->practicaFormalizada($practica);
 
         if (!empty($validated['oferta_id'])) {
             $oferta = \App\Models\OfertaPractica::find($validated['oferta_id']);
             if ($oferta) {
                 \App\Models\SolicitudPractica::where('oferta_id', $oferta->id)
-                    ->where('alumno_id', $validated['alumno_id'])
+                    ->whereIn('alumno_id', $alumnoIds)
                     ->update(['estado' => 'aceptado']);
 
-                \App\Models\OfertaPractica::desasignarAlumnoDeOtrasOfertas((int) $validated['alumno_id'], (int) $oferta->id);
+                foreach ($alumnoIds as $aId) {
+                    \App\Models\OfertaPractica::desasignarAlumnoDeOtrasOfertas((int) $aId, (int) $oferta->id);
+                }
 
-                if ($oferta->practicas()->count() >= $oferta->num_alumnos) {
+                $plazasAsignadas = \App\Models\SolicitudPractica::where('oferta_id', $oferta->id)
+                    ->where('estado', 'aceptado')
+                    ->count();
+
+                if ($plazasAsignadas >= $oferta->num_alumnos) {
                     $oferta->update(['estado' => 'cerrada']);
                 }
             }
@@ -258,7 +299,9 @@ class PracticaController extends Controller
                 ->with('success', $msg);
         }
 
-        \App\Models\OfertaPractica::desasignarAlumnoDeOtrasOfertas((int) $validated['alumno_id'], null);
+        foreach ($alumnoIds as $aId) {
+            \App\Models\OfertaPractica::desasignarAlumnoDeOtrasOfertas((int) $aId, null);
+        }
 
         return $this->redirigirTrasGuardar($practica, 'Práctica registrada correctamente.');
     }
@@ -273,16 +316,17 @@ class PracticaController extends Controller
 
         $isAdminOrCoordinador = $user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
 
+        $practica->load(['alumno.user', 'alumnos.user', 'empresa', 'tutorLaboral', 'tutorDocente.user', 'cursoAcademico']);
+
         if (!$isAdminOrCoordinador && $user->hasRole(\App\Models\User::ROLE_EMPRESA) && !$user->hasRole(\App\Models\User::ROLE_PROFESOR)) {
             $empresa = $user->empresa;
             abort_unless($empresa && (int) $practica->empresa_id === (int) $empresa->id, 403, 'No tienes permiso para acceder a prácticas de otra empresa.');
         } elseif (!$isAdminOrCoordinador && $user->hasRole(\App\Models\User::ROLE_PROFESOR)) {
             $this->authorizeProfesorPractica($user, $practica);
         } elseif (!$isAdminOrCoordinador && $user->hasRole(\App\Models\User::ROLE_ALUMNO)) {
-            abort_unless($user->alumno && (int) $practica->alumno_id === (int) $user->alumno->id, 403, 'No tienes permiso para acceder a prácticas de otro alumno.');
+            $pertenece = $user->alumno && ($practica->alumnos->contains('id', $user->alumno->id) || (int) $practica->alumno_id === (int) $user->alumno->id);
+            abort_unless($pertenece, 403, 'No tienes permiso para acceder a prácticas de otro alumno.');
         }
-
-        $practica->load(['alumno.user', 'empresa', 'tutorLaboral', 'tutorDocente.user', 'cursoAcademico']);
 
         return view('practicas.show', compact('practica'));
     }
@@ -297,6 +341,13 @@ class PracticaController extends Controller
 
         $isAdminOrCoordinador = $user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
 
+        $practica->load(['alumno.user', 'alumnos.user', 'empresa', 'tutorLaboral', 'tutorDocente.user', 'cursoAcademico']);
+
+        $assignedAlumnoIds = $practica->alumnos->pluck('id')->all();
+        if (empty($assignedAlumnoIds) && $practica->alumno_id) {
+            $assignedAlumnoIds = [(int) $practica->alumno_id];
+        }
+
         if (!$isAdminOrCoordinador && $user->hasRole(\App\Models\User::ROLE_PROFESOR)) {
             $this->authorizeProfesorPractica($user, $practica);
 
@@ -306,24 +357,39 @@ class PracticaController extends Controller
 
             $alumnos = Alumno::where('tutor_practicas_id', $user->id)
                 ->orWhereHas('grupos', fn($q) => $q->whereIn('grupos.id', $allGroupIds))
-                ->orWhere('id', $practica->alumno_id)
+                ->orWhereIn('id', $assignedAlumnoIds)
                 ->with('user')
                 ->get();
         } else {
             $alumnos = Alumno::with('user')->get();
         }
 
-        $practica->load(['alumno', 'empresa', 'tutorLaboral', 'tutorDocente.user', 'cursoAcademico']);
-        $empresas = Empresa::active()->get();
-        $tutores = TutorLaboral::with('empresa')->get();
+        $alumnos = $alumnos->sortBy(fn($a) => \App\Support\StrSort::normalize($a->user?->name))->values();
+
+        $alumnosData = $alumnos->map(fn($a) => [
+            'id' => $a->id,
+            'nombre' => $a->user?->name ?? ('Alumno #' . $a->id),
+            'horas_primero' => (int) ($a->horas_practicas_primero ?? 0),
+            'empresa_primero' => $a->empresa_practicas_primero ?? '',
+        ])->values();
+
+        $empresas = Empresa::active()->get()->sortBy(fn($e) => \App\Support\StrSort::normalize($e->nombre))->values();
+        $tutores = TutorLaboral::with('empresa')->get()->sortBy(fn($t) => \App\Support\StrSort::normalize($t->nombre))->values();
         $cursos = CursoAcademico::active()->get();
+
+        $tutoresData = $tutores->map(fn($t) => [
+            'id' => $t->id,
+            'nombre' => $t->nombre,
+            'empresa_id' => $t->empresa_id,
+        ])->values();
+
         $profesores = Profesor::active()
             ->with('user')
             ->get()
             ->sortBy(fn($p) => \App\Support\StrSort::normalize($p->user?->name))
             ->values();
 
-        return view('practicas.edit', compact('practica', 'alumnos', 'empresas', 'tutores', 'cursos', 'profesores'));
+        return view('practicas.edit', compact('practica', 'alumnos', 'empresas', 'tutores', 'cursos', 'profesores', 'alumnosData', 'tutoresData', 'assignedAlumnoIds'));
     }
 
     /**
@@ -344,8 +410,20 @@ class PracticaController extends Controller
             return back()->withErrors($errors)->withInput();
         }
 
+        $alumnoIds = $request->input('alumno_ids', []);
+        if (empty($alumnoIds) && $request->filled('alumno_id')) {
+            $alumnoIds = [(int) $request->input('alumno_id')];
+        }
+        $alumnoIds = array_values(array_unique(array_filter(array_map('intval', (array) $alumnoIds))));
+
+        if (empty($alumnoIds)) {
+            return back()->withErrors(['alumno_ids' => 'Debes seleccionar al menos un alumno para las prácticas.'])->withInput();
+        }
+
         $validated = $request->validate([
-            'alumno_id' => 'required|exists:alumnos,id',
+            'alumno_id' => 'nullable|exists:alumnos,id',
+            'alumno_ids' => 'nullable|array|min:1',
+            'alumno_ids.*' => 'exists:alumnos,id',
             'empresa_id' => 'required|exists:empresas,id',
             'tutor_laboral_id' => 'nullable|exists:tutores_laborales,id',
             'tutor_docente_id' => 'required|exists:profesores,id',
@@ -359,7 +437,13 @@ class PracticaController extends Controller
             'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
         ]);
 
-        $practica->update($validated);
+        $validated['alumno_id'] = $alumnoIds[0];
+
+        $practica->fill($validated);
+        $practica->alumnos()->sync($alumnoIds);
+        $practica->load('alumnos');
+        $practica->codigo_convenio = Practica::generarCodigoConvenioParaPractica($practica);
+        $practica->save();
 
         return $this->redirigirTrasGuardar($practica, 'Práctica actualizada correctamente.', 'show');
     }
@@ -385,8 +469,11 @@ class PracticaController extends Controller
 
         abort_unless($alumno, 403);
 
-        $practicas = Practica::where('alumno_id', $alumno->id)
-            ->with(['empresa', 'tutorLaboral', 'cursoAcademico'])
+        $practicas = Practica::where(function ($q) use ($alumno) {
+                $q->where('alumno_id', $alumno->id)
+                  ->orWhereHas('alumnos', fn($qa) => $qa->where('alumnos.id', $alumno->id));
+            })
+            ->with(['empresa', 'tutorLaboral', 'cursoAcademico', 'alumnos.user'])
             ->orderBy('fecha_inicio', 'desc')
             ->get();
 
@@ -431,7 +518,22 @@ class PracticaController extends Controller
         if ($user->profesor && (int) $practica->tutor_docente_id === (int) $user->profesor->id) {
             return;
         }
-        $this->authorizeProfesorAlumno($user, $practica->alumno_id);
+
+        $alumnoIds = $practica->alumnos()->pluck('alumnos.id')->all();
+        if (empty($alumnoIds) && $practica->alumno_id) {
+            $alumnoIds = [(int) $practica->alumno_id];
+        }
+
+        foreach ($alumnoIds as $aId) {
+            try {
+                $this->authorizeProfesorAlumno($user, (int) $aId);
+                return;
+            } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+                // Siguiente alumno
+            }
+        }
+
+        abort(403);
     }
 
     /**

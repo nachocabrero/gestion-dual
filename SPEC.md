@@ -329,6 +329,14 @@ La aplicación gestiona:
     - En el modal de formalización de la oferta a prácticas oficiales (`ofertas.show`), las fechas de inicio y fin sugeridas se precargan automáticamente a partir del calendario estimado de la oferta.
   - **Gestión Administrativa:**
     - Módulo CRUD accesible para Coordinadores Duales y Administradores (`/calendarios-practicas`), con enlace en el menú lateral bajo *Prácticas y FCT* y filtro por curso académico.
+- **Prácticas con Múltiples Alumnos Asociados y Código de Convenio:**
+  - Una práctica confirmada puede tener asociado más de un alumno (relación muchos a muchos a través de la tabla `alumno_practica`, con retrocompatibilidad mediante la columna `alumno_id` nullable en la tabla `practicas`).
+  - **Transformación de Oferta en Práctica:** Al formalizar una oferta de prácticas con varios alumnos confirmados, se genera una única práctica confirmada asociada a todos ellos (en lugar de prácticas individuales separadas por alumno).
+  - **Creación desde Cero:** En el formulario de creación de prácticas (`practicas.create`), se permite seleccionar uno o varios alumnos candidatos, creando una única práctica con todos los alumnos vinculados.
+  - **Formato del Código de Convenio:**
+    - Si la práctica tiene un único alumno asignado, el código de convenio mantiene el formato `{GRUPO}_{EMPRESA}_{ALUMNO}` (ej. `2DAW M_Innovasur_A. Megías`).
+    - Si la práctica tiene más de un alumno asociado, la parte del alumno se sustituye por la palabra `"Varios"`: `{GRUPO}_{EMPRESA}_Varios` (ej. `2DAM M_Cívica_Varios`).
+  - **Visualización y Seguimiento:** En los listados y detalles de prácticas, ofertas, empresas y grupos, se visualiza la información de todos los alumnos que integran la práctica. En el perfil de cada alumno asignado se refleja su participación en la práctica.
 - Alumno puede rechazar antes de que el convenio esté firmado
 - Alumno aceptado ve: datos empresa, tutor laboral, fechas, etc.
 - Creación de prácticas: en el formulario de creación de prácticas (`practicas.create`), los alumnos que están repitiendo 1º (`repitiendo_modulos_primero = true`) quedan excluidos del listado de selección.

@@ -155,8 +155,15 @@ class GrupoPracticaController extends Controller
 
         // Excluir los que ya tienen práctica en este curso
         $alumnosConPracticaIds = Practica::where('curso_academico_id', $cursoActual?->id)
-            ->whereIn('alumno_id', $alumnos->pluck('id'))
-            ->pluck('alumno_id')
+            ->where(function ($q) use ($alumnos) {
+                $q->whereIn('alumno_id', $alumnos->pluck('id'))
+                  ->orWhereHas('alumnos', fn($qa) => $qa->whereIn('alumnos.id', $alumnos->pluck('id')));
+            })
+            ->with('alumnos')
+            ->get()
+            ->flatMap(fn($p) => $p->alumnos->pluck('id')->push($p->alumno_id))
+            ->filter()
+            ->unique()
             ->toArray();
 
         $alumnos = $alumnos->reject(fn($a) => in_array($a->id, $alumnosConPracticaIds) || !$a->puedeHacerPracticas())->values();
@@ -231,7 +238,11 @@ class GrupoPracticaController extends Controller
                 ->pluck('alumno_id');
 
             $practicasVinculadas = Practica::where('oferta_id', $oferta->id)
-                ->pluck('alumno_id');
+                ->with('alumnos')
+                ->get()
+                ->flatMap(fn($p) => $p->alumnos->pluck('id')->push($p->alumno_id))
+                ->filter()
+                ->unique();
 
             $plazasAsignadas = $solicitudesAceptadas->merge($practicasVinculadas)->unique()->count();
 
@@ -268,22 +279,30 @@ class GrupoPracticaController extends Controller
         $evalData = $evaluacionService->calcularEvaluacionesGrupo($grupo, $alumnos);
         $rankingAlumnos = $evalData['ranking_alumnos'];
 
-        $practicas = Practica::whereIn('alumno_id', $alumnosIds)
-            ->where('curso_academico_id', $cursoActual?->id)
-            ->with(['alumno.user', 'empresa', 'oferta', 'tutorLaboral', 'tutorDocente.user'])
-            ->get()
-            ->sortBy(fn($p) => \App\Support\StrSort::normalize($p->alumno->user->name ?? ''));
+        $practicas = Practica::where('curso_academico_id', $cursoActual?->id)
+            ->where(function ($q) use ($alumnosIds) {
+                $q->whereIn('alumno_id', $alumnosIds)
+                  ->orWhereHas('alumnos', fn($qa) => $qa->whereIn('alumnos.id', $alumnosIds));
+            })
+            ->with(['alumno.user', 'alumnos.user', 'empresa', 'oferta', 'tutorLaboral', 'tutorDocente.user'])
+            ->get();
 
-        return $practicas->map(function ($p) use ($rankingAlumnos) {
-            $evalItem = $rankingAlumnos->get($p->alumno_id);
-            return [
-                'practica' => $p,
-                'alumno' => $p->alumno,
-                'empresa' => $p->empresa,
-                'puesto' => $evalItem['puesto'] ?? null,
-                'media_puesto' => $evalItem['media_puesto'] ?? null,
-                'total_observaciones' => $evalItem['total_observaciones'] ?? 0,
-            ];
-        })->toArray();
+        $resultado = [];
+        foreach ($alumnos as $alumno) {
+            $p = $practicas->first(fn($pr) => (int) $pr->alumno_id === (int) $alumno->id || $pr->alumnos->contains('id', $alumno->id));
+            if ($p) {
+                $evalItem = $rankingAlumnos->get($alumno->id);
+                $resultado[] = [
+                    'practica' => $p,
+                    'alumno' => $alumno,
+                    'empresa' => $p->empresa,
+                    'puesto' => $evalItem['puesto'] ?? null,
+                    'media_puesto' => $evalItem['media_puesto'] ?? null,
+                    'total_observaciones' => $evalItem['total_observaciones'] ?? 0,
+                ];
+            }
+        }
+
+        return collect($resultado)->sortBy(fn($item) => \App\Support\StrSort::normalize($item['alumno']->user->name ?? ''))->values()->toArray();
     }
 }

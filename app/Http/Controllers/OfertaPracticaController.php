@@ -972,40 +972,46 @@ class OfertaPracticaController extends Controller
         $codigosGenerados = [];
 
         DB::transaction(function () use ($oferta, $alumnos, $selectedIds, $cursoAcademicoId, $fechaInicio, $fechaFin, $tutorLaboralId, $tutorDocenteId, &$codigosGenerados) {
+            // Resolver el grupo más representativo para los alumnos en esta oferta
+            $primerAlumno = $alumnos->first();
+            $grupo = null;
+            if ($primerAlumno && $oferta->grupos && $oferta->grupos->isNotEmpty()) {
+                $grupo = $primerAlumno->grupos->whereIn('id', $oferta->grupos->pluck('id'))->first();
+            }
+            if (!$grupo && $primerAlumno) {
+                $grupo = $primerAlumno->gruposActuales()?->first() ?? $primerAlumno->grupos?->first();
+            }
+            if (!$grupo && $oferta->grupos) {
+                $grupo = $oferta->grupos->first();
+            }
+
+            // Generar código de convenio para la práctica: si hay > 1 alumno, la parte del alumno es 'Varios'
+            $codigoConvenio = Practica::generarCodigoConvenio($grupo, $oferta->empresa, $alumnos);
+
+            // Requisito: "esa oferta pasa a cerrada y se crea una practica."
+            // Crear o actualizar la práctica única para esta oferta
+            $practica = Practica::updateOrCreate(
+                [
+                    'oferta_id' => $oferta->id,
+                ],
+                [
+                    'alumno_id' => $primerAlumno?->id,
+                    'empresa_id' => $oferta->empresa_id,
+                    'curso_academico_id' => $cursoAcademicoId,
+                    'tutor_laboral_id' => $tutorLaboralId,
+                    'tutor_docente_id' => $tutorDocenteId,
+                    'fecha_inicio' => $fechaInicio,
+                    'fecha_fin' => $fechaFin,
+                    'horas_acumuladas' => 0,
+                    'convenio_firmado' => false,
+                    'codigo_convenio' => $codigoConvenio,
+                ]
+            );
+
+            // Sincronizar todos los alumnos seleccionados en la tabla pivote alumno_practica
+            $practica->alumnos()->sync($selectedIds);
+
             foreach ($alumnos as $alumno) {
-                // Resolver el grupo más representativo para el alumno en esta oferta
-                $grupo = null;
-                if ($oferta->grupos && $oferta->grupos->isNotEmpty()) {
-                    $grupo = $alumno->grupos->whereIn('id', $oferta->grupos->pluck('id'))->first();
-                }
-                if (!$grupo) {
-                    $grupo = $alumno->gruposActuales()?->first() ?? $alumno->grupos?->first();
-                }
-                if (!$grupo && $oferta->grupos) {
-                    $grupo = $oferta->grupos->first();
-                }
-
-                $codigoConvenio = Practica::generarCodigoConvenio($grupo, $oferta->empresa, $alumno);
-
-                // Crear o actualizar la práctica de este alumno en esta oferta
-                $practica = Practica::updateOrCreate(
-                    [
-                        'alumno_id' => $alumno->id,
-                        'oferta_id' => $oferta->id,
-                    ],
-                    [
-                        'empresa_id' => $oferta->empresa_id,
-                        'curso_academico_id' => $cursoAcademicoId,
-                        'tutor_laboral_id' => $tutorLaboralId,
-                        'tutor_docente_id' => $tutorDocenteId,
-                        'fecha_inicio' => $fechaInicio,
-                        'fecha_fin' => $fechaFin,
-                        'horas_acumuladas' => 0,
-                        'convenio_firmado' => false,
-                        'codigo_convenio' => $codigoConvenio,
-                    ]
-                );
-
                 $codigosGenerados[] = [
                     'alumno' => $alumno->user?->name ?? 'Alumno',
                     'codigo' => $codigoConvenio,
@@ -1025,10 +1031,10 @@ class OfertaPracticaController extends Controller
 
                 // Requisito: "cuando unas practicas se formalizan, el alumnado seleccionado, hay que desasignarlo de otras ofertas de practicas."
                 OfertaPractica::desasignarAlumnoDeOtrasOfertas($alumno->id, $oferta->id);
-
-                // Notificar formalización oficial al alumno
-                $this->notificacionService->practicaFormalizada($practica);
             }
+
+            // Notificar formalización oficial a los alumnos
+            $this->notificacionService->practicaFormalizada($practica);
 
             // Marcar solicitudes no seleccionadas de esta oferta como rechazadas/no seleccionadas
             SolicitudPractica::where('oferta_id', $oferta->id)
@@ -1043,8 +1049,8 @@ class OfertaPracticaController extends Controller
             $oferta->update(['estado' => 'cerrada']);
         });
 
-        $count = count($codigosGenerados);
-        $msg = "Oferta formalizada correctamente: se han creado {$count} práctica(s) oficial(es) y la oferta ha quedado cerrada. Los alumnos seleccionados han sido desasignados automáticamente del resto de ofertas de prácticas.";
+        $count = count($selectedIds);
+        $msg = "Oferta formalizada correctamente: se ha creado la práctica oficial con {$count} alumno(s) asignado(s) y la oferta ha quedado cerrada. Los alumnos seleccionados han sido desasignados automáticamente del resto de ofertas de prácticas.";
 
         return redirect()->route('ofertas.show', $oferta)
             ->with('success', $msg)

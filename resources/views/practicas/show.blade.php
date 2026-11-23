@@ -36,11 +36,36 @@
                     </div>
 
                     <div class="space-y-5">
-                        <!-- Alumno y Curso -->
+                        <!-- Alumno(s) y Curso -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
+                                @if($practica->alumnos && $practica->alumnos->count() > 1)
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Alumnos asignados ({{ $practica->alumnos->count() }})</h3>
+                                <div class="mt-1.5 space-y-1.5">
+                                    @foreach($practica->alumnos as $al)
+                                    <div class="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                        <span class="w-2 h-2 rounded-full bg-[#0048FE] shrink-0"></span>
+                                        <a href="{{ route('alumnos.show', $al) }}" class="text-[#0048FE] hover:underline">
+                                            {{ $al->user->name ?? ('Alumno #' . $al->id) }}
+                                        </a>
+                                        @if($al->tutorPracticas)
+                                        <span class="text-xs font-normal text-gray-500">({{ $al->tutorPracticas->name }})</span>
+                                        @endif
+                                    </div>
+                                    @endforeach
+                                </div>
+                                @else
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Alumno</h3>
-                                <p class="text-base font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->alumno->user->name }}</p>
+                                <p class="text-base font-semibold text-gray-900 dark:text-gray-100 mt-0.5">
+                                    @if($practica->alumno)
+                                    <a href="{{ route('alumnos.show', $practica->alumno) }}" class="text-[#0048FE] hover:underline">
+                                        {{ $practica->alumno->user->name ?? 'Alumno eliminado' }}
+                                    </a>
+                                    @else
+                                    <span class="text-gray-400">Alumno eliminado</span>
+                                    @endif
+                                </p>
+                                @endif
                             </div>
                             <div>
                                 <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Curso académico</h3>

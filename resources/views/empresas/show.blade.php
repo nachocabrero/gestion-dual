@@ -632,7 +632,11 @@
                             @foreach($bloque->practicas as $practica)
                             <div class="p-3.5 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
                                 <div>
-                                    <span class="font-bold text-slate-900 block">{{ $practica->alumno->user->name ?? '—' }}</span>
+                                    @if($practica->alumnos && $practica->alumnos->count() > 1)
+                                        <span class="font-bold text-slate-900 block">Varios alumnos ({{ $practica->alumnos->count() }}): {{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}</span>
+                                    @else
+                                        <span class="font-bold text-slate-900 block">{{ $practica->alumno->user->name ?? '—' }}</span>
+                                    @endif
                                     <span class="text-xs text-slate-500">Periodo: {{ $practica->fecha_inicio?->format('d/m/Y') }} al {{ $practica->fecha_fin?->format('d/m/Y') }}</span>
                                 </div>
                                 <div class="flex items-center gap-3">

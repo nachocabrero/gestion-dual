@@ -318,9 +318,9 @@ use RegistrableCambio;
     /**
      * Prácticas realizadas por el alumno.
      */
-    public function practicas(): HasMany
+    public function practicas(): BelongsToMany
     {
-        return $this->hasMany(Practica::class);
+        return $this->belongsToMany(Practica::class, 'alumno_practica')->withTimestamps();
     }
 
     /**

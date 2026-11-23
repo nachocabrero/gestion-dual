@@ -52,7 +52,7 @@
                  x-data="practicaCreateForm({
                      alumnos: {{ Js::from($alumnosData) }},
                      tutores: {{ Js::from($tutoresData) }},
-                     initialAlumnoId: '{{ old('alumno_id', $preselectedAlumnoId ?? '') }}',
+                     initialAlumnoIds: {{ Js::from(old('alumno_ids', $preselectedAlumnoId ? [$preselectedAlumnoId] : [])) }},
                      initialEmpresaId: '{{ old('empresa_id', $preselectedEmpresaId ?? '') }}',
                      initialTutorId: '{{ old('tutor_laboral_id', '') }}',
                      initialHoras: '{{ old('horas_acumuladas', '') }}'
@@ -67,24 +67,63 @@
 
                     <div class="border-b border-slate-100 pb-4">
                         <h3 class="text-lg font-bold font-display text-slate-900">Datos Principales de la Práctica</h3>
-                        <p class="text-xs text-slate-500">Selecciona el alumno y la empresa receptora</p>
+                        <p class="text-xs text-slate-500">Selecciona el alumnado (uno o varios para práctica compartida) y la empresa receptora</p>
+                    </div>
+
+                    <!-- Alumnado Asignado -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="stitch-label !mb-0">Alumnado Asignado a la Práctica *</label>
+                            <span class="text-xs text-slate-500 font-medium" x-show="selectedAlumnos.length > 0" x-text="selectedAlumnos.length + (selectedAlumnos.length === 1 ? ' alumno seleccionado' : ' alumnos seleccionados (Práctica Grupal)')"></span>
+                        </div>
+
+                        <!-- Selector para añadir alumno -->
+                        <div class="flex items-center gap-2">
+                            <select x-model="alumnoToAdd" @change="addAlumno(alumnoToAdd)" class="stitch-input text-sm flex-1">
+                                <option value="">+ Seleccionar y añadir alumno a la práctica...</option>
+                                <template x-for="al in alumnos" :key="al.id">
+                                    <option :value="al.id" :disabled="selectedAlumnos.includes(String(al.id))" x-text="al.nombre + (selectedAlumnos.includes(String(al.id)) ? ' (Ya añadido)' : '')"></option>
+                                </template>
+                            </select>
+                        </div>
+
+                        <!-- Hidden inputs para el envío -->
+                        <template x-for="id in selectedAlumnos" :key="id">
+                            <input type="hidden" name="alumno_ids[]" :value="id">
+                        </template>
+                        <input type="hidden" name="alumno_id" :value="selectedAlumnos[0] || ''">
+
+                        <!-- Chips / Lista de alumnos seleccionados -->
+                        <div class="min-h-[52px] p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-wrap gap-2 items-center">
+                            <template x-if="selectedAlumnos.length === 0">
+                                <span class="text-xs text-slate-400 italic">No hay alumnos seleccionados. Elige al menos un alumno del desplegable superior.</span>
+                            </template>
+                            <template x-for="al in selectedAlumnosObjects" :key="al.id">
+                                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 shadow-sm text-xs font-semibold text-slate-800">
+                                    <span class="w-2 h-2 rounded-full bg-[#0048FE]"></span>
+                                    <span x-text="al.nombre"></span>
+                                    <template x-if="al.horas_primero > 0">
+                                        <span class="text-[10px] text-slate-400" x-text="'(' + al.horas_primero + 'h en 1º)'"></span>
+                                    </template>
+                                    <button type="button" @click="removeAlumno(al.id)" class="text-slate-400 hover:text-rose-600 ml-1 p-0.5 rounded" title="Quitar alumno">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Aviso si hay varios alumnos -->
+                        <template x-if="selectedAlumnos.length > 1">
+                            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-center gap-2">
+                                <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                <span>Se creará <strong>una única práctica</strong> asociada a los <strong x-text="selectedAlumnos.length"></strong> alumnos. El código de convenio generado será <code>{GRUPO}_{EMPRESA}_Varios</code>.</span>
+                            </div>
+                        </template>
+                        @error('alumno_ids') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
+                        @error('alumno_id') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <!-- Alumno -->
-                        <div>
-                            <label for="alumno_id" class="stitch-label">Alumno Candidato *</label>
-                            <select id="alumno_id" name="alumno_id" required
-                                    x-model="selectedAlumno"
-                                    @change="onAlumnoChange()"
-                                    class="stitch-input @error('alumno_id') border-rose-300 ring-rose-200 @enderror">
-                                <option value="">Seleccionar alumno...</option>
-                                @foreach($alumnos as $alumno)
-                                <option value="{{ $alumno->id }}">{{ $alumno->user->name ?? ('Alumno #' . $alumno->id) }}</option>
-                                @endforeach
-                            </select>
-                            @error('alumno_id') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
-                        </div>
 
                         <!-- Empresa -->
                         <div>
@@ -250,26 +289,60 @@
     @push('scripts')
     <script>
     function practicaCreateForm(config) {
+        var rawInitial = config.initialAlumnoIds || [];
+        if (!Array.isArray(rawInitial)) {
+            rawInitial = rawInitial ? [rawInitial] : [];
+        }
+        var initialAlumnos = rawInitial.map(function(id) { return String(id); }).filter(Boolean);
+
         return {
             alumnos: config.alumnos || [],
             tutores: config.tutores || [],
-            selectedAlumno: config.initialAlumnoId ? String(config.initialAlumnoId) : '',
+            selectedAlumnos: initialAlumnos,
+            alumnoToAdd: '',
             selectedEmpresa: config.initialEmpresaId ? String(config.initialEmpresaId) : '',
             selectedTutor: config.initialTutorId ? String(config.initialTutorId) : '',
             horasAcumuladas: config.initialHoras !== '' ? Number(config.initialHoras) : 0,
             horasIniciadasManualmente: config.initialHoras !== '',
 
             init() {
-                if (this.selectedAlumno && !this.horasIniciadasManualmente) {
+                if (this.selectedAlumnos.length > 0 && !this.horasIniciadasManualmente) {
                     this.syncAlumnoHoras();
                 }
             },
 
+            addAlumno(id) {
+                if (!id) return;
+                id = String(id);
+                if (!this.selectedAlumnos.includes(id)) {
+                    this.selectedAlumnos.push(id);
+                    if (this.selectedAlumnos.length === 1 && !this.horasIniciadasManualmente) {
+                        this.syncAlumnoHoras();
+                    }
+                }
+                this.alumnoToAdd = '';
+            },
+
+            removeAlumno(id) {
+                id = String(id);
+                this.selectedAlumnos = this.selectedAlumnos.filter(function(a) { return a !== id; });
+                if (this.selectedAlumnos.length > 0 && !this.horasIniciadasManualmente) {
+                    this.syncAlumnoHoras();
+                }
+            },
+
+            get selectedAlumnosObjects() {
+                var self = this;
+                return this.selectedAlumnos.map(function(id) {
+                    return self.alumnos.find(function(a) { return String(a.id) === String(id); }) || { id: id, nombre: 'Alumno #' + id, horas_primero: 0, empresa_primero: '' };
+                });
+            },
+
             get currentAlumno() {
-                var currentId = this.selectedAlumno;
-                if (!currentId) return null;
+                if (this.selectedAlumnos.length === 0) return null;
+                var firstId = this.selectedAlumnos[0];
                 return this.alumnos.find(function(a) {
-                    return String(a.id) === String(currentId);
+                    return String(a.id) === String(firstId);
                 }) || null;
             },
 
@@ -279,10 +352,6 @@
                 return this.tutores.filter(function(t) {
                     return String(t.empresa_id) === String(empId);
                 });
-            },
-
-            onAlumnoChange() {
-                this.syncAlumnoHoras();
             },
 
             syncAlumnoHoras() {

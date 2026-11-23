@@ -185,12 +185,26 @@
                             @foreach($practicasCursoActual as $practica)
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <td class="p-3 font-semibold text-slate-900">
+                                    @if($practica->alumnos && $practica->alumnos->count() > 1)
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                                            {{ $practica->alumnos->count() }}
+                                        </div>
+                                        <div>
+                                            <span class="block text-xs font-bold">Varios alumnos ({{ $practica->alumnos->count() }})</span>
+                                            <span class="block text-[11px] text-slate-500 truncate max-w-[180px]" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
+                                                {{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    @else
                                     <div class="flex items-center gap-2">
                                         <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">
                                             {{ strtoupper(substr($practica->alumno?->user?->name ?? 'A', 0, 1)) }}
                                         </div>
                                         <span>{{ $practica->alumno?->user?->name ?? '—' }}</span>
                                     </div>
+                                    @endif
                                 </td>
                                 <td class="p-3">
                                     <a href="{{ route('empresas.show', $practica->empresa) }}" class="font-medium text-[#0048FE] hover:underline">
@@ -285,12 +299,26 @@
                                 @foreach($item['practicas'] as $practica)
                                 <tr class="hover:bg-slate-50/80 transition-colors">
                                     <td class="p-3 font-semibold text-slate-900">
+                                        @if($practica->alumnos && $practica->alumnos->count() > 1)
+                                        <div class="flex items-center gap-2">
+                                            <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                                                {{ $practica->alumnos->count() }}
+                                            </div>
+                                            <div>
+                                                <span class="block text-xs font-bold">Varios alumnos ({{ $practica->alumnos->count() }})</span>
+                                                <span class="block text-[11px] text-slate-500 truncate max-w-[180px]" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
+                                                    {{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        @else
                                         <div class="flex items-center gap-2">
                                             <div class="w-7 h-7 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center">
                                                 {{ strtoupper(substr($practica->alumno?->user?->name ?? 'A', 0, 1)) }}
                                             </div>
                                             <span>{{ $practica->alumno?->user?->name ?? '—' }}</span>
                                         </div>
+                                        @endif
                                     </td>
                                     <td class="p-3">
                                         <a href="{{ route('empresas.show', $practica->empresa) }}" class="font-medium text-[#0048FE] hover:underline">

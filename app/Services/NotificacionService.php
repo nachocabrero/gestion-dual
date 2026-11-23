@@ -171,32 +171,38 @@ class NotificacionService
     }
 
     /**
-     * Notificar formalización oficial de una práctica al alumno (creada en Gestión de Prácticas).
+     * Notificar formalización oficial de una práctica a los alumnos asociados.
      */
-    public function practicaFormalizada(\App\Models\Practica $practica): void
+    public function practicaFormalizada(\App\Models\Practica $practica, ?\App\Models\Alumno $alumno = null): void
     {
-        $practica->loadMissing(['alumno.user', 'empresa', 'tutorLaboral']);
-        $alumno = $practica->alumno;
-        if (!$alumno || !$alumno->user_id) {
-            return;
-        }
+        $practica->loadMissing(['alumno.user', 'alumnos.user', 'empresa', 'tutorLaboral']);
+
+        $alumnosANotificar = $alumno
+            ? collect([$alumno])
+            : ($practica->alumnos->isNotEmpty() ? $practica->alumnos : collect([$practica->alumno])->filter());
 
         $empresaNombre = $practica->empresa?->nombre ?: 'Empresa colaboradora';
         $titulo = 'Práctica formalizada: ' . $empresaNombre;
         $mensaje = "Se ha registrado y formalizado oficialmente tu práctica en \"{$empresaNombre}\".\n\nPuedes consultar los detalles de la asignación, fechas y tutor laboral en tu perfil de la plataforma.";
 
-        $this->enviar(
-            $alumno->user_id,
-            'practica_formalizada',
-            $titulo,
-            $mensaje,
-            route('alumnos.show', $alumno),
-            [
-                'practica_id' => $practica->id,
-                'empresa' => $empresaNombre,
-            ],
-            90
-        );
+        foreach ($alumnosANotificar as $al) {
+            if (!$al || !$al->user_id) {
+                continue;
+            }
+
+            $this->enviar(
+                $al->user_id,
+                'practica_formalizada',
+                $titulo,
+                $mensaje,
+                route('alumnos.show', $al),
+                [
+                    'practica_id' => $practica->id,
+                    'empresa' => $empresaNombre,
+                ],
+                90
+            );
+        }
     }
 
     /**

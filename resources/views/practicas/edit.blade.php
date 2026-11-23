@@ -24,14 +24,72 @@
                         @csrf
                         @method('PUT')
 
-                        <!-- Alumno -->
-                        <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Alumno</label>
-                            <select name="alumno_id" class="mt-1 block w-full border rounded px-3 py-2 text-sm" required>
-                                @foreach($alumnos as $alumno)
-                                <option value="{{ $alumno->id }}" {{ old('alumno_id', $practica->alumno_id) == $alumno->id ? 'selected' : '' }}>{{ $alumno->user->name }}</option>
-                                @endforeach
-                            </select>
+                        <!-- Alumnos Asignados -->
+                        <div class="mb-5 space-y-3" x-data="{
+                            alumnos: {{ Js::from($alumnosData) }},
+                            selectedAlumnos: {{ Js::from(old('alumno_ids', $assignedAlumnoIds ?? [$practica->alumno_id])) }}.map(String),
+                            alumnoToAdd: '',
+                            addAlumno(id) {
+                                if (!id) return;
+                                id = String(id);
+                                if (!this.selectedAlumnos.includes(id)) {
+                                    this.selectedAlumnos.push(id);
+                                }
+                                this.alumnoToAdd = '';
+                            },
+                            removeAlumno(id) {
+                                id = String(id);
+                                this.selectedAlumnos = this.selectedAlumnos.filter(a => a !== id);
+                            },
+                            get selectedAlumnosObjects() {
+                                var self = this;
+                                return this.selectedAlumnos.map(function(id) {
+                                    return self.alumnos.find(function(a) { return String(a.id) === String(id); }) || { id: id, nombre: 'Alumno #' + id };
+                                });
+                            }
+                        }">
+                            <div class="flex items-center justify-between">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Alumnado Asignado a la Práctica *</label>
+                                <span class="text-xs text-slate-500 font-medium" x-show="selectedAlumnos.length > 0" x-text="selectedAlumnos.length + (selectedAlumnos.length === 1 ? ' alumno' : ' alumnos (Práctica Grupal)')"></span>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <select x-model="alumnoToAdd" @change="addAlumno(alumnoToAdd)" class="mt-1 block w-full border rounded px-3 py-2 text-sm">
+                                    <option value="">+ Seleccionar y añadir alumno a la práctica...</option>
+                                    <template x-for="al in alumnos" :key="al.id">
+                                        <option :value="al.id" :disabled="selectedAlumnos.includes(String(al.id))" x-text="al.nombre + (selectedAlumnos.includes(String(al.id)) ? ' (Ya añadido)' : '')"></option>
+                                    </template>
+                                </select>
+                            </div>
+
+                            <!-- Hidden inputs -->
+                            <template x-for="id in selectedAlumnos" :key="id">
+                                <input type="hidden" name="alumno_ids[]" :value="id">
+                            </template>
+                            <input type="hidden" name="alumno_id" :value="selectedAlumnos[0] || ''">
+
+                            <!-- Chips -->
+                            <div class="min-h-[52px] p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/30 flex flex-wrap gap-2 items-center">
+                                <template x-if="selectedAlumnos.length === 0">
+                                    <span class="text-xs text-slate-400 italic">No hay alumnos seleccionados. Elige al menos un alumno del desplegable superior.</span>
+                                </template>
+                                <template x-for="al in selectedAlumnosObjects" :key="al.id">
+                                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 shadow-sm text-xs font-semibold text-slate-800 dark:text-slate-200">
+                                        <span class="w-2 h-2 rounded-full bg-[#0048FE]"></span>
+                                        <span x-text="al.nombre"></span>
+                                        <button type="button" @click="removeAlumno(al.id)" class="text-slate-400 hover:text-rose-600 ml-1 p-0.5 rounded" title="Quitar alumno">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <template x-if="selectedAlumnos.length > 1">
+                                <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-center gap-2">
+                                    <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span>Práctica con varios alumnos. El código de convenio generado será <code>{GRUPO}_{EMPRESA}_Varios</code>.</span>
+                                </div>
+                            </template>
                         </div>
 
                         <!-- Empresa -->

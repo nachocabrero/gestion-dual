@@ -1,3 +1,52 @@
+## 2026-11-23 — Prácticas con múltiples alumnos, código de convenio 'Varios' y unificación de prácticas de Cívica
+
+- **Base de Datos y Migración (`database/migrations/2026_11_23_230000_create_alumno_practica_table.php`)**:
+  - Convertida la columna `alumno_id` en la tabla `practicas` a nullable para admitir prácticas compartidas sin obligatoriedad de un único alumno principal.
+  - Creada tabla pivote `alumno_practica` con columnas `practica_id`, `alumno_id`, `timestamps` e índice único compuesto `['practica_id', 'alumno_id']`.
+  - Migradas todas las prácticas preexistentes en la base de datos hacia la tabla pivote `alumno_practica`.
+  - Unificadas las 4 prácticas registradas de Cívica (oferta de prácticas ID 2781) en una única práctica (ID 1120):
+    - Asociados los 4 alumnos (IDs 391, 409, 1018 y 6657) en `alumno_practica`.
+    - Actualizado su código de convenio a `2DAM M_Cívica_Varios`.
+    - Eliminadas las prácticas redundantes 1121, 1122 y 1123, consolidando la tutorización laboral y docente en una sola práctica.
+- **Modelos y Lógica de Convenio (`app/Models/Practica.php`, `app/Models/Alumno.php`, `app/Services/NotificacionService.php`)**:
+  - En `Practica`:
+    - Incorporada relación `alumnos(): BelongsToMany` vinculada a la tabla pivote `alumno_practica` con timestamps.
+    - Mantenida la relación `alumno(): BelongsTo` para total retrocompatibilidad con consultas heredadas.
+    - Añadido hook en `booted` para asociar automáticamente el `alumno_id` a `alumnos()` si no estuviese registrado en la tabla pivote.
+    - Añadido accessor `nombre_alumnos` para mostrar de forma limpia `Varios alumnos (N)` o el nombre del alumno individual.
+    - Actualizados métodos `generarCodigoConvenio` y `generarCodigoConvenioParaPractica`: cuando la práctica cuenta con más de un alumno asociado, la parte del alumno en el código se establece automáticamente en `Varios` (ej. `{GRUPO}_{EMPRESA}_Varios`), y cuando cuenta con uno solo genera el formato `{GRUPO}_{EMPRESA}_{ALUMNO}` (ej. `2DAW M_Innovasur_A. Megías`).
+    - Actualizado método de validación `validarDatos` para aceptar tanto `alumno_ids` (array) como `alumno_id` (individual).
+  - En `Alumno`:
+    - Relación `practicas(): BelongsToMany` actualizada para consultar a través de la tabla pivote `alumno_practica`.
+  - En `NotificacionService`:
+    - Método `practicaFormalizada` adaptado para notificar a todos los alumnos asociados a la práctica, garantizando que todos reciban su comunicado y aviso oficial de formalización.
+- **Formalización de Ofertas y CRUD de Prácticas (`app/Http/Controllers/OfertaPracticaController.php`, `app/Http/Controllers/PracticaController.php`, `app/Http/Controllers/GrupoPracticaController.php`)**:
+  - En `OfertaPracticaController@formalizarPracticas`:
+    - Al formalizar la oferta con los alumnos seleccionados, ahora se crea **una única práctica** vinculada a todos ellos en lugar de crear N prácticas duplicadas.
+    - Se calcula el código de convenio con sufijo `Varios` si son varios alumnos, se sincroniza la relación `alumnos()`, se actualizan sus solicitudes a `aceptado`, se notifica a todos los alumnos y se les desasigna de las demás ofertas activas.
+  - En `PracticaController`:
+    - En `create` y `store`: soporte para selección múltiple de alumnos (`alumno_ids[]`), validación de aptitud de cada candidato con `puedeHacerPracticas()`, autorización de profesor para cada uno, cálculo de código con `Varios` cuando hay múltiples alumnos y sincronización de `alumnos()`.
+    - En `show` y `edit`: carga de todos los alumnos asignados y gestión de la lista de alumnos en el formulario de edición.
+    - En `update`: actualización de los alumnos vinculados mediante `$practica->alumnos()->sync($alumnoIds)` y recálculo dinámico del código de convenio según el nuevo número de alumnos.
+    - En `misPracticas`: consulta que comprueba tanto `alumno_id` como la presencia en la tabla pivote `alumno_practica`.
+    - En `authorizeProfesorPractica`: validación que autoriza al docente si es tutor docente de la práctica o tiene acceso a cualquiera de los alumnos asociados a ella.
+  - En `GrupoPracticaController`:
+    - En `getAlumnosSinPractica`, `getOfertasConPlazasLibres` y `getAlumnosConPractica`, adaptadas las consultas para comprobar la tabla pivote `alumno_practica`.
+- **Vistas e Interfaz de Usuario (`resources/views/practicas/*.blade.php`, `resources/views/empresas/show.blade.php`, `resources/views/profesores/show.blade.php`)**:
+  - `practicas/create.blade.php`: selector interactivo con Alpine.js para añadir y quitar alumnos dinámicamente mediante chips/etiquetas, aviso informativo de práctica grupal con código `_Varios` y envío de `alumno_ids[]`.
+  - `practicas/edit.blade.php`: selector interactivo para modificar los alumnos asociados a una práctica existente.
+  - `practicas/show.blade.php`: bloque de alumnado que muestra la lista completa de alumnos asignados con enlaces directos a sus perfiles cuando la práctica tiene más de un alumno.
+  - `practicas/index.blade.php`: columna de alumno con indicador visual destacado `Varios alumnos (N)` y tooltip con la lista de nombres.
+  - `empresas/show.blade.php` y `profesores/show.blade.php`: renderizado adaptativo que muestra los nombres de todos los alumnos en prácticas compartidas.
+- **Tests Automatizados (`tests/Feature/PracticasMultiplesAlumnosTest.php`)**:
+  - Suite de 6 tests y 41 aserciones superados al 100%:
+    1. Creación directa de práctica con múltiples alumnos crea 1 sola práctica con sufijo `_Varios`.
+    2. Creación directa con 1 solo alumno mantiene el formato individual `{GRUPO}_{EMPRESA}_{ALUMNO}`.
+    3. Formalización de oferta con múltiples alumnos crea una única práctica compartida con código `_Varios` y todos los alumnos vinculados.
+    4. Todos los alumnos asociados a una práctica compartida pueden visualizarla en su detalle y en `mis-practicas`.
+    5. Actualización de práctica recalculando dinámicamente el código de convenio entre individual y `_Varios`.
+    6. Renderizado en vistas `index` y `show` de prácticas con múltiples alumnos.
+
 ## 2026-11-23 — Calendarios de prácticas por curso y asignación de calendario estimado en ofertas
 
 - **Base de Datos y Modelos (`database/migrations/2026_11_23_220000_create_calendarios_practicas_table.php`, `app/Models/CalendarioPractica.php`, `app/Models/CursoAcademico.php`, `app/Models/OfertaPractica.php`)**:

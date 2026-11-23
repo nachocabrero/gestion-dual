@@ -48,6 +48,12 @@ use RegistrableCambio;
                 $practica->codigo_convenio = static::generarCodigoConvenioParaPractica($practica);
             }
         });
+
+        static::created(function (Practica $practica) {
+            if ($practica->alumno_id && !$practica->alumnos()->where('alumnos.id', $practica->alumno_id)->exists()) {
+                $practica->alumnos()->attach($practica->alumno_id);
+            }
+        });
     }
 
     /**
@@ -129,13 +135,37 @@ use RegistrableCambio;
 
     /**
      * Generar código de convenio con formato: {GRUPO}_{EMPRESA}_{ALUMNO}
+     * Si la práctica cuenta con más de un alumno asociado, la parte del alumno se sustituye por 'Varios': {GRUPO}_{EMPRESA}_Varios
      */
-    public static function generarCodigoConvenio(?Grupo $grupo, ?Empresa $empresa, ?Alumno $alumno): string
+    public static function generarCodigoConvenio(?Grupo $grupo, ?Empresa $empresa, $alumnoOrAlumnos): string
     {
         $codigoGrupo = static::generarCodigoGrupo($grupo);
         $codigoEmpresa = static::generarCodigoEmpresa($empresa);
-        $nombreAlumno = $alumno?->user?->name ?? '';
-        $codigoAlumno = static::generarCodigoAlumno($nombreAlumno);
+
+        if (is_array($alumnoOrAlumnos) || $alumnoOrAlumnos instanceof \Illuminate\Support\Collection) {
+            $count = count($alumnoOrAlumnos);
+            if ($count > 1) {
+                $codigoAlumno = 'Varios';
+            } elseif ($count === 1) {
+                $first = is_array($alumnoOrAlumnos) ? reset($alumnoOrAlumnos) : $alumnoOrAlumnos->first();
+                if ($first instanceof Alumno) {
+                    $codigoAlumno = static::generarCodigoAlumno($first->user?->name);
+                } elseif (is_string($first)) {
+                    $codigoAlumno = static::generarCodigoAlumno($first);
+                } else {
+                    $codigoAlumno = 'Varios';
+                }
+            } else {
+                $codigoAlumno = 'Varios';
+            }
+        } elseif ($alumnoOrAlumnos instanceof Alumno) {
+            $nombreAlumno = $alumnoOrAlumnos->user?->name ?? '';
+            $codigoAlumno = static::generarCodigoAlumno($nombreAlumno);
+        } elseif (is_string($alumnoOrAlumnos) && !empty($alumnoOrAlumnos)) {
+            $codigoAlumno = static::generarCodigoAlumno($alumnoOrAlumnos);
+        } else {
+            $codigoAlumno = 'Varios';
+        }
 
         return "{$codigoGrupo}_{$codigoEmpresa}_{$codigoAlumno}";
     }
@@ -145,7 +175,13 @@ use RegistrableCambio;
      */
     public static function generarCodigoConvenioParaPractica(Practica $practica): string
     {
-        $alumno = $practica->alumno ?: Alumno::with(['user', 'grupos.linea.ciclo'])->find($practica->alumno_id);
+        $alumnos = null;
+        if ($practica->relationLoaded('alumnos') && $practica->alumnos->isNotEmpty()) {
+            $alumnos = $practica->alumnos;
+        } elseif ($practica->exists) {
+            $alumnos = $practica->alumnos()->with(['user', 'grupos.linea.ciclo'])->get();
+        }
+
         $empresa = $practica->empresa ?: Empresa::find($practica->empresa_id);
 
         $oferta = null;
@@ -153,28 +189,61 @@ use RegistrableCambio;
             $oferta = $practica->oferta ?: OfertaPractica::with('grupos.linea.ciclo')->find($practica->oferta_id);
         }
 
+        $primerAlumno = null;
+        if ($alumnos && $alumnos->isNotEmpty()) {
+            $primerAlumno = $alumnos->first();
+        } elseif ($practica->alumno_id) {
+            $primerAlumno = $practica->alumno ?: Alumno::with(['user', 'grupos.linea.ciclo'])->find($practica->alumno_id);
+        }
+
         $grupo = null;
-        if ($alumno) {
+        if ($primerAlumno) {
             if ($oferta && $oferta->grupos && $oferta->grupos->isNotEmpty()) {
-                $grupo = $alumno->grupos->whereIn('id', $oferta->grupos->pluck('id'))->first();
+                $grupo = $primerAlumno->grupos->whereIn('id', $oferta->grupos->pluck('id'))->first();
             }
             if (!$grupo) {
-                $grupo = $alumno->gruposActuales()?->first() ?? $alumno->grupos?->first();
+                $grupo = $primerAlumno->gruposActuales()?->first() ?? $primerAlumno->grupos?->first();
             }
         }
         if (!$grupo && $oferta && $oferta->grupos) {
             $grupo = $oferta->grupos->first();
         }
 
-        return static::generarCodigoConvenio($grupo, $empresa, $alumno);
+        if ($alumnos && $alumnos->count() > 1) {
+            return static::generarCodigoConvenio($grupo, $empresa, $alumnos);
+        }
+
+        return static::generarCodigoConvenio($grupo, $empresa, $primerAlumno);
     }
 
     /**
-     * Alumno.
+     * Alumnos asociados a la práctica (relación muchos a muchos).
+     */
+    public function alumnos(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(Alumno::class, 'alumno_practica')->withTimestamps();
+    }
+
+    /**
+     * Alumno principal o directo (retrocompatibilidad).
      */
     public function alumno(): BelongsTo
     {
-        return $this->belongsTo(Alumno::class);
+        return $this->belongsTo(Alumno::class, 'alumno_id');
+    }
+
+    /**
+     * Nombre descriptivo de los alumnos asignados.
+     */
+    public function getNombreAlumnosAttribute(): string
+    {
+        if ($this->relationLoaded('alumnos') && $this->alumnos->count() > 1) {
+            return 'Varios alumnos (' . $this->alumnos->count() . ')';
+        }
+        if ($this->relationLoaded('alumnos') && $this->alumnos->count() === 1) {
+            return $this->alumnos->first()->user?->name ?? ('Alumno #' . $this->alumnos->first()->id);
+        }
+        return $this->alumno?->user?->name ?? 'Alumno eliminado';
     }
 
     /**
@@ -251,13 +320,11 @@ use RegistrableCambio;
 
     /**
      * Validar los datos de una práctica.
-     * No se exige un mínimo por práctica: el mínimo de 500h se valida
-     * sobre la suma total acumulada entre 1º y 2º.
+     * Admite alumno_ids (array con 1 o más alumnos) o alumno_id individual.
      */
     public static function validarDatos(array $data): array
     {
-        $validator = Validator::make($data, [
-            'alumno_id' => 'required|exists:alumnos,id',
+        $rules = [
             'empresa_id' => 'required|exists:empresas,id',
             'oferta_id' => 'nullable|exists:ofertas_practicas,id',
             'tutor_laboral_id' => 'nullable|exists:tutores_laborales,id',
@@ -267,7 +334,19 @@ use RegistrableCambio;
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
             'horas_acumuladas' => 'required|integer|min:0',
             'convenio_firmado' => 'boolean',
-        ], [
+        ];
+
+        if (!empty($data['alumno_ids']) && is_array($data['alumno_ids'])) {
+            $rules['alumno_ids'] = 'required|array|min:1';
+            $rules['alumno_ids.*'] = 'required|exists:alumnos,id';
+        } else {
+            $rules['alumno_id'] = 'required|exists:alumnos,id';
+        }
+
+        $validator = Validator::make($data, $rules, [
+            'alumno_id.required' => 'Debes seleccionar al menos un alumno para las prácticas.',
+            'alumno_ids.required' => 'Debes seleccionar al menos un alumno para las prácticas.',
+            'alumno_ids.min' => 'Debes seleccionar al menos un alumno para las prácticas.',
             'tutor_docente_id.required' => 'Debes asignar un tutor docente a las prácticas.',
             'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
         ]);
