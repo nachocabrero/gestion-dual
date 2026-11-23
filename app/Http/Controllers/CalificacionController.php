@@ -33,7 +33,7 @@ class CalificacionController extends Controller
 
         // Filtros
         if ($request->filled('alumno')) {
-            $query->whereHas('alumno.user', fn($q) => $q->where('name', 'like', '%' . $request->alumno . '%'));
+            $query->whereHas('alumno.user', fn($q) => \App\Support\StrSort::whereLike($q, 'name', $request->alumno));
         }
         if ($request->filled('evaluacion')) {
             $query->where('evaluacion', $request->evaluacion);

@@ -40,8 +40,7 @@ class ProyectoController extends Controller
                 $query->where('curso_academico_id', $request->curso_academico_id);
             }
             if ($request->search) {
-                $query->where('titulo', 'like', "%{$request->search}%")
-                    ->orWhere('descripcion', 'like', "%{$request->search}%");
+                \App\Support\StrSort::applySearch($query, ['titulo', 'descripcion'], $request->search);
             }
 
             $proyectos = $query->paginate(15)->withQueryString();
@@ -75,7 +74,7 @@ class ProyectoController extends Controller
                     ->latest();
 
                 if ($request->search) {
-                    $query->where('titulo', 'like', "%{$request->search}%");
+                    \App\Support\StrSort::whereLike($query, 'titulo', $request->search);
                 }
 
                 $proyectos = $query->paginate(15)->withQueryString();
@@ -403,8 +402,7 @@ class ProyectoController extends Controller
             $query->where('curso_academico_id', $request->curso);
         }
         if ($request->search) {
-            $query->where('titulo', 'like', "%{$request->search}%")
-                ->orWhere('descripcion', 'like', "%{$request->search}%");
+            \App\Support\StrSort::applySearch($query, ['titulo', 'descripcion'], $request->search);
         }
 
         $proyectos = $query->latest()->get();

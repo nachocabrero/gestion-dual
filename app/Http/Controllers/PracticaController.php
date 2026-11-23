@@ -54,9 +54,11 @@ class PracticaController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->whereHas('alumno', function ($q) use ($search) {
-                $q->whereHas('user', function ($q2) use ($search) {
-                    $q2->where('name', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('alumno.user', function ($q2) use ($search) {
+                    \App\Support\StrSort::whereLike($q2, 'name', $search);
+                })->orWhereHas('empresa', function ($q2) use ($search) {
+                    \App\Support\StrSort::whereLike($q2, 'nombre', $search);
                 });
             });
         }
@@ -239,13 +241,7 @@ class PracticaController extends Controller
                     ->where('alumno_id', $validated['alumno_id'])
                     ->update(['estado' => 'aceptado']);
 
-                \App\Models\SolicitudPractica::where('alumno_id', $validated['alumno_id'])
-                    ->where('oferta_id', '!=', $oferta->id)
-                    ->whereIn('estado', ['pendiente', 'aceptado'])
-                    ->update([
-                        'estado' => 'retirado',
-                        'motivo_rechazo' => 'Práctica formalizada en ' . ($oferta->empresa?->nombre ?? 'otra oferta'),
-                    ]);
+                \App\Models\OfertaPractica::desasignarAlumnoDeOtrasOfertas((int) $validated['alumno_id'], (int) $oferta->id);
 
                 if ($oferta->practicas()->count() >= $oferta->num_alumnos) {
                     $oferta->update(['estado' => 'cerrada']);
@@ -261,6 +257,8 @@ class PracticaController extends Controller
             return redirect()->route('ofertas.show', $validated['oferta_id'])
                 ->with('success', $msg);
         }
+
+        \App\Models\OfertaPractica::desasignarAlumnoDeOtrasOfertas((int) $validated['alumno_id'], null);
 
         return $this->redirigirTrasGuardar($practica, 'Práctica registrada correctamente.');
     }

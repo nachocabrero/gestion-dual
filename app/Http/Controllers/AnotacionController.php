@@ -36,7 +36,7 @@ class AnotacionController extends Controller
         }
 
         if ($request->filled('alumno')) {
-            $query->whereHas('alumno.user', fn($q) => $q->where('name', 'like', '%' . $request->alumno . '%'));
+            $query->whereHas('alumno.user', fn($q) => \App\Support\StrSort::whereLike($q, 'name', $request->alumno));
         }
 
         if ($request->filled('grupo_id')) {

@@ -230,4 +230,34 @@ use RegistrableCambio;
             $q->where('alumno_id', $alumnoId)->whereIn('estado', ['pendiente', 'aceptado']);
         });
     }
+
+    /**
+     * Desasigna a un alumno de todas las demás ofertas de prácticas en las que figure,
+     * eliminando su solicitud y revirtiendo el estado de las ofertas de 'solicitada' a 'pendiente'
+     * si se quedan sin candidatos activos asignados.
+     */
+    public static function desasignarAlumnoDeOtrasOfertas(int $alumnoId, ?int $exceptOfertaId = null): void
+    {
+        $query = SolicitudPractica::where('alumno_id', $alumnoId);
+        if ($exceptOfertaId !== null) {
+            $query->where('oferta_id', '!=', $exceptOfertaId);
+        }
+
+        $solicitudes = $query->with('oferta')->get();
+
+        foreach ($solicitudes as $solicitud) {
+            $otraOferta = $solicitud->oferta;
+            $solicitud->delete();
+
+            if ($otraOferta && $otraOferta->estado === self::ESTADO_SOLICITADA) {
+                $quedanAsignados = $otraOferta->solicitudes()
+                    ->whereIn('estado', ['aceptado', 'pendiente'])
+                    ->exists();
+
+                if (!$quedanAsignados) {
+                    $otraOferta->update(['estado' => self::ESTADO_PENDIENTE]);
+                }
+            }
+        }
+    }
 }

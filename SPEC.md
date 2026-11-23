@@ -298,7 +298,7 @@ La aplicación gestiona:
        - `{EMPRESA}`: Primeras 9 letras del nombre de la empresa colaboradora (ej. `Aircury`, `Innovasur`, `Academia`).
        - `{ALUMNO}`: Inicial del nombre de pila seguido de punto y primer apellido (ej. `A. Megías` para Alejandro Megías Moles).
     4. Cada práctica creada almacena su `codigo_convenio` y dispone de un botón de un clic para copiarlo al portapapeles (`navigator.clipboard.writeText(...)`), visible en la oferta (`ofertas.show`), en el detalle de la práctica (`practicas.show`) y en el seguimiento por grupo (`practicas.grupos.show`).
-    5. Los alumnos confirmados pasan a tener práctica asignada y son retirados automáticamente (`estado = 'retirado'`) de todas las demás ofertas de prácticas en las que figurasen como candidatos o con solicitud activa.
+    5. Los alumnos confirmados pasan a tener práctica asignada y son desasignados automáticamente de todas las demás ofertas de prácticas en las que figurasen como candidatos o con solicitud (se eliminan sus solicitudes de esas otras ofertas y, si alguna de esas otras ofertas estaba en estado `solicitada` y se queda sin alumnos asignados activos, revierte automáticamente su estado a `pendiente`).
     6. Se notifica oficialmente al alumno la formalización definitiva de su práctica académica.
 - **Tutor Docente Obligatorio en la Creación y Formalización de Prácticas:**
   - A la hora de registrar unas prácticas (`practicas.create`), editarlas (`practicas.edit`) o formalizar una oferta a prácticas oficiales (`ofertas.show` modal de formalización), es **obligatorio** elegir qué profesor es el tutor docente (`tutor_docente_id`).
@@ -460,6 +460,9 @@ La aplicación gestiona:
 - **RNF5 — Disponibilidad:** 99% uptime en periodo académico
 - **RNF6 — Backup:** Backup diario de base de datos
 - **RNF7 — Accesibilidad:** Logo del instituto visible, diseño profesional
+- **RNF8 — Búsqueda Insensible a Tildes y Signos Diacríticos:**
+  - El buscador y filtros de búsqueda de la aplicación permiten buscar palabras con tilde y sin tilde por igual (ej. buscar "garcia" encuentra "García" y "Garcia"; buscar "garcía" encuentra "Garcia" y "García"; buscar "alhendin" encuentra "Alhendín" y viceversa).
+  - Aplica de manera homogénea a todos los módulos: Alumnado, Empresas, Ofertas de prácticas, Prácticas, Profesorado, Proyectos, Usuarios y filtros de selección en cliente (JavaScript/Alpine.js).
 
 ---
 

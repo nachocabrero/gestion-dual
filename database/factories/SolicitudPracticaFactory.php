@@ -22,8 +22,8 @@ class SolicitudPracticaFactory extends Factory
         return [
             'oferta_id' => $oferta->id,
             'alumno_id' => $alumno->id,
-            'estado' => fake()->randomElement(['pendiente', 'aceptado', 'rechazado', 'retirado']),
-            'motivo_rechazo' => fake()->optional()->sentence(),
+            'estado' => 'pendiente',
+            'motivo_rechazo' => null,
         ];
     }
 }

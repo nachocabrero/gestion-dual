@@ -113,8 +113,7 @@ class GrupoController
         $query = Alumno::with('user')->whereDoesntHave('grupos', fn($q) => $q->where('grupos.id', $grupo->id));
         if ($request->filled('buscar')) {
             $buscar = $request->string('buscar')->trim();
-            $query->whereHas('user', fn($q) => $q->where('name', 'like', '%' . $buscar . '%')
-                ->orWhere('email', 'like', '%' . $buscar . '%'));
+            $query->whereHas('user', fn($q) => \App\Support\StrSort::applySearch($q, ['name', 'email'], $buscar));
         }
         $candidatos = $query->orderBy('user_id')->limit(30)->get()->sortBy(fn($a) => \App\Support\StrSort::normalize($a->user?->name));
 

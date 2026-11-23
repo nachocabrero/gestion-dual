@@ -40,12 +40,12 @@ class OfertaPracticaController extends Controller
         if ($request->filled('search')) {
             $search = trim($request->search);
             $query->where(function ($q) use ($search) {
-                $q->where('descripcion', 'like', "%{$search}%")
-                  ->orWhere('especialidad_requerida', 'like', "%{$search}%")
-                  ->orWhereHas('empresa', function ($eq) use ($search) {
-                      $eq->where('nombre', 'like', "%{$search}%")
-                         ->orWhere('cif', 'like', "%{$search}%");
-                  });
+                $q->where(function ($sub) use ($search) {
+                    \App\Support\StrSort::whereLike($sub, 'descripcion', $search);
+                    \App\Support\StrSort::orWhereLike($sub, 'especialidad_requerida', $search);
+                })->orWhereHas('empresa', function ($eq) use ($search) {
+                    \App\Support\StrSort::applySearch($eq, ['nombre', 'cif'], $search);
+                });
             });
         }
 
@@ -995,14 +995,8 @@ class OfertaPracticaController extends Controller
                     ]
                 );
 
-                // Requisito: "esos alumnos pasan a tener practica asignada y se les saca de todas las demas ofertas de practicas"
-                SolicitudPractica::where('alumno_id', $alumno->id)
-                    ->where('oferta_id', '!=', $oferta->id)
-                    ->whereIn('estado', ['pendiente', 'aceptado'])
-                    ->update([
-                        'estado' => 'retirado',
-                        'motivo_rechazo' => 'Práctica formalizada en ' . ($oferta->empresa?->nombre ?? 'otra oferta'),
-                    ]);
+                // Requisito: "cuando unas practicas se formalizan, el alumnado seleccionado, hay que desasignarlo de otras ofertas de practicas."
+                OfertaPractica::desasignarAlumnoDeOtrasOfertas($alumno->id, $oferta->id);
 
                 // Notificar formalización oficial al alumno
                 $this->notificacionService->practicaFormalizada($practica);
@@ -1022,7 +1016,7 @@ class OfertaPracticaController extends Controller
         });
 
         $count = count($codigosGenerados);
-        $msg = "Oferta formalizada correctamente: se han creado {$count} práctica(s) oficial(es) y la oferta ha quedado cerrada. Los alumnos asignados han sido retirados automáticamente del resto de ofertas de prácticas.";
+        $msg = "Oferta formalizada correctamente: se han creado {$count} práctica(s) oficial(es) y la oferta ha quedado cerrada. Los alumnos seleccionados han sido desasignados automáticamente del resto de ofertas de prácticas.";
 
         return redirect()->route('ofertas.show', $oferta)
             ->with('success', $msg)

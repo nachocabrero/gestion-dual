@@ -1,3 +1,44 @@
+## 2026-11-23 — Desasignación de alumnos de otras ofertas al formalizar prácticas y buscador insensible a tildes
+
+- **Desasignación al Formalizar Prácticas (`app/Models/OfertaPractica.php`, `app/Http/Controllers/OfertaPracticaController.php`, `app/Http/Controllers/PracticaController.php`)**:
+  - Creado método estático `OfertaPractica::desasignarAlumnoDeOtrasOfertas(int $alumnoId, ?int $exceptOfertaId = null)`:
+    - Recupera las solicitudes del alumno en las demás ofertas de prácticas y las elimina definitivamente (`$solicitud->delete()`), desasignando al alumno de dichas ofertas en lugar de dejar registros en estado `retirado`.
+    - Si alguna de las otras ofertas afectadas se encontraba en estado `solicitada` y tras la eliminación ya no cuenta con más alumnos asignados activos (`whereIn('estado', ['aceptado', 'pendiente'])`), su estado se revierte de forma automática a `pendiente`.
+  - En `OfertaPracticaController@formalizarPracticas`: sustituida la actualización a `retirado` por la llamada a `OfertaPractica::desasignarAlumnoDeOtrasOfertas($alumno->id, $oferta->id)` y actualizado el mensaje descriptivo de confirmación.
+  - En `PracticaController@store`: al crear una práctica asociada a una oferta o de forma directa, se invoca `OfertaPractica::desasignarAlumnoDeOtrasOfertas` para desasignar al alumno del resto de ofertas.
+- **Buscador Insensible a Tildes en Backend (`app/Support/StrSort.php`)**:
+  - Implementados los métodos `ensureSqliteFunctions()`, `whereLike()`, `orWhereLike()` y `applySearch()` en `StrSort`:
+    - En conexiones SQLite (entorno de pruebas y desarrollo local): asegura el registro de la función PDO `STR_SORT_KEY` y ejecuta consultas `STR_SORT_KEY(column) LIKE STR_SORT_KEY(?)`, normalizando caracteres acentuados tanto en las columnas como en los términos de búsqueda.
+    - En conexiones MySQL / PostgreSQL: aprovecha la colación nativa `utf8mb4_unicode_ci` y, cuando el término de búsqueda incluye tildes, busca de forma transparente tanto la versión original como la versión normalizada sin tilde.
+  - Actualizados todos los controladores que implementan búsqueda y filtrado:
+    - `AlumnoController.php` (búsqueda en `users.name` y `users.email`).
+    - `EmpresaController.php` (búsqueda en `nombre`, `cif`, `email`, `telefono`, `telefono_2`).
+    - `OfertaPracticaController.php` (búsqueda en `descripcion`, `especialidad_requerida`, `empresa.nombre`, `empresa.cif`).
+    - `PracticaController.php` (búsqueda en `alumno.user.name` y `empresa.nombre`).
+    - `ProfesorController.php` (búsqueda en `users.name` y `users.email`).
+    - `ProyectoController.php` (búsqueda en `titulo` y `descripcion` en listado general y en portfolio público).
+    - `Admin/UserController.php` (búsqueda en `name` y `email`).
+    - `Admin/CambioController.php` (búsqueda en `descripcion` y `campo`).
+    - `Admin/Estructura/GrupoController.php` (búsqueda de alumnos candidatos para grupo en `name` y `email`).
+    - `AnotacionController.php` (filtro por nombre de alumno en `alumno.user.name`).
+    - `CalificacionController.php` (filtro por nombre de alumno en `alumno.user.name`).
+- **Buscador Insensible a Tildes en JavaScript (`resources/views/mensajes/create.blade.php`, `resources/views/auth/register.blade.php`)**:
+  - En `mensajes.create`: incorporada la función de normalización `normalizeText(str)` (`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()`) en el componente Alpine.js para la búsqueda reactiva de alumnos y el filtrado de empresas/profesores.
+  - En `auth.register`: implementada la normalización de texto en el buscador de grupos y ciclos para permitir filtrar indistintamente con o sin acentos.
+- **Factorías y Tests (`database/factories/SolicitudPracticaFactory.php`, `tests/Feature/BuscadorTildesYDesasignarOtrasOfertasTest.php`, `tests/Feature/FormalizarOfertaAPracticasTest.php`)**:
+  - Ajustado `SolicitudPracticaFactory` para establecer por defecto el estado `'pendiente'`.
+  - Creada suite de pruebas automatizadas `tests/Feature/BuscadorTildesYDesasignarOtrasOfertasTest.php` con 9 tests y 58 aserciones superadas al 100%:
+    1. Desasignación completa del alumno en otras ofertas al formalizar (`assertDatabaseMissing`).
+    2. Reversión de estado de oferta afectada de `solicitada` a `pendiente`.
+    3. Desasignación de otras ofertas al registrar práctica directamente en `PracticaController@store`.
+    4. Búsqueda en alumnado con y sin tildes (`garcia` / `garcía`).
+    5. Búsqueda en empresas con y sin tildes (`alhendin` / `alhendín`, `optica` / `electrónica`).
+    6. Búsqueda en ofertas con y sin tildes (`programacion` / `programación`, `administracion`).
+    7. Búsqueda en profesorado con y sin tildes (`ramon` / `ramón`).
+    8. Búsqueda en prácticas con y sin tildes por alumno y por empresa (`martin` / `martínez`).
+    9. Búsqueda en proyectos con y sin tildes (`medica` / `médica`, `clinica`).
+  - Verificados 84 tests de ofertas y prácticas con 252 aserciones pasando al 100%.
+
 ## 2026-11-20 — Campo «Tengo número de la seguridad social» con presentación destacada condicional y migración de alumnos de 2º
 
 - **Base de Datos y Migración (`database/migrations/2026_11_20_160000_add_tiene_numero_seguridad_social_to_alumnos_table.php`)**:

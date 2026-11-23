@@ -30,8 +30,7 @@ class CambioController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('descripcion', 'like', "%{$search}%")
-                  ->orWhere('campo', 'like', "%{$search}%");
+                \App\Support\StrSort::applySearch($q, ['descripcion', 'campo'], $search);
             });
         }
 

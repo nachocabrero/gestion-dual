@@ -30,11 +30,7 @@ class EmpresaController extends Controller
         if ($request->filled('search')) {
             $search = $request->search;
             $query->where(function ($q) use ($search) {
-                $q->where('nombre', 'like', "%{$search}%")
-                  ->orWhere('cif', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('telefono', 'like', "%{$search}%")
-                  ->orWhere('telefono_2', 'like', "%{$search}%");
+                \App\Support\StrSort::applySearch($q, ['nombre', 'cif', 'email', 'telefono', 'telefono_2'], $search);
             });
         }
 

@@ -55,6 +55,23 @@ class StrSort
     }
 
     /**
+     * Asegura que la función STR_SORT_KEY esté registrada en SQLite si aplica.
+     */
+    public static function ensureSqliteFunctions($connection = null): void
+    {
+        $conn = $connection ?? DB::connection();
+        if ($conn->getDriverName() === 'sqlite') {
+            try {
+                $conn->getPdo()->sqliteCreateFunction('STR_SORT_KEY', function ($val) {
+                    return self::normalize($val);
+                });
+            } catch (\Throwable $e) {
+                // Ya registrada o no compatible
+            }
+        }
+    }
+
+    /**
      * Aplica ordenación alfabética insensible a tildes sobre una consulta Eloquent / Query Builder.
      * En SQLite (entorno de tests) utiliza la función STR_SORT_KEY registrada en PDO;
      * en MySQL aprovecha la colación utf8mb4_unicode_ci.
@@ -64,9 +81,73 @@ class StrSort
         $direction = strtolower($direction) === 'desc' ? 'desc' : 'asc';
 
         if (DB::connection()->getDriverName() === 'sqlite') {
+            self::ensureSqliteFunctions($query->getConnection());
             return $query->orderByRaw("STR_SORT_KEY({$column}) {$direction}");
         }
 
         return $query->orderBy($column, $direction);
+    }
+
+    /**
+     * Aplica una condición LIKE insensible a tildes sobre una columna.
+     * En SQLite utiliza la función STR_SORT_KEY registrada en PDO;
+     * En MySQL u otros motores aprovecha la colación utf8mb4_unicode_ci
+     * y genera variantes con y sin tilde si el término incluye diacríticos.
+     */
+    public static function whereLike($query, string $column, ?string $term, string $boolean = 'and')
+    {
+        if ($term === null || trim($term) === '') {
+            return $query;
+        }
+
+        $term = trim($term);
+        $driver = $query->getConnection()->getDriverName();
+
+        if ($driver === 'sqlite') {
+            self::ensureSqliteFunctions($query->getConnection());
+            $method = strtolower($boolean) === 'or' ? 'orWhereRaw' : 'whereRaw';
+            return $query->$method("STR_SORT_KEY({$column}) LIKE STR_SORT_KEY(?)", ["%{$term}%"]);
+        }
+
+        $termLower = mb_strtolower($term, 'UTF-8');
+        $normalized = self::normalize($term);
+
+        if ($normalized !== $termLower) {
+            // El término incluye tildes o caracteres diacríticos específicos:
+            // buscar tanto el término original como su versión normalizada sin tilde
+            return $query->where(function ($sub) use ($column, $term, $normalized) {
+                $sub->where($column, 'like', "%{$term}%")
+                    ->orWhere($column, 'like', "%{$normalized}%");
+            }, null, null, $boolean);
+        }
+
+        return $query->where($column, 'like', "%{$term}%", $boolean);
+    }
+
+    /**
+     * Aplica una condición OR LIKE insensible a tildes sobre una columna.
+     */
+    public static function orWhereLike($query, string $column, ?string $term)
+    {
+        return self::whereLike($query, $column, $term, 'or');
+    }
+
+    /**
+     * Aplica búsqueda insensible a tildes sobre una lista de columnas agrupadas con OR.
+     */
+    public static function applySearch($query, array $columns, ?string $term, string $boolean = 'and')
+    {
+        if ($term === null || trim($term) === '' || empty($columns)) {
+            return $query;
+        }
+
+        $term = trim($term);
+
+        return $query->where(function ($sub) use ($columns, $term) {
+            foreach ($columns as $idx => $column) {
+                $bool = $idx === 0 ? 'and' : 'or';
+                self::whereLike($sub, $column, $term, $bool);
+            }
+        }, null, null, $boolean);
     }
 }

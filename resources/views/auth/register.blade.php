@@ -92,6 +92,13 @@
             },
             get tieneSegundo() {
                 return this.selectedGrupos.some(id => this.gruposSegundo.includes(String(id)));
+            },
+            normalizeText(str) {
+                return (str || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            },
+            matchesFiltro(grupoTexto) {
+                if (!this.filtroGrupo.trim()) return true;
+                return this.normalizeText(grupoTexto).includes(this.normalizeText(this.filtroGrupo));
             }
         }" class="space-y-4">
             <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 border border-slate-200">
@@ -160,7 +167,7 @@
                                  @scroll.passive="checkScroll()"
                                  class="grupos-scroll-box overflow-y-scroll max-h-56 p-2 space-y-1 divide-y divide-slate-100 focus:outline-none">
                                 @foreach($grupos as $grupo)
-                                    <label x-show="!filtroGrupo || '{{ strtolower(addslashes($grupo->nombre . ' ' . ($grupo->linea?->ciclo?->nombre ?? '') . ' ' . ($grupo->linea?->turno ?? ''))) }}'.includes(filtroGrupo.toLowerCase())"
+                                    <label x-show="matchesFiltro('{{ addslashes($grupo->nombre . ' ' . ($grupo->linea?->ciclo?->nombre ?? '') . ' ' . ($grupo->linea?->turno ?? '')) }}')"
                                            class="flex items-start gap-3 p-2.5 rounded-lg hover:bg-indigo-50/40 transition-colors cursor-pointer text-sm">
                                         <input type="checkbox" name="grupos[]" value="{{ $grupo->id }}"
                                             x-model="selectedGrupos"

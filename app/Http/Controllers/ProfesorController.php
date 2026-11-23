@@ -36,8 +36,7 @@ class ProfesorController extends Controller
 
         if ($request->filled('search')) {
             $query->where(function ($sub) use ($request) {
-                $sub->where('users.name', 'like', '%' . $request->search . '%')
-                    ->orWhere('users.email', 'like', '%' . $request->search . '%');
+                \App\Support\StrSort::applySearch($sub, ['users.name', 'users.email'], $request->search);
             });
         }
 

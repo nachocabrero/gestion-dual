@@ -10,6 +10,7 @@ use App\Models\Linea;
 use App\Models\Grupo;
 use App\Models\CursoAcademico;
 use App\Models\User;
+use App\Support\StrSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -101,8 +102,7 @@ class AlumnoController extends Controller
         }
         if ($request->filled('search')) {
             $query->where(function ($sub) use ($request) {
-                $sub->where('users.name', 'like', '%' . $request->search . '%')
-                    ->orWhere('users.email', 'like', '%' . $request->search . '%');
+                StrSort::applySearch($sub, ['users.name', 'users.email'], $request->search);
             });
         }
 

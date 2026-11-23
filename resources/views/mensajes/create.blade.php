@@ -453,13 +453,17 @@
                 openProfesorTabs: {},
                 sinProfesorOpen: false,
 
+                normalizeText(str) {
+                    return (str || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                },
+
                 get currentGrupoAlumnos() {
                     if (!this.selectedGrupoParaAlumnos) return [];
                     const g = this.gruposData.find(x => x.id == this.selectedGrupoParaAlumnos);
                     if (!g) return [];
                     if (!this.filtroAlumnoText.trim()) return g.alumnos;
-                    const q = this.filtroAlumnoText.toLowerCase();
-                    return g.alumnos.filter(a => a.name.toLowerCase().includes(q) || a.email.toLowerCase().includes(q));
+                    const q = this.normalizeText(this.filtroAlumnoText);
+                    return g.alumnos.filter(a => this.normalizeText(a.name).includes(q) || this.normalizeText(a.email).includes(q));
                 },
 
                 toggleAllGrupos(check) {
@@ -552,32 +556,32 @@
 
                 matchesEmpresaFilter(nombre, cif, email) {
                     if (!this.filtroEmpresaText.trim()) return true;
-                    const q = this.filtroEmpresaText.toLowerCase();
-                    return (nombre && nombre.toLowerCase().includes(q)) ||
-                           (cif && cif.toLowerCase().includes(q)) ||
-                           (email && email.toLowerCase().includes(q));
+                    const q = this.normalizeText(this.filtroEmpresaText);
+                    return (nombre && this.normalizeText(nombre).includes(q)) ||
+                           (cif && this.normalizeText(cif).includes(q)) ||
+                           (email && this.normalizeText(email).includes(q));
                 },
 
                 matchesProfesorFilter(profId) {
                     if (!this.filtroEmpresaText.trim()) return true;
                     const prof = this.profesoresEmpresasData.find(p => p.id == profId);
                     if (!prof) return false;
-                    const q = this.filtroEmpresaText.toLowerCase();
-                    if (prof.name && prof.name.toLowerCase().includes(q)) return true;
+                    const q = this.normalizeText(this.filtroEmpresaText);
+                    if (prof.name && this.normalizeText(prof.name).includes(q)) return true;
                     return prof.empresas.some(e =>
-                        (e.nombre && e.nombre.toLowerCase().includes(q)) ||
-                        (e.cif && e.cif.toLowerCase().includes(q)) ||
-                        (e.email && e.email.toLowerCase().includes(q))
+                        (e.nombre && this.normalizeText(e.nombre).includes(q)) ||
+                        (e.cif && this.normalizeText(e.cif).includes(q)) ||
+                        (e.email && this.normalizeText(e.email).includes(q))
                     );
                 },
 
                 matchesSinProfesorFilter() {
                     if (!this.filtroEmpresaText.trim()) return true;
-                    const q = this.filtroEmpresaText.toLowerCase();
+                    const q = this.normalizeText(this.filtroEmpresaText);
                     return this.empresasSinProfesorData.some(e =>
-                        (e.nombre && e.nombre.toLowerCase().includes(q)) ||
-                        (e.cif && e.cif.toLowerCase().includes(q)) ||
-                        (e.email && e.email.toLowerCase().includes(q))
+                        (e.nombre && this.normalizeText(e.nombre).includes(q)) ||
+                        (e.cif && this.normalizeText(e.cif).includes(q)) ||
+                        (e.email && this.normalizeText(e.email).includes(q))
                     );
                 }
             };

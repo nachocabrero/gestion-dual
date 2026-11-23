@@ -206,9 +206,11 @@ class FormalizarOfertaAPracticasTest extends TestCase
             'oferta_id' => $oferta1->id,
         ]);
 
-        // Oferta 2: el alumno ha sido retirado automáticamente
-        $this->assertEquals('retirado', $solicitud2->fresh()->estado);
-        $this->assertStringContainsString('formalizada', $solicitud2->fresh()->motivo_rechazo);
+        // Oferta 2: el alumno ha sido desasignado automáticamente (su solicitud eliminada)
+        $this->assertNull($solicitud2->fresh());
+        $this->assertDatabaseMissing('solicitudes_practicas', ['id' => $solicitud2->id]);
+        // Y al no tener más candidatos, oferta 2 revierte a estado pendiente
+        $this->assertEquals('pendiente', $oferta2->fresh()->estado);
     }
 
     public function test_ui_renders_formalizar_button_and_copy_buttons(): void
