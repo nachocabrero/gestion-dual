@@ -78,6 +78,12 @@ La aplicación gestiona:
   - El propio alumno no tiene permisos para marcar ni modificar esta casilla desde su perfil.
   - En el listado general de alumnado (`alumnos.index`), la columna del curso actual muestra la insignia naranja *"No hace prácticas"*.
 - **Check «Tengo número de la seguridad social» (`tiene_numero_seguridad_social`):**
+- **Elegibilidad de alumnos en 1º y 2º de un mismo ciclo formativo:**
+  - Los alumnos que están matriculados simultáneamente en 1º y en 2º curso de un mismo ciclo formativo son elegibles para prácticas **exclusivamente como si estuvieran en 2º curso**.
+  - En consecuencia, estos alumnos **no deben salir elegibles en las prácticas u ofertas que van dirigidas exclusivamente a alumnado de 1º curso**:
+    - En el formulario de asignación de ofertas (`/ofertas/{oferta}/enviar`), si la oferta va dirigida sólo a grupos de 1º, los alumnos en 1º y 2º de ese ciclo no figuran en la lista de candidatos elegibles. Si la oferta va dirigida a grupos de 1º y de 2º, figuran únicamente bajo su grupo de 2º curso.
+    - En el listado y detalle de ofertas del portal del alumno (`ofertas.index`, `ofertas.show`, `ofertas.postularse`), estos alumnos no ven ni pueden postularse a ofertas dirigidas únicamente a 1º curso de su ciclo.
+    - En la vista de gestión de prácticas por grupo (`practicas.grupos.show`) al consultar un grupo de 1º curso, estos alumnos no aparecen en la sección de «Alumnos sin práctica asignada», gestionándose su proceso de prácticas exclusivamente en su grupo de 2º curso.
   - Campo booleano de confirmación para todo el alumnado.
   - Aclaración obligatoria mientras esté pendiente: *"Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo"*.
   - Para todo alumno que aún no lo haya marcado, aparece de forma destacada y llamativa (borde, fondo y aviso de alta visibilidad) tanto en su edición de perfil (`profile.edit`) como en el panel principal (`dashboard`) y en la vista de detalle (`alumnos.show`).

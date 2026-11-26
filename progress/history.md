@@ -1,3 +1,28 @@
+## 2026-11-26 — Alumnos matriculados en 1º y 2º de un ciclo son elegibles exclusivamente como 2º curso
+
+- **Modelos (`app/Models/Alumno.php`, `app/Models/Grupo.php`, `app/Models/OfertaPractica.php`)**:
+  - En `Grupo`:
+    - Incorporados los métodos `esPrimero(): bool` y `esSegundo(): bool` para comprobar de manera estandarizada si el grupo pertenece al 1º o 2º curso.
+  - En `Alumno`:
+    - Añadido `estaEnPrimeroYSegundoDeCiclo(?int $cicloId = null): bool` para identificar si el alumno tiene matrícula activa simultáneamente en 1º y 2º curso del mismo ciclo formativo.
+    - Añadido `gruposElegiblesPracticas()` que obtiene los grupos del alumno donde es elegible para realizar prácticas, excluyendo automáticamente los grupos de 1º curso de cualquier ciclo en el que ya curse también 2º curso.
+    - Añadido `esElegibleEnGrupo(Grupo $grupo): bool` que deniega la elegibilidad en un grupo de 1º curso si el alumno también está matriculado en 2º curso de ese mismo ciclo.
+    - Añadido `esElegibleParaOferta(OfertaPractica $oferta): bool` que verifica que el alumno no sea asignado a ofertas dirigidas exclusivamente a 1º curso si está cursando 2º en dicho ciclo.
+  - En `OfertaPractica`:
+    - Añadido `esSoloParaPrimero(): bool` que determina si todos los grupos destinatarios de la oferta pertenecen a 1º curso.
+    - Añadido `cicloIds(): array` para extraer los identificadores de ciclo formativo de los grupos asignados a la oferta.
+- **Controladores (`app/Http/Controllers/OfertaPracticaController.php`, `app/Http/Controllers/GrupoPracticaController.php`)**:
+  - En `OfertaPracticaController`:
+    - En `enviarForm`: el listado de `$alumnosEligibles` filtra con `esElegibleEnGrupo($g)` y `esElegibleParaOferta($oferta)`. Los alumnos matriculados en 1º y 2º no aparecen en ofertas exclusivas de 1º, y en ofertas mixtas (1º y 2º) figuran exclusivamente bajo su grupo de 2º curso.
+    - En `enviarAAlumnos`: validación en backend para rechazar asignaciones indebidas a ofertas exclusivas de 1º.
+    - En `index`: el listado de ofertas disponibles para alumnos utiliza `gruposElegiblesPracticas()`, evitando que visualicen convocatorias exclusivas de 1º.
+    - En `show` y `postularse`: comprobación de pertenencia a grupos elegibles y rechazo con error explicativo si intentan postularse a ofertas dirigidas sólo a 1º.
+  - En `GrupoPracticaController`:
+    - En `getAlumnosSinPractica` y `getAlumnosConPractica`: se descarta de la gestión y seguimiento del grupo de 1º a aquellos alumnos que están cursando 2º de ese mismo ciclo, gestionándose su proceso de prácticas exclusivamente en su grupo de 2º curso.
+- **Tests automatizados (`tests/Feature/AlumnosPrimeroYSegundoElegibilidadPracticasTest.php`)**:
+  - Creada suite Feature con 6 tests exhaustivos y 38 aserciones cubriendo métodos de modelo, exclusión en formulario de envío, inclusión limpia solo en 2º en ofertas mixtas, restricciones en portal del alumno y exclusión en prácticas por grupo.
+  - Validadas las 92 pruebas de toda la batería de ofertas, prácticas y grupos pasando al 100%.
+
 ## 2026-11-23 — Corrección de métricas de prácticas creadas en Dashboard para prácticas de múltiples alumnos
 
 - **Controlador (`app/Http/Controllers/DashboardController.php`)**:

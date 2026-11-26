@@ -30,13 +30,11 @@ class FormalizarOfertaAPracticasTest extends TestCase
             'is_active' => true,
         ]);
 
-        $familia = Familia::create([
-            'codigo' => 'IFC',
+        $familia = Familia::firstOrCreate(['codigo' => 'IFC'], [
             'nombre' => 'Informática y Comunicaciones',
         ]);
 
-        $ciclo = Ciclo::create([
-            'codigo' => 'DAW',
+        $ciclo = Ciclo::firstOrCreate(['codigo' => 'DAW'], [
             'nombre' => 'Desarrollo de Aplicaciones Web',
             'familia_id' => $familia->id,
             'grado' => 'superior',

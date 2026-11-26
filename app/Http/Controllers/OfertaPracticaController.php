@@ -67,7 +67,7 @@ class OfertaPracticaController extends Controller
         if ($user->hasRole(\App\Models\User::ROLE_ALUMNO)) {
             $alumno = $user->alumno;
             if ($alumno) {
-                $alumnoGrupoIds = $alumno->grupos()->pluck('grupos.id');
+                $alumnoGrupoIds = $alumno->gruposElegiblesPracticas()->pluck('id');
                 $query->where(function ($q) use ($alumno, $alumnoGrupoIds) {
                     $q->where(function ($sub) use ($alumnoGrupoIds) {
                         $sub->whereIn('estado', ['abierta', 'activa'])
@@ -240,10 +240,12 @@ class OfertaPracticaController extends Controller
                 abort(403, 'No tienes perfil de alumno asociado.');
             }
 
-            $alumnoGrupoIds = $alumno->grupos()->pluck('grupos.id');
-            $esDeGrupoAsignado = $oferta->grupos()->whereIn('grupos.id', $alumnoGrupoIds)->exists();
+            $alumnoGrupoIds = $alumno->gruposElegiblesPracticas()->pluck('id');
+            $esDeGrupoAsignado = $oferta->grupos()->whereIn('grupos.id', $alumnoGrupoIds)->exists()
+                && $alumno->esElegibleParaOferta($oferta);
             $estaAsignadoAOferta = $oferta->solicitudes()->where('alumno_id', $alumno->id)->exists()
-                || $oferta->practicas()->where('alumno_id', $alumno->id)->exists();
+                || $oferta->practicas()->where('alumno_id', $alumno->id)->exists()
+                || $oferta->practicas()->whereHas('alumnos', fn($qa) => $qa->where('alumnos.id', $alumno->id))->exists();
 
             if (in_array($oferta->estado, ['abierta', 'activa'])) {
                 abort_unless($esDeGrupoAsignado || $estaAsignadoAOferta, 403, 'No perteneces a ningún grupo destinatario de esta oferta.');
@@ -417,12 +419,12 @@ class OfertaPracticaController extends Controller
             ? collect()
             : Grupo::whereIn('id', $oferta->grupos->pluck('id'))
                 ->orderBy('nombre')
-                ->with('alumnos.user')
+                ->with(['alumnos.user', 'alumnos.grupos.linea', 'linea.ciclo'])
                 ->get();
 
-        $grupos = $gruposModel->map(function ($g) use ($evaluacionService) {
+        $grupos = $gruposModel->map(function ($g) use ($evaluacionService, $oferta) {
             $alumnosEligibles = $g->alumnos
-                ->filter(fn($a) => $a->user && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO) && $a->puedeHacerPracticas())
+                ->filter(fn($a) => $a->user && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO) && $a->puedeHacerPracticas() && $a->esElegibleEnGrupo($g) && $a->esElegibleParaOferta($oferta))
                 ->values();
 
             $evalData = $evaluacionService->calcularEvaluacionesGrupo($g, $alumnosEligibles);
@@ -523,9 +525,9 @@ class OfertaPracticaController extends Controller
         }
 
         $alumnos = Alumno::whereIn('id', $selectedIds)
-            ->with('user')
+            ->with(['user', 'grupos.linea'])
             ->get()
-            ->filter(fn($a) => $a->user && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO) && $a->puedeHacerPracticas());
+            ->filter(fn($a) => $a->user && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO) && $a->puedeHacerPracticas() && $a->esElegibleParaOferta($oferta));
 
         if ($alumnos->isEmpty()) {
             return back()->withErrors(['alumno_ids' => 'Selecciona al menos un alumno válido.']);
@@ -586,10 +588,10 @@ class OfertaPracticaController extends Controller
             return back()->withErrors(['error' => 'Esta oferta no está abierta para solicitudes.']);
         }
 
-        $alumnoGrupoIds = $alumno->grupos()->pluck('grupos.id');
+        $alumnoGrupoIds = $alumno->gruposElegiblesPracticas()->pluck('id');
         $perteneceAGrupo = $oferta->grupos()->whereIn('grupos.id', $alumnoGrupoIds)->exists();
-        if (!$perteneceAGrupo && $oferta->grupos()->exists()) {
-            return back()->withErrors(['error' => 'No perteneces a los grupos asignados a esta oferta.']);
+        if ((!$perteneceAGrupo && $oferta->grupos()->exists()) || !$alumno->esElegibleParaOferta($oferta)) {
+            return back()->withErrors(['error' => 'No perteneces a los grupos asignados a esta oferta o está dirigida exclusivamente a otro curso.']);
         }
 
         // Verificar si ya tiene una solicitud pendiente/aceptada

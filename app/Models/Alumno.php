@@ -149,6 +149,114 @@ use RegistrableCambio;
     }
 
     /**
+     * Determina si el alumno está matriculado simultáneamente en 1º y en 2º curso de un ciclo formativo.
+     * Si se pasa $cicloId, lo comprueba específicamente para ese ciclo.
+     * Si no se pasa $cicloId, devuelve true si está en 1º y 2º de algún ciclo.
+     */
+    public function estaEnPrimeroYSegundoDeCiclo(?int $cicloId = null): bool
+    {
+        $grupos = $this->relationLoaded('grupos')
+            ? $this->grupos
+            : $this->gruposActuales()->with('linea')->get();
+
+        if ($grupos->isEmpty()) {
+            $grupos = $this->grupos()->with('linea')->get();
+        }
+
+        if ($cicloId !== null) {
+            $gruposCiclo = $grupos->filter(fn($g) => (int) ($g->linea?->ciclo_id ?? 0) === (int) $cicloId);
+            $tiene1 = $gruposCiclo->contains(fn($g) => $g->esPrimero());
+            $tiene2 = $gruposCiclo->contains(fn($g) => $g->esSegundo());
+            return $tiene1 && $tiene2;
+        }
+
+        $porCiclo = $grupos->groupBy(fn($g) => (int) ($g->linea?->ciclo_id ?? 0));
+        foreach ($porCiclo as $cId => $gruposCiclo) {
+            if (!$cId) {
+                continue;
+            }
+            $tiene1 = $gruposCiclo->contains(fn($g) => $g->esPrimero());
+            $tiene2 = $gruposCiclo->contains(fn($g) => $g->esSegundo());
+            if ($tiene1 && $tiene2) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Obtiene los grupos en los que el alumno es elegible para realizar prácticas.
+     * Si el alumno está en 1º y en 2º de un mismo ciclo, es elegible exclusivamente
+     * como si estuviera en 2º, por lo que sus grupos de 1º de ese ciclo quedan excluidos.
+     */
+    public function gruposElegiblesPracticas()
+    {
+        $grupos = $this->relationLoaded('grupos')
+            ? $this->grupos
+            : $this->gruposActuales()->with('linea')->get();
+
+        if ($grupos->isEmpty()) {
+            $grupos = $this->grupos()->with('linea')->get();
+        }
+
+        return $grupos->filter(function ($g) use ($grupos) {
+            $cicloId = $g->linea?->ciclo_id;
+            if ($g->esPrimero() && $cicloId) {
+                $tiene2EnMismoCiclo = $grupos->contains(function ($otroG) use ($cicloId) {
+                    return (int) ($otroG->linea?->ciclo_id ?? 0) === (int) $cicloId && $otroG->esSegundo();
+                });
+                if ($tiene2EnMismoCiclo) {
+                    return false;
+                }
+            }
+
+            return true;
+        })->values();
+    }
+
+    /**
+     * Determina si el alumno es elegible para prácticas dentro de un grupo específico.
+     * Si el grupo es de 1º curso y el alumno está también en 2º de ese ciclo, devuelve false.
+     */
+    public function esElegibleEnGrupo(Grupo $grupo): bool
+    {
+        if (!$this->puedeHacerPracticas()) {
+            return false;
+        }
+
+        $cicloId = $grupo->linea?->ciclo_id;
+        if ($grupo->esPrimero() && $cicloId && $this->estaEnPrimeroYSegundoDeCiclo($cicloId)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Determina si el alumno es elegible para una oferta de prácticas.
+     * Si la oferta va dirigida exclusivamente a alumnado de 1º curso, y el alumno
+     * está en 1º y en 2º de ese ciclo, no es elegible para dicha oferta.
+     */
+    public function esElegibleParaOferta(OfertaPractica $oferta): bool
+    {
+        if (!$this->puedeHacerPracticas()) {
+            return false;
+        }
+
+        if ($oferta->esSoloParaPrimero()) {
+            $ciclosOferta = $oferta->cicloIds();
+            foreach ($ciclosOferta as $cicloId) {
+                if ($this->estaEnPrimeroYSegundoDeCiclo($cicloId)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Usuario asociado (extiende User).
      */
     public function user(): BelongsTo

@@ -167,4 +167,34 @@ use RegistrableCambio;
 
         return $cursoActual ? $query->where('curso_academico_id', $cursoActual->id) : $query;
     }
+
+    /**
+     * Determina si el grupo es de 1º curso.
+     */
+    public function esPrimero(): bool
+    {
+        if ((int) $this->numero === 1) {
+            return true;
+        }
+        if ((int) $this->numero === 2) {
+            return false;
+        }
+        $nombre = $this->nombre ?? '';
+        return str_contains($nombre, '1º') || str_contains($nombre, '1.º');
+    }
+
+    /**
+     * Determina si el grupo es de 2º curso.
+     */
+    public function esSegundo(): bool
+    {
+        if ((int) $this->numero === 2) {
+            return true;
+        }
+        if ((int) $this->numero === 1) {
+            return false;
+        }
+        $nombre = $this->nombre ?? '';
+        return str_contains($nombre, '2º') || str_contains($nombre, '2.º');
+    }
 }

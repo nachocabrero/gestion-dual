@@ -216,6 +216,31 @@ use RegistrableCambio;
     }
 
     /**
+     * Determina si la oferta está dirigida exclusivamente a alumnado de 1º curso.
+     * Devuelve true si tiene grupos asignados y TODOS ellos son de 1º curso (ninguno de 2º).
+     */
+    public function esSoloParaPrimero(): bool
+    {
+        $grupos = $this->relationLoaded('grupos') ? $this->grupos : $this->grupos()->with('linea')->get();
+
+        if ($grupos->isEmpty()) {
+            return false;
+        }
+
+        return $grupos->every(fn($g) => $g->esPrimero());
+    }
+
+    /**
+     * IDs de los ciclos formativos a los que pertenecen los grupos destinatarios de la oferta.
+     */
+    public function cicloIds(): array
+    {
+        $grupos = $this->relationLoaded('grupos') ? $this->grupos : $this->grupos()->with('linea')->get();
+
+        return $grupos->pluck('linea.ciclo_id')->filter()->unique()->values()->toArray();
+    }
+
+    /**
      * Scopes
      */
     public function scopeActivas($query)

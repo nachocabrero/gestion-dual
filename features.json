@@ -1576,5 +1576,22 @@
         "priority": 91,
         "test_count": 8,
         "notes": "Corregido y verificado: En DashboardController@index, el cálculo de alumnos con práctica creada y con oferta utilizaba únicamente la columna practicas.alumno_id directa, omitiendo la tabla pivote alumno_practica. Por esta razón, cuando una práctica contaba con múltiples alumnos (como la práctica unificada de Cívica, donde el alumno principal registrado en practicas.alumno_id pertenecía a 2º DAM Mañana y el alumno Hugo Barceló de 2º DAW Tarde estaba vinculado vía alumno_practica), en el panel principal el grupo 2º DAW Tarde mostraba '0 con prácticas creadas' a pesar de tener 1 asignado. Se actualizó DashboardController para consultar prácticas mediante whereIn('alumno_id', ...)->orWhereHas('alumnos', ...) cargando con eager loading la relación 'alumnos' y mapeando todos los alumnos implicados tanto para 'con_practica' como para 'con_oferta'. Añadido test específico en DashboardMetricasPracticasGruposTest y validadas las 37 pruebas de seguimiento sin regresiones."
+    },
+    {
+        "id": "alumnos-1-y-2-elegibles-solo-como-2",
+        "title": "Alumnos matriculados en 1º y 2º de un ciclo son elegibles exclusivamente como 2º curso",
+        "description": "Los alumnos matriculados simultáneamente en 1º y en 2º curso de un mismo ciclo formativo se consideran elegibles para prácticas exclusivamente como si estuvieran en 2º curso. Por tanto, no deben figurar como elegibles en ofertas o prácticas dirigidas exclusivamente a alumnado de 1º curso, ni en las listas de asignación ni en la vista de seguimiento de grupos de 1º.",
+        "acceptance_criteria": [
+            "Alumno@estaEnPrimeroYSegundoDeCiclo determina si un alumno está en 1º y 2º del mismo ciclo formativo",
+            "OfertaPractica@esSoloParaPrimero determina si una oferta está dirigida exclusivamente a grupos de 1º curso",
+            "Los alumnos en 1º y 2º de un ciclo no aparecen como elegibles en ofertas dirigidas solo a 1º (enviarForm y enviarAAlumnos)",
+            "Los alumnos en 1º y 2º de un ciclo no ven ni pueden postularse a ofertas dirigidas exclusivamente a 1º (ofertas.index, ofertas.show y postularse)",
+            "En la vista de prácticas por grupo (practicas.grupos.show) para grupos de 1º curso, los alumnos en 1º y 2º de ese ciclo no figuran en 'Alumnos sin práctica asignada', figurando solo en su grupo de 2º",
+            "Tests automatizados unitarios y de Feature que verifiquen todas las casuísticas de elegibilidad"
+        ],
+        "status": "completed",
+        "priority": 92,
+        "test_count": 6,
+        "notes": "Implementado y verificado: 1) Añadidos métodos Grupo::esPrimero() y Grupo::esSegundo(); 2) Añadidos métodos en Alumno: estaEnPrimeroYSegundoDeCiclo(?cicloId), gruposElegiblesPracticas(), esElegibleEnGrupo(Grupo) y esElegibleParaOferta(OfertaPractica); 3) Añadidos métodos en OfertaPractica: esSoloParaPrimero() y cicloIds(); 4) Actualizado OfertaPracticaController (enviarForm, enviarAAlumnos, index, show, postularse) para que los alumnos en 1º y 2º de un ciclo no figuren como elegibles ni puedan postularse a ofertas dirigidas sólo a 1º; 5) Actualizado GrupoPracticaController (getAlumnosSinPractica y getAlumnosConPractica) para excluir a estos alumnos de los listados de grupos de 1º, figurando exclusivamente en su grupo de 2º; 6) Creada suite completa AlumnosPrimeroYSegundoElegibilidadPracticasTest con 6 tests y 38 aserciones pasando al 100%, junto a toda la batería de 92 pruebas relacionadas."
     }
 ]

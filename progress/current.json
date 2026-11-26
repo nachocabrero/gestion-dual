@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "alumnos-1-y-2-elegibles-solo-como-2",
         "dashboard-metricas-practicas-multiples-alumnos",
         "practicas-grupos-columna-solicitudes-y-modal-observaciones",
         "practicas-con-multiples-alumnos-y-unificacion-civica",

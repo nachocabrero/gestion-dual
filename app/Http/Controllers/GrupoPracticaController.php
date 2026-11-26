@@ -166,7 +166,11 @@ class GrupoPracticaController extends Controller
             ->unique()
             ->toArray();
 
-        $alumnos = $alumnos->reject(fn($a) => in_array($a->id, $alumnosConPracticaIds) || !$a->puedeHacerPracticas())->values();
+        $alumnos = $alumnos->reject(function ($a) use ($alumnosConPracticaIds, $grupo) {
+            return in_array($a->id, $alumnosConPracticaIds)
+                || !$a->puedeHacerPracticas()
+                || !$a->esElegibleEnGrupo($grupo);
+        })->values();
 
         // Calcular datos de evaluación y ranking
         $evalData = $evaluacionService->calcularEvaluacionesGrupo($grupo, $alumnos);
@@ -277,6 +281,7 @@ class GrupoPracticaController extends Controller
         EvaluacionGrupoService $evaluacionService
     ): array {
         $alumnos = $grupo->alumnosEnCurso($cursoActual?->id)->with('user')->get();
+        $alumnos = $alumnos->filter(fn($a) => $a->esElegibleEnGrupo($grupo))->values();
         $alumnosIds = $alumnos->pluck('id')->toArray();
 
         $evalData = $evaluacionService->calcularEvaluacionesGrupo($grupo, $alumnos);

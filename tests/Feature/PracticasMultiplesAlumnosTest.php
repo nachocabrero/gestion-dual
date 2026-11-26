@@ -30,13 +30,11 @@ class PracticasMultiplesAlumnosTest extends TestCase
             'is_active' => true,
         ]);
 
-        $familia = Familia::create([
-            'codigo' => 'IFC',
+        $familia = Familia::firstOrCreate(['codigo' => 'IFC'], [
             'nombre' => 'Informática y Comunicaciones',
         ]);
 
-        $ciclo = Ciclo::create([
-            'codigo' => 'DAW',
+        $ciclo = Ciclo::firstOrCreate(['codigo' => 'DAW'], [
             'nombre' => 'Desarrollo de Aplicaciones Web',
             'familia_id' => $familia->id,
             'grado' => 'superior',
@@ -95,6 +93,8 @@ class PracticasMultiplesAlumnosTest extends TestCase
         $alumno2 = $this->createAlumno('Sara Jiménez', $struct['grupo'], $struct['curso']);
         $alumno3 = $this->createAlumno('Carlos Moreno', $struct['grupo'], $struct['curso']);
 
+        $countAntes = Practica::count();
+
         $response = $this->actingAs($admin)->post(route('practicas.store'), [
             'alumno_ids' => [$alumno1->id, $alumno2->id, $alumno3->id],
             'empresa_id' => $empresa->id,
@@ -107,9 +107,9 @@ class PracticasMultiplesAlumnosTest extends TestCase
         ]);
 
         $response->assertRedirect(route('practicas.index'));
-        $this->assertEquals(1, Practica::count());
+        $this->assertEquals($countAntes + 1, Practica::count());
 
-        $practica = Practica::first();
+        $practica = Practica::latest('id')->first();
         $this->assertEquals('2DAW M_Innovasur_Varios', $practica->codigo_convenio);
         $this->assertCount(3, $practica->alumnos);
         $this->assertTrue($practica->alumnos->contains('id', $alumno1->id));
@@ -128,6 +128,8 @@ class PracticasMultiplesAlumnosTest extends TestCase
 
         $alumno1 = $this->createAlumno('Antonio Megías', $struct['grupo'], $struct['curso']);
 
+        $countAntes = Practica::count();
+
         $response = $this->actingAs($admin)->post(route('practicas.store'), [
             'alumno_ids' => [$alumno1->id],
             'empresa_id' => $empresa->id,
@@ -140,9 +142,9 @@ class PracticasMultiplesAlumnosTest extends TestCase
         ]);
 
         $response->assertRedirect(route('practicas.index'));
-        $this->assertEquals(1, Practica::count());
+        $this->assertEquals($countAntes + 1, Practica::count());
 
-        $practica = Practica::first();
+        $practica = Practica::latest('id')->first();
         $this->assertEquals('2DAW M_Innovasur_A. Megías', $practica->codigo_convenio);
         $this->assertCount(1, $practica->alumnos);
         $this->assertEquals($alumno1->id, $practica->alumnos->first()->id);

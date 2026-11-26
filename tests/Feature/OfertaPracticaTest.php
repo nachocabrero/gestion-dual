@@ -128,7 +128,7 @@ class OfertaPracticaTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $oferta = OfertaPractica::where('especialidad_requerida', 'DAM')->firstOrFail();
+        $oferta = OfertaPractica::where('especialidad_requerida', 'DAM')->latest('id')->firstOrFail();
         $this->assertSame([$grupo1->id, $grupo2->id], $oferta->grupos()->pluck('grupos.id')->sort()->values()->all());
         $this->assertDatabaseHas('grupo_oferta', ['oferta_practica_id' => $oferta->id, 'grupo_id' => $grupo1->id]);
         $this->assertDatabaseHas('grupo_oferta', ['oferta_practica_id' => $oferta->id, 'grupo_id' => $grupo2->id]);
