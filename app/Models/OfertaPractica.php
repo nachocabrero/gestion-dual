@@ -191,6 +191,14 @@ use RegistrableCambio;
     /**
      * Prácticas asociadas a esta oferta.
      */
+    /**
+     * Comunicados y mensajes enviados al alumnado en el marco de esta oferta.
+     */
+    public function mensajes(): HasMany
+    {
+        return $this->hasMany(Mensaje::class, 'oferta_id');
+    }
+
     public function practicas(): HasMany
     {
         return $this->hasMany(Practica::class, 'oferta_id');

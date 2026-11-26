@@ -266,6 +266,8 @@ class OfertaPracticaController extends Controller
             'grupos.linea.ciclo',
             'practicas.alumno.user',
             'calendarioPractica',
+            'mensajes.remitente',
+            'mensajes.destinatarios',
         ]);
 
         $solicitudesRetiradas = $oferta->solicitudes()
@@ -1071,6 +1073,8 @@ class OfertaPracticaController extends Controller
             'mensaje' => 'required|string|min:3',
             'alumno_ids' => 'nullable|array',
             'alumno_ids.*' => 'exists:alumnos,id',
+            'incluir_confirmacion' => 'nullable|boolean',
+            'accion_texto' => 'nullable|string|max:100',
         ], [
             'asunto.required' => 'El asunto del mensaje es obligatorio.',
             'mensaje.required' => 'El contenido del mensaje no puede estar vacío.',
@@ -1111,6 +1115,12 @@ class OfertaPracticaController extends Controller
             return back()->withInput()->with('error', 'Los alumnos seleccionados no cuentan con una cuenta de usuario activa con correo electrónico.');
         }
 
+        $tieneAccion = $request->boolean('incluir_confirmacion');
+        $accionTexto = $tieneAccion
+            ? ($request->filled('accion_texto') ? trim($request->input('accion_texto')) : 'Acepto la propuesta de prácticas')
+            : null;
+        $accionTipo = $tieneAccion ? 'aceptar_propuesta' : null;
+
         // Crear registro en tabla de Mensajes para trazabilidad e historial
         $resumenOferta = 'Oferta: ' . $oferta->especialidad_requerida . ($oferta->empresa ? ' — ' . $oferta->empresa->nombre : '');
         $mensajeModel = Mensaje::create([
@@ -1120,12 +1130,22 @@ class OfertaPracticaController extends Controller
             'tipo_destinatario' => 'alumnos_oferta',
             'resumen_destinatarios' => $resumenOferta,
             'total_destinatarios' => $recipientUsers->count(),
+            'tiene_accion' => $tieneAccion,
+            'accion_texto' => $accionTexto,
+            'accion_tipo' => $accionTipo,
+            'oferta_id' => $oferta->id,
         ]);
 
         $syncData = [];
+        $recipientTokens = [];
         foreach ($recipientUsers as $user) {
+            $token = $tieneAccion ? \Illuminate\Support\Str::random(60) : null;
+            $recipientTokens[$user->id] = $token;
             $syncData[$user->id] = [
                 'leido_at' => null,
+                'token' => $token,
+                'respuesta' => null,
+                'respondido_at' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
@@ -1136,6 +1156,9 @@ class OfertaPracticaController extends Controller
         $enlaceOferta = route('ofertas.show', $oferta);
 
         foreach ($recipientUsers as $user) {
+            $token = $recipientTokens[$user->id] ?? null;
+            $accionUrl = $token ? route('mensajes.accion', ['token' => $token]) : null;
+
             $this->notificacionService->enviar(
                 usuarioId: $user->id,
                 tipo: 'mensaje_oferta',
@@ -1147,6 +1170,9 @@ class OfertaPracticaController extends Controller
                     'mensaje_id' => $mensajeModel->id,
                     'empresa' => $oferta->empresa?->nombre,
                     'especialidad' => $oferta->especialidad_requerida,
+                    'tiene_accion' => $tieneAccion,
+                    'accion_texto' => $accionTexto,
+                    'accion_url' => $accionUrl,
                 ],
                 duracionDias: 90,
                 remitente: $remitenteNombre,
@@ -1158,15 +1184,19 @@ class OfertaPracticaController extends Controller
                     'email' => $remitenteEmail,
                     'telefono' => $remitenteTelefono,
                 ],
-                esParaEmpresa: false
+                esParaEmpresa: false,
+                accionUrl: $accionUrl,
+                accionTexto: $accionTexto
             );
         }
 
         $totalEnviados = $recipientUsers->count();
         $textoAlumnos = $totalEnviados === 1 ? '1 alumno' : "{$totalEnviados} alumnos";
+        $extraTexto = $tieneAccion ? ' con botón interactivo de aceptación' : '';
 
         return redirect()->route('ofertas.show', $oferta)
-            ->with('success', "Mensaje enviado correctamente por correo electrónico a {$textoAlumnos} de la oferta.");
+            ->with('success', "Mensaje enviado correctamente por correo electrónico a {$textoAlumnos} de la oferta{$extraTexto}.")
+            ->with('comunicado_id', $mensajeModel->id);
     }
 
     /**

@@ -399,6 +399,32 @@
                                   placeholder="Escribe aquí el contenido completo del comunicado para los destinatarios..."
                                   class="w-full rounded-xl border-slate-200 text-sm focus:border-[#0048FE] focus:ring-[#0048FE] leading-relaxed">{{ old('cuerpo') }}</textarea>
                     </div>
+
+                    <!-- Opción de Botón Interactivo / Confirmación -->
+                    <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-3" x-data="{ incluirConfirmacion: {{ old('incluir_confirmacion') ? 'true' : 'false' }} }">
+                        <label class="flex items-start gap-3 cursor-pointer">
+                            <input type="checkbox" name="incluir_confirmacion" value="1" x-model="incluirConfirmacion"
+                                   class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 mt-0.5">
+                            <div>
+                                <span class="text-xs font-bold text-slate-800">
+                                    Añadir botón interactivo de confirmación / aceptación en el correo
+                                </span>
+                                <p class="text-[11px] text-slate-600 mt-0.5">
+                                    Permite a los destinatarios pulsar un botón en el correo electrónico para confirmar o aceptar la comunicación, registrándose automáticamente en el seguimiento.
+                                </p>
+                            </div>
+                        </label>
+
+                        <div x-show="incluirConfirmacion" x-transition class="pt-2 border-t border-emerald-200" style="display: none;">
+                            <label for="accion_texto" class="block mb-1 text-[11px] font-bold text-slate-700 uppercase tracking-wide">
+                                Texto del botón interactivo
+                            </label>
+                            <input type="text" id="accion_texto" name="accion_texto" maxlength="100"
+                                   value="{{ old('accion_texto', 'Acepto la propuesta') }}"
+                                   class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white"
+                                   placeholder="Ej. Acepto la propuesta de prácticas">
+                        </div>
+                    </div>
                 </div>
             </div>
 

@@ -22,7 +22,9 @@ class NotificacionMailable extends Mailable
         public ?string $replyToEmail = null,
         public ?string $replyToNombre = null,
         public ?array $contactoRemitente = null,
-        public bool $esParaEmpresa = false
+        public bool $esParaEmpresa = false,
+        public ?string $accionUrl = null,
+        public ?string $accionTexto = null
     ) {}
 
     /**
@@ -57,6 +59,8 @@ class NotificacionMailable extends Mailable
                 'replyToNombre' => $this->replyToNombre,
                 'contactoRemitente' => $this->contactoRemitente,
                 'esParaEmpresa' => $this->esParaEmpresa,
+                'accionUrl' => $this->accionUrl,
+                'accionTexto' => $this->accionTexto,
             ],
         );
     }

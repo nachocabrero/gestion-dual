@@ -1593,5 +1593,24 @@
         "priority": 92,
         "test_count": 6,
         "notes": "Implementado y verificado: 1) Añadidos métodos Grupo::esPrimero() y Grupo::esSegundo(); 2) Añadidos métodos en Alumno: estaEnPrimeroYSegundoDeCiclo(?cicloId), gruposElegiblesPracticas(), esElegibleEnGrupo(Grupo) y esElegibleParaOferta(OfertaPractica); 3) Añadidos métodos en OfertaPractica: esSoloParaPrimero() y cicloIds(); 4) Actualizado OfertaPracticaController (enviarForm, enviarAAlumnos, index, show, postularse) para que los alumnos en 1º y 2º de un ciclo no figuren como elegibles ni puedan postularse a ofertas dirigidas sólo a 1º; 5) Actualizado GrupoPracticaController (getAlumnosSinPractica y getAlumnosConPractica) para excluir a estos alumnos de los listados de grupos de 1º, figurando exclusivamente en su grupo de 2º; 6) Creada suite completa AlumnosPrimeroYSegundoElegibilidadPracticasTest con 6 tests y 38 aserciones pasando al 100%, junto a toda la batería de 92 pruebas relacionadas."
+    },
+    {
+        "id": "mensajes-interactivos-aceptacion-propuesta-practicas",
+        "title": "Botón interactivo de confirmación y aceptación en mensajes a alumnado de ofertas de prácticas",
+        "description": "Permite a los remitentes de mensajes dirigidos al alumnado de una oferta de prácticas (y comunicados generales) incluir un botón interactivo de confirmación y aceptación (por defecto 'Acepto la propuesta de prácticas'). Al enviarse el correo electrónico, se incluye el botón con un enlace seguro y token único por destinatario. Al pulsar dicho botón en el correo o en la plataforma, la respuesta queda registrada como aceptada en la comunicación (mensaje_destinatarios), mostrando una pantalla de confirmación al alumno e indicando en el panel de seguimiento de la comunicación y en la oferta qué alumnos han aceptado la propuesta y en qué fecha/hora.",
+        "acceptance_criteria": [
+            "Migración para campos de acción en tabla mensajes (tiene_accion, accion_texto, accion_tipo, oferta_id) y mensaje_destinatarios (token, respuesta, respondido_at)",
+            "Modal de envío de mensajes en ofertas.show con checkbox/toggle para incluir botón de confirmación con texto personalizable (default 'Acepto la propuesta de prácticas')",
+            "OfertaPracticaController@enviarMensajeAlumnos persiste los campos de acción, genera tokens únicos por destinatario y los traslada al servicio de notificaciones",
+            "NotificacionMailable y plantilla de email emails.notificacion renderizan el botón interactivo con enlace directo de respuesta",
+            "Ruta pública controlada /mensajes/accion/{token} registra la aceptación (respuesta='aceptada', respondido_at=now(), leido_at) y muestra vista de confirmación",
+            "Vista mensajes.show muestra seguimiento detallado de respuestas recibidas, permitiendo ver el panel tanto a administradores/coordinadores como al usuario remitente",
+            "Vista ofertas.show muestra badge de propuesta aceptada para los candidatos e historial o enlace a las comunicaciones de la oferta",
+            "Tests automatizados que verifiquen el ciclo completo de envío con acción, click con token, registro de aceptación, idempotencia y visualización"
+        ],
+        "status": "completed",
+        "priority": 93,
+        "test_count": 7,
+        "notes": "Implementado y verificado: 1) Migración para columnas tiene_accion, accion_texto, accion_tipo y oferta_id en mensajes, y token, respuesta y respondido_at en mensaje_destinatarios; 2) Modelos Mensaje y OfertaPractica con relaciones, pivotes y helpers de estado de respuesta; 3) NotificacionService y NotificacionMailable con parámetros de acción y renderizado de botón destacado 'Acepto la propuesta de prácticas' en correo electrónico; 4) Controlador OfertaPracticaController@enviarMensajeAlumnos genera tokens únicos y asocia el comunicado a la oferta; 5) Rutas públicas /mensajes/accion/{token} con vista de confirmación mensajes.accion_confirmada e idempotencia garantizada, y ruta autenticada /mensajes/{mensaje}/responder; 6) Seguimiento en mensajes.show con desglose de respuestas y acceso al profesor remitente; 7) Vista ofertas.show con selector en modal, badge 'Propuesta aceptada' para candidatos y bloque de comunicaciones; 8) Creada suite Feature MensajesInteractivosAceptacionPracticasTest con 7 tests y 43 aserciones pasando al 100%, junto a toda la batería de mensajería y notificaciones."
     }
 ]

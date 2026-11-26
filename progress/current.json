@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "mensajes-interactivos-aceptacion-propuesta-practicas",
         "alumnos-1-y-2-elegibles-solo-como-2",
         "dashboard-metricas-practicas-multiples-alumnos",
         "practicas-grupos-columna-solicitudes-y-modal-observaciones",
@@ -98,6 +99,7 @@
         "oferta-descarga-cvs"
     ],
     "completed_tasks": [
+        "implementar-boton-interactivo-y-aceptacion-mensajes",
         "formalizar-oferta-a-practicas-codigo-convenio",
         "permitir-profesores-editar-grupos-y-modulos-perfil-docente",
         "renombrar-columnas-practicas-cursos-y-vaciar-primero",

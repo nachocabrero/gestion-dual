@@ -1,3 +1,40 @@
+## 2026-11-26 — Botón interactivo de confirmación y aceptación en mensajes a alumnado de ofertas de prácticas
+
+- **Base de datos (`database/migrations/2026_11_26_180000_add_interactive_action_fields_to_mensajes_tables.php`)**:
+  - En tabla `mensajes`: incorporadas columnas `tiene_accion` (boolean), `accion_texto` (string nullable), `accion_tipo` (string nullable) y `oferta_id` (foreignId nullable a `ofertas_practicas` con `nullOnDelete`).
+  - En tabla `mensaje_destinatarios`: incorporadas columnas `token` (string unique/indexado de 80 caracteres para enlace seguro directo desde correo), `respuesta` (string nullable, ej. 'aceptada') y `respondido_at` (timestamp nullable).
+- **Modelos (`app/Models/Mensaje.php`, `app/Models/OfertaPractica.php`)**:
+  - En `Mensaje`: campos añadidos a `$fillable` y `$casts` (`tiene_accion` a boolean), relación `oferta(): BelongsTo`, ampliación de pivote en `destinatarios()` con `token`, `respuesta` y `respondido_at`, y métodos auxiliares `destinatariosAceptados()`, `destinatariosPendientesRespuesta()`, `totalAceptados()`, `haAceptado(int $userId)` y `marcarRespuestaPor(int $userId, string $respuesta = 'aceptada')`.
+  - En `OfertaPractica`: relación `mensajes(): HasMany` con la tabla `mensajes`.
+- **Servicio y Mailables (`app/Services/NotificacionService.php`, `app/Mail/NotificacionMailable.php`, `resources/views/emails/notificacion.blade.php`)**:
+  - `NotificacionService`: parámetros opcionales `$accionUrl` y `$accionTexto` añadidos en `enviarEmail(...)` y `enviar(...)`, vinculándose en `$datos` in-app y trasladándose a `NotificacionMailable`.
+  - `NotificacionMailable`: propiedades de acción añadidas en constructor y pasadas a la vista.
+  - `emails/notificacion.blade.php`: renderizado destacado de botón de acción ("✓ [Texto]") con estilos de alto contraste en verde esmeralda y enlace directo seguro al hacer clic desde el cliente de correo.
+- **Rutas y Controladores (`routes/web.php`, `app/Http/Controllers/MensajeController.php`, `app/Http/Controllers/OfertaPracticaController.php`, `app/Http/Controllers/NotificacionController.php`)**:
+  - En `routes/web.php`:
+    - Ruta pública controlada `GET /mensajes/accion/{token}` (`mensajes.accion`) para confirmación con un solo clic directamente desde el correo electrónico.
+    - Ruta autenticada `POST /mensajes/{mensaje}/responder` (`mensajes.responder`) para aceptar propuestas desde la propia plataforma.
+  - En `MensajeController`:
+    - Implementado `responderAccion(string $token)`: verifica el token, actualiza la respuesta como 'aceptada' con fecha y hora (`respondido_at`), marca la lectura y notificaciones asociadas, de forma idempotente, y devuelve la vista de confirmación `mensajes.accion_confirmada`.
+    - Implementado `responderWeb(Request $request, Mensaje $mensaje)`: confirmación interactiva para usuarios autenticados destinatarios del mensaje.
+    - Actualizado `show`: permite al profesor/usuario remitente ver el seguimiento de sus propios comunicados (`$puedeVerSeguimiento`), y carga `$miParticipacion`.
+    - Actualizado `store`: soporte para incluir botón de confirmación con token en envíos generales de mensajería.
+  - En `OfertaPracticaController`:
+    - `enviarMensajeAlumnos`: validación de `incluir_confirmacion` y `accion_texto` (por defecto "Acepto la propuesta de prácticas"), generación de token criptográfico único por cada alumno destinatario, persistencia y envío multicanal con enlace directo de respuesta.
+    - Redirección con enlace directo al seguimiento del mensaje.
+    - `show`: carga ansiosa de `mensajes.remitente` y `mensajes.destinatarios`.
+  - En `NotificacionController`: apertura y marcado de notificaciones tipo `mensaje_oferta` actualizan también `leido_at` en `mensaje_destinatarios`.
+- **Vistas (`resources/views/mensajes/accion_confirmada.blade.php`, `resources/views/mensajes/show.blade.php`, `resources/views/ofertas/show.blade.php`, `resources/views/mensajes/create.blade.php`)**:
+  - `mensajes/accion_confirmada.blade.php`: nueva vista de aterrizaje que certifica la aceptación de la propuesta, mostrando datos del alumno, empresa, especialidad, asunto, remitente y fecha de confirmación.
+  - `mensajes/show.blade.php`: distintivo de acción en cabecera, tarjeta interactiva para alumnos destinatarios pendientes de confirmación, métricas de aceptación (`X de Y aceptadas, % tasa de aceptación`) y columna de "Respuesta a propuesta" en la tabla de seguimiento con fecha/hora.
+  - `ofertas/show.blade.php`:
+    - En el modal "Enviar mensaje a alumnos": toggle/checkbox para "Añadir botón interactivo de aceptación en el correo" con campo personalizable de texto.
+    - En la tabla de candidatos: distintivo visual `✅ Propuesta aceptada` cuando el alumno ha confirmado su aceptación para esta oferta.
+    - Debajo del listado: bloque de historial "Comunicaciones enviadas al alumnado" con número de destinatarios, porcentaje de aceptación y enlace directo a su seguimiento.
+- **Tests automatizados (`tests/Feature/MensajesInteractivosAceptacionPracticasTest.php`)**:
+  - Creada suite con 7 pruebas que validan: 1) Creación de tokens y parámetros de acción en correo; 2) Confirmación con token desde correo como invitado; 3) Idempotencia y preservación de timestamp; 4) Error 404 ante token inválido; 5) Seguimiento en `mensajes.show` accesible al profesor remitente reflejando respuestas; 6) Confirmación de alumno autenticado desde la web; 7) Badge "Propuesta aceptada" e historial de comunicaciones en `ofertas.show`.
+  - Verificadas las suites `MensajesInteractivosAceptacionPracticasTest`, `OfertaMensajeAlumnosTest`, `MensajeriaTest`, `MensajesEmpresasContactoProfesorTest`, `NotificacionModuleTest` y `PracticaTutorDocenteTest` pasando al 100%.
+
 ## 2026-11-26 — Alumnos matriculados en 1º y 2º de un ciclo son elegibles exclusivamente como 2º curso
 
 - **Modelos (`app/Models/Alumno.php`, `app/Models/Grupo.php`, `app/Models/OfertaPractica.php`)**:

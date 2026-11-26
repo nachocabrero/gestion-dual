@@ -63,6 +63,13 @@
                 </div>
 
                 <div class="flex items-center gap-2">
+                    @if($mensaje->tiene_accion)
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Acción: {{ $mensaje->accion_texto ?? 'Acepto la propuesta' }}</span>
+                    </span>
+                    @endif
+
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold
                         @if($mensaje->tipo_destinatario === 'grupos') bg-blue-50 text-blue-700 border border-blue-200
                         @elseif($mensaje->tipo_destinatario === 'alumnos_grupo') bg-amber-50 text-amber-700 border border-amber-200
@@ -81,6 +88,47 @@
                 </div>
             </div>
 
+            <!-- Bloque interactivo si el usuario destinatario debe responder -->
+            @if($mensaje->tiene_accion && isset($miParticipacion))
+            <div class="mb-6 p-5 rounded-2xl border @if($miParticipacion->pivot->respuesta === 'aceptada') bg-emerald-50/60 border-emerald-200 @else bg-indigo-50/60 border-indigo-200 @endif">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl @if($miParticipacion->pivot->respuesta === 'aceptada') bg-emerald-100 text-emerald-600 @else bg-indigo-100 text-indigo-600 @endif flex items-center justify-center shrink-0">
+                            @if($miParticipacion->pivot->respuesta === 'aceptada')
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            @else
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"/></svg>
+                            @endif
+                        </div>
+                        <div>
+                            @if($miParticipacion->pivot->respuesta === 'aceptada')
+                                <h4 class="text-sm font-bold text-emerald-950">¡Propuesta aceptada!</h4>
+                                <p class="text-xs text-emerald-700 mt-0.5">
+                                    Has confirmado tu aceptación el {{ \Carbon\Carbon::parse($miParticipacion->pivot->respondido_at)->format('d/m/Y \a \l\a\s H:i') }}.
+                                </p>
+                            @else
+                                <h4 class="text-sm font-bold text-indigo-950">Confirmación requerida</h4>
+                                <p class="text-xs text-indigo-700 mt-0.5">
+                                    El remitente solicita tu confirmación. Puedes aceptarla directamente desde aquí o mediante el correo electrónico recibido.
+                                </p>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if($miParticipacion->pivot->respuesta !== 'aceptada')
+                    <form action="{{ route('mensajes.responder', $mensaje) }}" method="POST" class="shrink-0">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/25 transition-all">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span>{{ $mensaje->accion_texto ?? 'Acepto la propuesta de prácticas' }}</span>
+                        </button>
+                    </form>
+                    @endif
+                </div>
+            </div>
+            @endif
+
             <!-- Pie del comunicado con nota RGPD -->
             <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-400">
                 <div class="flex items-center gap-2">
@@ -93,32 +141,40 @@
             </div>
         </div>
 
-        <!-- Panel de Seguimiento de Lecturas (visible exclusivamente para coordinador dual y admin) -->
-        @if($esAdminOCoordinador)
+        <!-- Panel de Seguimiento de Lecturas y Respuestas (visible para coordinador dual, admin y remitente del comunicado) -->
+        @if($puedeVerSeguimiento ?? $esAdminOCoordinador)
         @php
             $total = $mensaje->destinatarios->count();
             $leidos = $mensaje->destinatarios->filter(fn($u) => $u->pivot->leido_at !== null)->count();
-            $pct = $total > 0 ? round(($leidos / $total) * 100) : 0;
+            $pctLeidos = $total > 0 ? round(($leidos / $total) * 100) : 0;
+            $aceptados = $mensaje->destinatarios->filter(fn($u) => $u->pivot->respuesta === 'aceptada')->count();
+            $pctAceptados = $total > 0 ? round(($aceptados / $total) * 100) : 0;
         @endphp
 
         <div class="stitch-card p-6">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-100 mb-6">
                 <div>
-                    <h3 class="text-base font-bold text-slate-900">Seguimiento de Entrega y Lecturas</h3>
-                    <p class="text-xs text-slate-500">Comprueba qué personas han accedido al comunicado y en qué momento</p>
+                    <h3 class="text-base font-bold text-slate-900">Seguimiento de Entrega y Lecturas@if($mensaje->tiene_accion) y Respuestas@endif</h3>
+                    <p class="text-xs text-slate-500">Comprueba qué personas han accedido al comunicado @if($mensaje->tiene_accion) y su estado de aceptación @else y en qué momento @endif</p>
                 </div>
-                <div class="flex items-center gap-4">
+                <div class="flex items-center gap-6 flex-wrap">
+                    @if($mensaje->tiene_accion)
+                    <div class="text-right">
+                        <div class="text-sm font-bold text-slate-900">{{ $aceptados }} de {{ $total }} aceptadas</div>
+                        <div class="text-xs font-semibold text-emerald-600">{{ $pctAceptados }}% tasa de aceptación</div>
+                    </div>
+                    @endif
                     <div class="text-right">
                         <div class="text-sm font-bold text-slate-900">{{ $leidos }} de {{ $total }} leídos</div>
-                        <div class="text-xs font-semibold text-emerald-600">{{ $pct }}% de tasa de lectura</div>
+                        <div class="text-xs font-semibold text-blue-600">{{ $pctLeidos }}% tasa de lectura</div>
                     </div>
                     <div class="w-14 h-14 relative flex items-center justify-center">
                         <svg class="w-14 h-14 transform -rotate-90">
                             <circle cx="28" cy="28" r="22" stroke="currentColor" stroke-width="4" class="text-slate-100" fill="transparent"/>
-                            <circle cx="28" cy="28" r="22" stroke="currentColor" stroke-width="4" class="text-emerald-500" fill="transparent"
-                                    stroke-dasharray="138" stroke-dashoffset="{{ 138 - (138 * $pct / 100) }}"/>
+                            <circle cx="28" cy="28" r="22" stroke="currentColor" stroke-width="4" class="@if($mensaje->tiene_accion) text-emerald-500 @else text-blue-500 @endif" fill="transparent"
+                                    stroke-dasharray="138" stroke-dashoffset="{{ 138 - (138 * ($mensaje->tiene_accion ? $pctAceptados : $pctLeidos) / 100) }}"/>
                         </svg>
-                        <span class="absolute text-xs font-bold text-slate-800">{{ $pct }}%</span>
+                        <span class="absolute text-xs font-bold text-slate-800">{{ $mensaje->tiene_accion ? $pctAceptados : $pctLeidos }}%</span>
                     </div>
                 </div>
             </div>
@@ -131,6 +187,9 @@
                             <th class="py-3 px-4 min-w-[160px]">Destinatario</th>
                             <th class="py-3 px-4 min-w-[160px]">Email</th>
                             <th class="py-3 px-4 text-center min-w-[120px]">Estado de lectura</th>
+                            @if($mensaje->tiene_accion)
+                            <th class="py-3 px-4 text-center min-w-[150px]">Respuesta a propuesta</th>
+                            @endif
                             <th class="py-3 px-4 text-right min-w-[110px]">Fecha de lectura</th>
                         </tr>
                     </thead>
@@ -152,8 +211,8 @@
                             </td>
                             <td class="py-3 px-4 text-center">
                                 @if($destinatario->pivot->leido_at)
-                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                                    <svg class="w-3 h-3 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                     <span>Leído</span>
                                 </span>
                                 @else
@@ -163,6 +222,32 @@
                                 </span>
                                 @endif
                             </td>
+                            @if($mensaje->tiene_accion)
+                            <td class="py-3 px-4 text-center">
+                                @if($destinatario->pivot->respuesta === 'aceptada')
+                                    <div class="inline-flex flex-col items-center">
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                            <span>Aceptada</span>
+                                        </span>
+                                        @if($destinatario->pivot->respondido_at)
+                                        <span class="text-[10px] text-slate-400 mt-0.5">
+                                            {{ \Carbon\Carbon::parse($destinatario->pivot->respondido_at)->format('d/m/Y H:i') }}
+                                        </span>
+                                        @endif
+                                    </div>
+                                @elseif($destinatario->pivot->respuesta)
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                                        {{ ucfirst($destinatario->pivot->respuesta) }}
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                                        <svg class="w-3 h-3 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                        <span>Sin responder</span>
+                                    </span>
+                                @endif
+                            </td>
+                            @endif
                             <td class="py-3 px-4 text-right text-xs text-slate-500">
                                 @if($destinatario->pivot->leido_at)
                                     <span class="font-medium text-slate-700">{{ \Carbon\Carbon::parse($destinatario->pivot->leido_at)->format('d/m/Y H:i') }}</span>

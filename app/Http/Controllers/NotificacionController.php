@@ -49,8 +49,8 @@ class NotificacionController extends Controller
         if (!$notificacion->es_leida) {
             $notificacion->marcarLeida();
 
-            // Si es un comunicado oficial de mensajería, marcar también como leído en mensaje_destinatarios
-            if ($notificacion->tipo === 'mensaje_recibido') {
+            // Si es un comunicado oficial de mensajería o mensaje de oferta, marcar también como leído en mensaje_destinatarios
+            if (in_array($notificacion->tipo, ['mensaje_recibido', 'mensaje_oferta'])) {
                 $mensajeId = $notificacion->datos['mensaje_id'] ?? null;
                 if ($mensajeId) {
                     $mensaje = \App\Models\Mensaje::find($mensajeId);
@@ -78,8 +78,8 @@ class NotificacionController extends Controller
 
         $notificacion->marcarLeida();
 
-        // Si es un comunicado oficial de mensajería, marcar también como leído en mensaje_destinatarios
-        if ($notificacion->tipo === 'mensaje_recibido') {
+        // Si es un comunicado oficial de mensajería o mensaje de oferta, marcar también como leído en mensaje_destinatarios
+        if (in_array($notificacion->tipo, ['mensaje_recibido', 'mensaje_oferta'])) {
             $mensajeId = $notificacion->datos['mensaje_id'] ?? null;
             if ($mensajeId) {
                 $mensaje = \App\Models\Mensaje::find($mensajeId);

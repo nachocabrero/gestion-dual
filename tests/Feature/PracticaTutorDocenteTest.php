@@ -89,6 +89,7 @@ class PracticaTutorDocenteTest extends TestCase
 
     public function test_cannot_store_practica_without_tutor_docente(): void
     {
+        $countBefore = Practica::count();
         $admin = $this->createAdmin();
         $alumno = $this->createAlumno();
         $empresa = Empresa::factory()->create();
@@ -105,7 +106,7 @@ class PracticaTutorDocenteTest extends TestCase
         ]);
 
         $response->assertSessionHasErrors('tutor_docente_id');
-        $this->assertDatabaseCount('practicas', 0);
+        $this->assertDatabaseCount('practicas', $countBefore);
     }
 
     public function test_can_store_practica_with_valid_tutor_docente(): void
@@ -193,13 +194,14 @@ class PracticaTutorDocenteTest extends TestCase
             'estado' => 'aceptado',
         ]);
 
+        $countBefore = Practica::count();
         $response = $this->actingAs($coordinador)->post(route('ofertas.formalizar-practicas', $oferta), [
             'alumno_ids' => [$alumno->id],
             // tutor_docente_id omitido
         ]);
 
         $response->assertSessionHasErrors('tutor_docente_id');
-        $this->assertDatabaseCount('practicas', 0);
+        $this->assertDatabaseCount('practicas', $countBefore);
         $this->assertSame('solicitada', $oferta->fresh()->estado);
     }
 

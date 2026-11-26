@@ -77,12 +77,16 @@ Route::middleware(['auth', 'active', 'rgpd'])->prefix('notificaciones')->name('n
     Route::post('/marcar-todas', [NotificacionController::class, 'marcarTodas'])->name('marcarTodas');
 });
 
+// Respuesta interactiva a mensajes con token único (acceso directo desde email)
+Route::get('/mensajes/accion/{token}', [\App\Http\Controllers\MensajeController::class, 'responderAccion'])->name('mensajes.accion');
+
 // Mensajería (comunicados para coordinadores duales, administradores y destinatarios)
 Route::middleware(['auth', 'active', 'rgpd'])->prefix('mensajes')->name('mensajes.')->group(function () {
     Route::get('/', [\App\Http\Controllers\MensajeController::class, 'index'])->name('index');
     Route::get('/crear', [\App\Http\Controllers\MensajeController::class, 'create'])->name('create');
     Route::post('/', [\App\Http\Controllers\MensajeController::class, 'store'])->name('store');
     Route::get('/{mensaje}', [\App\Http\Controllers\MensajeController::class, 'show'])->name('show');
+    Route::post('/{mensaje}/responder', [\App\Http\Controllers\MensajeController::class, 'responderWeb'])->name('responder');
 });
 
 // Alumnos (requiere auth + RGPD, NO active para permitir reactivar)

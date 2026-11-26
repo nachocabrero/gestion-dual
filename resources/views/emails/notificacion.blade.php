@@ -143,11 +143,27 @@
                                 @endif
 
                             @else
+                                @if(!empty($accionUrl))
+                                <!-- Primary Interactive Confirmation Button -->
+                                <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto 12px auto;">
+                                    <tr>
+                                        <td align="center" style="border-radius: 12px; background-color: #059669; box-shadow: 0 4px 6px -1px rgba(5, 150, 105, 0.35);">
+                                            <a href="{{ $accionUrl }}" target="_blank" style="display: inline-block; padding: 15px 32px; font-size: 15px; font-weight: 700; color: #ffffff; text-decoration: none; border-radius: 12px; letter-spacing: 0.01em;">
+                                                ✓ {{ $accionTexto ?? 'Acepto la propuesta de prácticas' }}
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <p style="text-align: center; font-size: 12px; color: #047857; margin: 0 0 24px 0; font-weight: 600;">
+                                    Pulsa el botón verde para confirmar tu aceptación de forma automática en la plataforma.
+                                </p>
+                                @endif
+
                                 <!-- Standard Action Button for registered users (students, teachers, admins) -->
                                 <table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto 16px auto;">
                                     <tr>
                                         <td align="center" style="border-radius: 10px; background-color: #0048FE;">
-                                            <a href="{{ $enlaceUrl }}" target="_blank" style="display: inline-block; padding: 14px 28px; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; border-radius: 10px; box-shadow: 0 2px 4px rgba(0, 72, 254, 0.25);">
+                                            <a href="{{ $enlaceUrl }}" target="_blank" style="display: inline-block; padding: 12px 24px; font-size: 13px; font-weight: 700; color: #ffffff; text-decoration: none; border-radius: 10px; box-shadow: 0 2px 4px rgba(0, 72, 254, 0.25);">
                                                 Ver notificación en la plataforma →
                                             </a>
                                         </td>

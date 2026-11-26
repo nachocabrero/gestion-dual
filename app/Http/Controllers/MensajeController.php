@@ -294,6 +294,11 @@ class MensajeController extends Controller
             return back()->withInput()->with('error', 'No se encontraron destinatarios activos para la selección especificada.');
         }
 
+        $tieneAccion = $request->boolean('incluir_confirmacion');
+        $accionTexto = $tieneAccion
+            ? ($request->filled('accion_texto') ? trim($request->input('accion_texto')) : 'Acepto la propuesta')
+            : null;
+
         // Crear el mensaje en la base de datos
         $mensaje = Mensaje::create([
             'remitente_id' => auth()->id(),
@@ -302,13 +307,22 @@ class MensajeController extends Controller
             'tipo_destinatario' => $request->tipo_destinatario,
             'resumen_destinatarios' => $resumen,
             'total_destinatarios' => $recipientUsers->count(),
+            'tiene_accion' => $tieneAccion,
+            'accion_texto' => $accionTexto,
+            'accion_tipo' => $tieneAccion ? 'confirmacion' : null,
         ]);
 
-        // Asociar a la tabla pivote de destinatarios
+        // Asociar a la tabla pivote de destinatarios con token si tiene acción
         $syncData = [];
+        $recipientTokens = [];
         foreach ($recipientUsers as $user) {
+            $token = $tieneAccion ? \Illuminate\Support\Str::random(60) : null;
+            $recipientTokens[$user->id] = $token;
             $syncData[$user->id] = [
                 'leido_at' => null,
+                'token' => $token,
+                'respuesta' => null,
+                'respondido_at' => null,
                 'created_at' => now(),
                 'updated_at' => now(),
             ];
@@ -331,6 +345,9 @@ class MensajeController extends Controller
 
         foreach ($recipientUsers as $user) {
             $esEmpresa = $esParaEmpresas || $user->hasRole(User::ROLE_EMPRESA);
+            $token = $recipientTokens[$user->id] ?? null;
+            $accionUrl = $token ? route('mensajes.accion', ['token' => $token]) : null;
+
             $this->notificacionService->enviar(
                 usuarioId: $user->id,
                 tipo: 'mensaje_recibido',
@@ -340,6 +357,9 @@ class MensajeController extends Controller
                 datos: [
                     'mensaje_id' => $mensaje->id,
                     'remitente' => $remitenteNombre,
+                    'tiene_accion' => $tieneAccion,
+                    'accion_texto' => $accionTexto,
+                    'accion_url' => $accionUrl,
                 ],
                 duracionDias: 60,
                 remitente: $remitenteNombre,
@@ -347,7 +367,9 @@ class MensajeController extends Controller
                 replyToEmail: $remitenteEmail,
                 replyToNombre: $remitenteNombre,
                 contactoRemitente: $contactoRemitente,
-                esParaEmpresa: $esEmpresa
+                esParaEmpresa: $esEmpresa,
+                accionUrl: $accionUrl,
+                accionTexto: $accionTexto
             );
         }
 
@@ -388,6 +410,83 @@ class MensajeController extends Controller
             || $currentUser->hasRole(User::ROLE_COORDINADOR_DUAL)
             || (bool) $currentUser->profesor?->es_coordinador_dual;
 
-        return view('mensajes.show', compact('mensaje', 'esAdminOCoordinador'));
+        $puedeVerSeguimiento = $esAdminOCoordinador || $mensaje->remitente_id === $currentUser->id;
+
+        $miParticipacion = $mensaje->destinatarios->firstWhere('id', $currentUser->id);
+
+        return view('mensajes.show', compact('mensaje', 'esAdminOCoordinador', 'puedeVerSeguimiento', 'miParticipacion'));
+    }
+
+    /**
+     * Procesar la respuesta interactiva desde el enlace del correo electrónico con token único.
+     */
+    public function responderAccion(string $token): View
+    {
+        $destinatarioPivot = \Illuminate\Support\Facades\DB::table('mensaje_destinatarios')
+            ->where('token', $token)
+            ->first();
+
+        if (!$destinatarioPivot) {
+            abort(404, 'El enlace de confirmación no es válido o ha expirado.');
+        }
+
+        $mensaje = Mensaje::with(['remitente', 'oferta.empresa'])->findOrFail($destinatarioPivot->mensaje_id);
+        $destinatarioUser = User::with('alumno')->findOrFail($destinatarioPivot->user_id);
+
+        $yaRespondidoPreviamente = !empty($destinatarioPivot->respuesta);
+
+        if (!$yaRespondidoPreviamente) {
+            \Illuminate\Support\Facades\DB::table('mensaje_destinatarios')
+                ->where('id', $destinatarioPivot->id)
+                ->update([
+                    'respuesta' => 'aceptada',
+                    'respondido_at' => now(),
+                    'leido_at' => $destinatarioPivot->leido_at ?? now(),
+                    'updated_at' => now(),
+                ]);
+
+            // Marcar notificaciones in-app asociadas como leídas
+            Notificacion::where('usuario_id', $destinatarioUser->id)
+                ->where(function ($q) use ($mensaje) {
+                    $q->whereJsonContains('datos->mensaje_id', $mensaje->id)
+                      ->orWhere('enlace', route('mensajes.show', $mensaje))
+                      ->orWhere('enlace', route('ofertas.show', $mensaje->oferta_id ?? 0));
+                })
+                ->update(['es_leida' => true]);
+
+            $fechaRespuesta = now();
+        } else {
+            $fechaRespuesta = \Carbon\Carbon::parse($destinatarioPivot->respondido_at);
+        }
+
+        return view('mensajes.accion_confirmada', [
+            'mensaje' => $mensaje,
+            'destinatario' => $destinatarioUser,
+            'oferta' => $mensaje->oferta,
+            'yaRespondidoPreviamente' => $yaRespondidoPreviamente,
+            'fechaRespuesta' => $fechaRespuesta,
+            'accionTexto' => $mensaje->accion_texto ?: 'Acepto la propuesta de prácticas',
+        ]);
+    }
+
+    /**
+     * Responder a la propuesta directamente desde la interfaz web (al estar autenticado en la plataforma).
+     */
+    public function responderWeb(Request $request, Mensaje $mensaje): RedirectResponse
+    {
+        $currentUser = auth()->user();
+        $pivot = $mensaje->destinatarios()->where('users.id', $currentUser->id)->first();
+
+        if (!$pivot) {
+            abort(403, 'No eres destinatario de este comunicado.');
+        }
+
+        if (!$mensaje->tiene_accion) {
+            return back()->with('error', 'Este mensaje no requiere confirmación interactiva.');
+        }
+
+        $mensaje->marcarRespuestaPor($currentUser->id, 'aceptada');
+
+        return back()->with('success', '¡Has confirmado y aceptado la propuesta con éxito!');
     }
 }

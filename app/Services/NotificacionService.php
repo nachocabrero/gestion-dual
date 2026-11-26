@@ -42,7 +42,9 @@ class NotificacionService
         ?string $replyToEmail = null,
         ?string $replyToNombre = null,
         ?array $contactoRemitente = null,
-        bool $esParaEmpresa = false
+        bool $esParaEmpresa = false,
+        ?string $accionUrl = null,
+        ?string $accionTexto = null
     ): void
     {
         $usuario = User::find($usuarioId);
@@ -78,7 +80,9 @@ class NotificacionService
                 replyToEmail: $replyToEmail,
                 replyToNombre: $replyToNombre,
                 contactoRemitente: $contactoRemitente,
-                esParaEmpresa: $esEmpresaDestinataria
+                esParaEmpresa: $esEmpresaDestinataria,
+                accionUrl: $accionUrl,
+                accionTexto: $accionTexto
             ));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error("Error enviando email de notificación a usuario {$usuarioId}: " . $e->getMessage());
@@ -101,7 +105,9 @@ class NotificacionService
         ?string $replyToEmail = null,
         ?string $replyToNombre = null,
         ?array $contactoRemitente = null,
-        bool $esParaEmpresa = false
+        bool $esParaEmpresa = false,
+        ?string $accionUrl = null,
+        ?string $accionTexto = null
     ): void
     {
         $this->crear($usuarioId, $tipo, $titulo, $mensaje, $enlace, $datos, $duracionDias);
@@ -115,7 +121,9 @@ class NotificacionService
             replyToEmail: $replyToEmail,
             replyToNombre: $replyToNombre,
             contactoRemitente: $contactoRemitente,
-            esParaEmpresa: $esParaEmpresa
+            esParaEmpresa: $esParaEmpresa,
+            accionUrl: $accionUrl,
+            accionTexto: $accionTexto
         );
     }
 

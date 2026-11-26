@@ -189,6 +189,8 @@ class NotificacionModuleTest extends TestCase
 
     public function test_service_limpiar_expiradas(): void
     {
+        Notificacion::where('expira_en', '<', now())->delete();
+
         $user = User::factory()->create(['roles' => [User::ROLE_ALUMNO], 'consent_rgpd' => true, 'consent_rgpd_at' => now()]);
 
         // Notificación expirada
