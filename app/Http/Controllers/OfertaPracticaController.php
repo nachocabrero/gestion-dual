@@ -424,9 +424,20 @@ class OfertaPracticaController extends Controller
                 ->with(['alumnos.user', 'alumnos.grupos.linea', 'linea.ciclo'])
                 ->get();
 
-        $grupos = $gruposModel->map(function ($g) use ($evaluacionService, $oferta) {
+        // Excluir alumnos que ya tengan una práctica cerrada/formalizada para este curso académico
+        $cursoObjetivoIds = $this->resolveCursoObjetivoIdsForOferta($oferta, $cursoActual, $gruposModel);
+
+        $todosAlumnosGruposIds = $gruposModel->flatMap(fn($g) => $g->alumnos->pluck('id'))->unique()->values();
+        $alumnosConPracticaIds = Practica::alumnoIdsConPracticaEnCurso($cursoObjetivoIds, $todosAlumnosGruposIds);
+
+        $grupos = $gruposModel->map(function ($g) use ($evaluacionService, $oferta, $alumnosConPracticaIds) {
             $alumnosEligibles = $g->alumnos
-                ->filter(fn($a) => $a->user && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO) && $a->puedeHacerPracticas() && $a->esElegibleEnGrupo($g) && $a->esElegibleParaOferta($oferta))
+                ->filter(fn($a) => $a->user
+                    && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO)
+                    && $a->puedeHacerPracticas()
+                    && $a->esElegibleEnGrupo($g)
+                    && $a->esElegibleParaOferta($oferta)
+                    && !in_array((int) $a->id, $alumnosConPracticaIds, true))
                 ->values();
 
             $evalData = $evaluacionService->calcularEvaluacionesGrupo($g, $alumnosEligibles);
@@ -469,6 +480,7 @@ class OfertaPracticaController extends Controller
         $alumnosAsignadosIds = $oferta->solicitudes
             ->whereIn('estado', ['aceptado', 'pendiente'])
             ->pluck('alumno_id')
+            ->reject(fn($id) => in_array((int) $id, $alumnosConPracticaIds, true))
             ->values()
             ->toArray();
 
@@ -511,16 +523,24 @@ class OfertaPracticaController extends Controller
             }
         })->pluck('id')->toArray();
 
+        $cursoObjetivoIds = $this->resolveCursoObjetivoIdsForOferta($oferta, $cursoActual, $oferta->grupos);
+
+        $alumnosConPracticaIds = Practica::alumnoIdsConPracticaEnCurso(
+            $cursoObjetivoIds,
+            array_unique(array_merge($alumnosGruposIds, array_map('intval', $selectedIds)))
+        );
+
         // Alumnos previamente asignados o con solicitud (aceptado o pendiente) para evitar reenviarles correos
         $alumnosYaAsignadosIds = SolicitudPractica::where('oferta_id', $oferta->id)
             ->whereIn('estado', ['aceptado', 'pendiente'])
             ->pluck('alumno_id')
             ->toArray();
 
-        // Retirar a los alumnos que antes estaban asignados pero han sido desmarcados
-        if (!empty($alumnosGruposIds)) {
+        // Retirar a los alumnos elegibles que antes estaban asignados pero han sido desmarcados (excluyendo los que ya tienen práctica en curso)
+        $alumnosGruposRetirablesIds = array_values(array_diff($alumnosGruposIds, $alumnosConPracticaIds));
+        if (!empty($alumnosGruposRetirablesIds)) {
             SolicitudPractica::where('oferta_id', $oferta->id)
-                ->whereIn('alumno_id', $alumnosGruposIds)
+                ->whereIn('alumno_id', $alumnosGruposRetirablesIds)
                 ->whereNotIn('alumno_id', $selectedIds)
                 ->whereIn('estado', ['aceptado', 'pendiente'])
                 ->update(['estado' => 'retirado']);
@@ -529,7 +549,11 @@ class OfertaPracticaController extends Controller
         $alumnos = Alumno::whereIn('id', $selectedIds)
             ->with(['user', 'grupos.linea'])
             ->get()
-            ->filter(fn($a) => $a->user && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO) && $a->puedeHacerPracticas() && $a->esElegibleParaOferta($oferta));
+            ->filter(fn($a) => $a->user
+                && $a->user->hasRole(\App\Models\User::ROLE_ALUMNO)
+                && $a->puedeHacerPracticas()
+                && $a->esElegibleParaOferta($oferta)
+                && !in_array((int) $a->id, $alumnosConPracticaIds, true));
 
         if ($alumnos->isEmpty()) {
             return back()->withErrors(['alumno_ids' => 'Selecciona al menos un alumno válido.']);
@@ -1359,5 +1383,30 @@ class OfertaPracticaController extends Controller
         $zip->close();
 
         return response()->download($tempFile, $zipFileName)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Resuelve los IDs de curso académico aplicables al filtrar alumnado elegible para una oferta.
+     *
+     * @param  iterable<int, \App\Models\Grupo>  $grupos
+     * @return array<int, int>
+     */
+    private function resolveCursoObjetivoIdsForOferta(OfertaPractica $oferta, ?\App\Models\CursoAcademico $cursoActual, iterable $grupos): array
+    {
+        if ($oferta->curso_academico_id) {
+            return [(int) $oferta->curso_academico_id];
+        }
+
+        if ($cursoActual?->id) {
+            return [(int) $cursoActual->id];
+        }
+
+        return collect($grupos)
+            ->pluck('curso_academico_id')
+            ->filter()
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
     }
 }

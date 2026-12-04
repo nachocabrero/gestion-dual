@@ -1628,5 +1628,21 @@
         "priority": 94,
         "test_count": 3,
         "notes": "Implementado y verificado: 1) Añadido Practica::lineasAlumnosParticipantes(int $maxLongitud = 50): array usando mb_strlen/mb_substr para agrupar los nombres de alumnos participantes separados por coma en múltiples líneas de máximo 50 caracteres (partiendo incluso nombres individuales excepcionales > 50 caracteres); 2) Actualizado resources/views/practicas/index.blade.php (tabla escritorio y tarjetas móviles) y resources/views/profesores/show.blade.php eliminando truncate en una sola línea sin ancho compilado y añadiendo min-w-0 + whitespace-normal + renderizado línea a línea; 3) Recompilados assets con Vite (npm run build); 4) Creada suite PracticasLineasAlumnosLimiteTest con 3 tests pasando junto a las 23 pruebas relacionadas."
+    },
+    {
+        "id": "ofertas-enviar-excluir-alumnos-con-practica-cerrada-curso",
+        "title": "Excluir en asignación de ofertas por grupos a alumnos con práctica cerrada en el curso actual",
+        "description": "Cuando se asigna alumnado a una oferta de prácticas (ofertas.enviar-form y ofertas.enviar), en el listado por grupos se excluyen automáticamente los alumnos que ya tienen una práctica formalizada/cerrada para el curso académico correspondiente (incluyendo prácticas compartidas mediante alumno_practica), conservando elegibles a quienes solo tuvieron prácticas en cursos anteriores o candidaturas abiertas.",
+        "acceptance_criteria": [
+            "Practica::alumnoIdsConPracticaEnCurso y Alumno::tienePracticaEnCurso identifican alumnos con práctica en el curso considerando alumno_id directo y tabla pivote alumno_practica",
+            "OfertaPracticaController@enviarForm excluye del listado por grupos (y de alumnosAsignadosIds) a los alumnos que ya tienen una práctica cerrada/formalizada para el curso de la oferta o curso activo",
+            "OfertaPracticaController@enviarAAlumnos impide asignar a la oferta a alumnos que ya tienen práctica en el curso y evita retirar solicitudes previas por exclusión visual",
+            "Alumnos que tuvieron prácticas en cursos anteriores o que solo figuran como candidatos en ofertas abiertas/solicitadas siguen apareciendo en el listado por grupos",
+            "Tests automatizados que verifiquen prácticas individuales, prácticas compartidas (alumno_practica), cursos anteriores y protección backend"
+        ],
+        "status": "completed",
+        "priority": 95,
+        "test_count": 3,
+        "notes": "Implementado y verificado: 1) Añadido Practica::alumnoIdsConPracticaEnCurso(...) para consultar en una sola consulta tanto practicas.alumno_id como alumno_practica por curso académico, reutilizado también en GrupoPracticaController@getAlumnosSinPractica; 2) Añadido Alumno::tienePracticaEnCurso(?int $cursoAcademicoId = null); 3) Actualizado OfertaPracticaController@enviarForm para excluir del listado por grupos (y de alumnosAsignadosIds) a alumnos con práctica cerrada/formalizada en el curso de la oferta o curso actual; 4) Actualizado OfertaPracticaController@enviarAAlumnos para impedir asignar alumnado ya en práctica en curso y evitar retirar solicitudes vinculadas; 5) Actualizado mensaje de grupo sin alumnos elegibles en resources/views/ofertas/enviar.blade.php; 6) Creada suite OfertasEnviarExcluirPracticaCerradaTest con 3 tests aprobados junto a 86 tests relacionados (351 aserciones) al 100%."
     }
 ]

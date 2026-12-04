@@ -234,6 +234,20 @@ use RegistrableCambio;
     }
 
     /**
+     * Determina si el alumno ya cuenta con una práctica formalizada en el curso académico indicado
+     * (por asignación directa en `practicas.alumno_id` o en la tabla pivote `alumno_practica`).
+     */
+    public function tienePracticaEnCurso(?int $cursoAcademicoId = null): bool
+    {
+        $cursoId = $cursoAcademicoId ?? CursoAcademico::active()->orderBy('fecha_inicio', 'desc')->first()?->id;
+        if (!$cursoId) {
+            return false;
+        }
+
+        return !empty(Practica::alumnoIdsConPracticaEnCurso($cursoId, [$this->id]));
+    }
+
+    /**
      * Determina si el alumno es elegible para una oferta de prácticas.
      * Si la oferta va dirigida exclusivamente a alumnado de 1º curso, y el alumno
      * está en 1º y en 2º de ese ciclo, no es elegible para dicha oferta.

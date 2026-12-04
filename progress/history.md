@@ -1,3 +1,20 @@
+## 2026-12-04 — Excluir en asignación de ofertas por grupos a alumnos con práctica cerrada en el curso actual
+
+- **Modelos (`app/Models/Practica.php`, `app/Models/Alumno.php`)**:
+  - Añadido `Practica::alumnoIdsConPracticaEnCurso(int|array|null $cursoAcademicoIds, iterable $alumnoIdsFiltrar = []): array`: obtiene en una consulta única los IDs de alumnos que ya tienen una práctica formalizada/cerrada para el curso indicado, contemplando tanto `practicas.alumno_id` como la relación pivote `alumno_practica`.
+  - Añadido `Alumno::tienePracticaEnCurso(?int $cursoAcademicoId = null): bool`.
+- **Controladores (`app/Http/Controllers/OfertaPracticaController.php`, `app/Http/Controllers/GrupoPracticaController.php`)**:
+  - En `OfertaPracticaController`:
+    - Añadido helper `resolveCursoObjetivoIdsForOferta` para determinar el curso aplicable de la oferta (o curso activo/grupos).
+    - En `enviarForm`: excluye del listado por grupos (y de `alumnosAsignadosIds`) a los alumnos que ya figuran en alguna práctica cerrada/formalizada en el curso correspondiente, manteniendo visibles a quienes tuvieron prácticas en cursos anteriores o candidaturas en ofertas no cerradas.
+    - En `enviarAAlumnos`: impide asignar alumnado que ya tiene práctica en curso y evita marcar como `retirado` a los excluidos del listado visual.
+  - En `GrupoPracticaController@getAlumnosSinPractica`: unificada la detección mediante `Practica::alumnoIdsConPracticaEnCurso`.
+- **Vista (`resources/views/ofertas/enviar.blade.php`)**:
+  - Ajustado el texto de grupo sin candidatos disponibles a *"Sin alumnos disponibles para asignar en este grupo."*
+- **Tests (`tests/Feature/OfertasEnviarExcluirPracticaCerradaTest.php`)**:
+  - Creados 3 tests que cubren: exclusión de alumnos en prácticas individuales (`alumno_id`) y compartidas (`alumno_practica`) del curso actual, conservación de alumnos de cursos anteriores o candidaturas abiertas, y protección backend en `ofertas.enviar`.
+  - Ejecutadas las 7 suites de asignación, ofertas y prácticas: **86 tests y 351 aserciones aprobados al 100%**.
+
 ## 2026-12-04 — Limitar a 50 caracteres por línea los alumnos participantes en gestión de prácticas
 
 - **Diagnóstico**:

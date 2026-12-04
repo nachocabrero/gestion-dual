@@ -168,7 +168,7 @@
                                                 </template>
                                             </div>
                                         </template>
-                                        <p x-show="grupo.alumnos.length === 0" class="text-xs text-gray-400 col-span-full py-2">Sin alumnos matriculados en este grupo.</p>
+                                        <p x-show="grupo.alumnos.length === 0" class="text-xs text-gray-400 col-span-full py-2">Sin alumnos disponibles para asignar en este grupo.</p>
                                     </div>
                                 </div>
                             </template>

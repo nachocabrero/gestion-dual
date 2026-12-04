@@ -154,17 +154,7 @@ class GrupoPracticaController extends Controller
         $alumnos = $grupo->alumnosEnCurso($cursoActual?->id)->with('user')->get();
 
         // Excluir los que ya tienen práctica en este curso
-        $alumnosConPracticaIds = Practica::where('curso_academico_id', $cursoActual?->id)
-            ->where(function ($q) use ($alumnos) {
-                $q->whereIn('alumno_id', $alumnos->pluck('id'))
-                  ->orWhereHas('alumnos', fn($qa) => $qa->whereIn('alumnos.id', $alumnos->pluck('id')));
-            })
-            ->with('alumnos')
-            ->get()
-            ->flatMap(fn($p) => $p->alumnos->pluck('id')->push($p->alumno_id))
-            ->filter()
-            ->unique()
-            ->toArray();
+        $alumnosConPracticaIds = Practica::alumnoIdsConPracticaEnCurso($cursoActual?->id, $alumnos->pluck('id'));
 
         $alumnos = $alumnos->reject(function ($a) use ($alumnosConPracticaIds, $grupo) {
             return in_array($a->id, $alumnosConPracticaIds)

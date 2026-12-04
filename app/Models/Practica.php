@@ -460,4 +460,56 @@ use RegistrableCambio;
     {
         return $query->where('fecha_inicio', '>', now());
     }
+
+    /**
+     * Obtiene los IDs de alumnos que ya tienen al menos una práctica formalizada en el curso académico indicado,
+     * contemplando tanto el campo directo `practicas.alumno_id` como la relación pivote `alumno_practica`.
+     *
+     * @param  int|array<int>|null  $cursoAcademicoIds
+     * @param  iterable<int>  $alumnoIdsFiltrar
+     * @return array<int>
+     */
+    public static function alumnoIdsConPracticaEnCurso(int|array|null $cursoAcademicoIds, iterable $alumnoIdsFiltrar = []): array
+    {
+        $idsFiltrar = collect($alumnoIdsFiltrar)
+            ->map(fn($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($alumnoIdsFiltrar !== [] && $idsFiltrar->isEmpty()) {
+            return [];
+        }
+
+        $cursoIds = is_array($cursoAcademicoIds)
+            ? array_values(array_unique(array_filter(array_map('intval', $cursoAcademicoIds))))
+            : ($cursoAcademicoIds !== null ? [(int) $cursoAcademicoIds] : []);
+
+        if (empty($cursoIds)) {
+            return [];
+        }
+
+        $query = static::query()->whereIn('curso_academico_id', $cursoIds);
+
+        if ($idsFiltrar->isNotEmpty()) {
+            $idsArray = $idsFiltrar->all();
+            $query->where(function ($q) use ($idsArray) {
+                $q->whereIn('alumno_id', $idsArray)
+                  ->orWhereHas('alumnos', fn($qa) => $qa->whereIn('alumnos.id', $idsArray));
+            });
+        }
+
+        $encontrados = $query->with('alumnos:id')
+            ->get()
+            ->flatMap(fn($p) => $p->alumnos->pluck('id')->push($p->alumno_id))
+            ->filter()
+            ->map(fn($id) => (int) $id)
+            ->unique();
+
+        if ($idsFiltrar->isNotEmpty()) {
+            $encontrados = $encontrados->intersect($idsFiltrar);
+        }
+
+        return $encontrados->values()->all();
+    }
 }
