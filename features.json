@@ -1612,5 +1612,21 @@
         "priority": 93,
         "test_count": 7,
         "notes": "Implementado y verificado: 1) Migración para columnas tiene_accion, accion_texto, accion_tipo y oferta_id en mensajes, y token, respuesta y respondido_at en mensaje_destinatarios; 2) Modelos Mensaje y OfertaPractica con relaciones, pivotes y helpers de estado de respuesta; 3) NotificacionService y NotificacionMailable con parámetros de acción y renderizado de botón destacado 'Acepto la propuesta de prácticas' en correo electrónico; 4) Controlador OfertaPracticaController@enviarMensajeAlumnos genera tokens únicos y asocia el comunicado a la oferta; 5) Rutas públicas /mensajes/accion/{token} con vista de confirmación mensajes.accion_confirmada e idempotencia garantizada, y ruta autenticada /mensajes/{mensaje}/responder; 6) Seguimiento en mensajes.show con desglose de respuestas y acceso al profesor remitente; 7) Vista ofertas.show con selector en modal, badge 'Propuesta aceptada' para candidatos y bloque de comunicaciones; 8) Creada suite Feature MensajesInteractivosAceptacionPracticasTest con 7 tests y 43 aserciones pasando al 100%, junto a toda la batería de mensajería y notificaciones."
+    },
+    {
+        "id": "practicas-index-lineas-alumnos-max-50-caracteres",
+        "title": "Limitar a 50 caracteres por línea los alumnos participantes en gestión de prácticas",
+        "description": "Evita el crecimiento horizontal excesivo en la vista de gestión de prácticas (practicas.index) cuando participan muchos alumnos, dividiendo el listado de alumnos participantes en múltiples líneas donde ninguna supera los 50 caracteres y recompilando los estilos Tailwind.",
+        "acceptance_criteria": [
+            "Practica::lineasAlumnosParticipantes(50) divide los nombres de los alumnos participantes en líneas de máximo 50 caracteres (UTF-8)",
+            "Incluso si un nombre individual superase los 50 caracteres, se parte en líneas de máximo 50 caracteres",
+            "En resources/views/practicas/index.blade.php (tabla escritorio y tarjetas móviles) cada línea de alumnos participantes no supera los 50 caracteres y no fuerza expansión horizontal",
+            "Assets de frontend compilados con Vite para asegurar las clases CSS de ancho/contenedor",
+            "Tests automatizados unitarios y Feature que verifiquen el límite estricto de 50 caracteres por línea"
+        ],
+        "status": "completed",
+        "priority": 94,
+        "test_count": 3,
+        "notes": "Implementado y verificado: 1) Añadido Practica::lineasAlumnosParticipantes(int $maxLongitud = 50): array usando mb_strlen/mb_substr para agrupar los nombres de alumnos participantes separados por coma en múltiples líneas de máximo 50 caracteres (partiendo incluso nombres individuales excepcionales > 50 caracteres); 2) Actualizado resources/views/practicas/index.blade.php (tabla escritorio y tarjetas móviles) y resources/views/profesores/show.blade.php eliminando truncate en una sola línea sin ancho compilado y añadiendo min-w-0 + whitespace-normal + renderizado línea a línea; 3) Recompilados assets con Vite (npm run build); 4) Creada suite PracticasLineasAlumnosLimiteTest con 3 tests pasando junto a las 23 pruebas relacionadas."
     }
 ]

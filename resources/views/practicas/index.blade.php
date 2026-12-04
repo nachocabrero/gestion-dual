@@ -91,15 +91,17 @@
                     <tr>
                         <td>
                             @if($practica->alumnos && $practica->alumnos->count() > 1)
-                            <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0" title="Práctica de varios alumnos ({{ $practica->alumnos->count() }})">
+                            <div class="flex items-start gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-bold text-xs shadow-sm shrink-0 mt-0.5" title="Práctica de varios alumnos ({{ $practica->alumnos->count() }})">
                                     {{ $practica->alumnos->count() }}
                                 </div>
-                                <div>
+                                <div class="min-w-0">
                                     <span class="font-bold text-slate-900 text-sm block">Varios alumnos ({{ $practica->alumnos->count() }})</span>
-                                    <span class="text-xs text-slate-500 block truncate max-w-[220px]" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
-                                        {{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}
-                                    </span>
+                                    <div class="text-xs text-slate-500 leading-snug mt-0.5 space-y-0.5 whitespace-normal" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
+                                        @foreach($practica->lineasAlumnosParticipantes(50) as $lineaAlumnos)
+                                            <span class="block">{{ $lineaAlumnos }}</span>
+                                        @endforeach
+                                    </div>
                                 </div>
                             </div>
                             @else
@@ -107,7 +109,7 @@
                                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-sm shrink-0">
                                     {{ strtoupper(substr($practica->alumno->user->name ?? 'A', 0, 1)) }}
                                 </div>
-                                <span class="font-bold text-slate-900 text-sm">{{ $practica->alumno->user->name ?? 'Alumno eliminado' }}</span>
+                                <span class="font-bold text-slate-900 text-sm whitespace-normal">{{ $practica->alumno->user->name ?? 'Alumno eliminado' }}</span>
                             </div>
                             @endif
                         </td>
@@ -179,11 +181,13 @@
             <div class="stitch-card p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     @if($practica->alumnos && $practica->alumnos->count() > 1)
-                    <div>
+                    <div class="min-w-0 pr-2">
                         <h4 class="font-bold text-slate-900 text-sm">Varios alumnos ({{ $practica->alumnos->count() }})</h4>
-                        <p class="text-xs text-slate-500 truncate max-w-[200px]" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
-                            {{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}
-                        </p>
+                        <div class="text-xs text-slate-500 leading-snug mt-0.5 space-y-0.5 whitespace-normal" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
+                            @foreach($practica->lineasAlumnosParticipantes(50) as $lineaAlumnos)
+                                <span class="block">{{ $lineaAlumnos }}</span>
+                            @endforeach
+                        </div>
                     </div>
                     @else
                     <h4 class="font-bold text-slate-900 text-sm">{{ $practica->alumno->user->name ?? 'Alumno' }}</h4>

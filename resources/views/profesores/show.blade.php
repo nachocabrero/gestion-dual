@@ -186,15 +186,17 @@
                             <tr class="hover:bg-slate-50/80 transition-colors">
                                 <td class="p-3 font-semibold text-slate-900">
                                     @if($practica->alumnos && $practica->alumnos->count() > 1)
-                                    <div class="flex items-center gap-2">
-                                        <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                                    <div class="flex items-start gap-2">
+                                        <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                                             {{ $practica->alumnos->count() }}
                                         </div>
-                                        <div>
+                                        <div class="min-w-0">
                                             <span class="block text-xs font-bold">Varios alumnos ({{ $practica->alumnos->count() }})</span>
-                                            <span class="block text-[11px] text-slate-500 truncate max-w-[180px]" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
-                                                {{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}
-                                            </span>
+                                            <div class="text-[11px] text-slate-500 leading-snug space-y-0.5 whitespace-normal" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
+                                                @foreach($practica->lineasAlumnosParticipantes(50) as $lineaAlumnos)
+                                                    <span class="block">{{ $lineaAlumnos }}</span>
+                                                @endforeach
+                                            </div>
                                         </div>
                                     </div>
                                     @else
@@ -300,15 +302,17 @@
                                 <tr class="hover:bg-slate-50/80 transition-colors">
                                     <td class="p-3 font-semibold text-slate-900">
                                         @if($practica->alumnos && $practica->alumnos->count() > 1)
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0">
+                                        <div class="flex items-start gap-2">
+                                            <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                                                 {{ $practica->alumnos->count() }}
                                             </div>
-                                            <div>
+                                            <div class="min-w-0">
                                                 <span class="block text-xs font-bold">Varios alumnos ({{ $practica->alumnos->count() }})</span>
-                                                <span class="block text-[11px] text-slate-500 truncate max-w-[180px]" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
-                                                    {{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}
-                                                </span>
+                                                <div class="text-[11px] text-slate-500 leading-snug space-y-0.5 whitespace-normal" title="{{ $practica->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ') }}">
+                                                    @foreach($practica->lineasAlumnosParticipantes(50) as $lineaAlumnos)
+                                                        <span class="block">{{ $lineaAlumnos }}</span>
+                                                    @endforeach
+                                                </div>
                                             </div>
                                         </div>
                                         @else

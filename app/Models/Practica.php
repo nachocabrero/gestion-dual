@@ -247,6 +247,88 @@ use RegistrableCambio;
     }
 
     /**
+     * Divide el listado de alumnos participantes en líneas que no superen $maxLongitud caracteres.
+     *
+     * @return array<int, string>
+     */
+    public function lineasAlumnosParticipantes(int $maxLongitud = 50): array
+    {
+        $maxLongitud = max(1, $maxLongitud);
+
+        $alumnos = $this->relationLoaded('alumnos')
+            ? $this->alumnos
+            : $this->alumnos()->with('user')->get();
+
+        $nombres = $alumnos
+            ->map(fn($a) => preg_replace('/\s+/u', ' ', trim((string) ($a->user?->name ?? ''))))
+            ->filter(fn($n) => $n !== '')
+            ->values()
+            ->all();
+
+        if (empty($nombres) && $this->alumno?->user?->name) {
+            $nombreDirecto = preg_replace('/\s+/u', ' ', trim((string) $this->alumno->user->name));
+            if ($nombreDirecto !== '') {
+                $nombres = [$nombreDirecto];
+            }
+        }
+
+        if (empty($nombres)) {
+            return [];
+        }
+
+        $total = count($nombres);
+        $tokens = [];
+        foreach ($nombres as $idx => $nombre) {
+            $tokens[] = ($idx < $total - 1) ? ($nombre . ',') : $nombre;
+        }
+
+        $lineas = [];
+        $lineaActual = '';
+
+        foreach ($tokens as $token) {
+            if ($lineaActual !== '' && mb_strlen($lineaActual . ' ' . $token) <= $maxLongitud) {
+                $lineaActual .= ' ' . $token;
+                continue;
+            }
+
+            if ($lineaActual !== '') {
+                $lineas[] = $lineaActual;
+                $lineaActual = '';
+            }
+
+            if (mb_strlen($token) <= $maxLongitud) {
+                $lineaActual = $token;
+                continue;
+            }
+
+            // Si un nombre individual supera el límite, partir por palabras/caracteres sin exceder $maxLongitud
+            foreach (explode(' ', $token) as $palabra) {
+                if ($lineaActual !== '' && mb_strlen($lineaActual . ' ' . $palabra) <= $maxLongitud) {
+                    $lineaActual .= ' ' . $palabra;
+                    continue;
+                }
+
+                if ($lineaActual !== '') {
+                    $lineas[] = $lineaActual;
+                    $lineaActual = '';
+                }
+
+                while (mb_strlen($palabra) > $maxLongitud) {
+                    $lineas[] = mb_substr($palabra, 0, $maxLongitud);
+                    $palabra = mb_substr($palabra, $maxLongitud);
+                }
+                $lineaActual = $palabra;
+            }
+        }
+
+        if ($lineaActual !== '') {
+            $lineas[] = $lineaActual;
+        }
+
+        return $lineas;
+    }
+
+    /**
      * Oferta asociada.
      */
     public function oferta(): BelongsTo

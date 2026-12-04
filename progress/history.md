@@ -1,3 +1,16 @@
+## 2026-12-04 — Limitar a 50 caracteres por línea los alumnos participantes en gestión de prácticas
+
+- **Diagnóstico**:
+  - En `resources/views/practicas/index.blade.php` (y `resources/views/profesores/show.blade.php`), el bloque de alumnos participantes usaba `truncate` (`white-space: nowrap`) con `max-w-[220px]` dentro de un contenedor flex sin `min-w-0`, además de que el bundle CSS compilado en `public/build` no incluía la clase arbitraria `max-w-[220px]`. Como resultado, cuando participaban muchos alumnos, la cadena de nombres crecía en una sola línea horizontal ensanchando la columna y la tabla completa.
+- **Modelo (`app/Models/Practica.php`)**:
+  - Añadido `lineasAlumnosParticipantes(int $maxLongitud = 50): array`: distribuye los nombres de todos los alumnos participantes separados por comas en líneas consecutivas de hasta 50 caracteres (UTF-8 con `mb_strlen`/`mb_substr`), garantizando que ninguna línea supere los 50 caracteres incluso ante nombres individuales largos.
+- **Vistas y Assets (`resources/views/practicas/index.blade.php`, `resources/views/profesores/show.blade.php`)**:
+  - Sustituido el texto truncado en una línea por renderizado multilínea controlado mediante `$practica->lineasAlumnosParticipantes(50)` con `min-w-0` y `whitespace-normal` en tabla escritorio y tarjetas móviles.
+  - Recompilado frontend con `npm run build` y limpiada caché de vistas.
+- **Tests (`tests/Feature/PracticasLineasAlumnosLimiteTest.php`)**:
+  - Añadidos 3 tests que validan el límite estricto de 50 caracteres por línea con múltiples alumnos, nombres individuales largos y renderizado en `practicas.index`.
+  - Verificadas 23 pruebas (150 aserciones) en las suites `PracticasLineasAlumnosLimiteTest`, `PracticasMultiplesAlumnosTest`, `ProfesorPerfilEmpresasPracticasTest` y `DashboardMetricasPracticasGruposTest` pasando al 100%.
+
 ## 2026-11-26 — Botón interactivo de confirmación y aceptación en mensajes a alumnado de ofertas de prácticas
 
 - **Base de datos (`database/migrations/2026_11_26_180000_add_interactive_action_fields_to_mensajes_tables.php`)**:
