@@ -171,9 +171,10 @@ class GrupoPracticaController extends Controller
             $criterioOrden = 'nombre';
         }
 
-        // Cargar solicitudes aceptadas en batch
+        // Cargar solicitudes aceptadas en batch (excluyendo ofertas ya cerradas)
         $solicitudesAceptadas = SolicitudPractica::whereIn('alumno_id', $alumnos->pluck('id'))
             ->where('estado', 'aceptado')
+            ->whereHas('oferta', fn($q) => $q->where('estado', '!=', OfertaPractica::ESTADO_CERRADA))
             ->with('oferta.empresa')
             ->get()
             ->groupBy('alumno_id');

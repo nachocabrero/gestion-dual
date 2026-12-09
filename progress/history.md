@@ -1,3 +1,18 @@
+## 2026-12-09 — Salida automática de candidatos no asignados al cerrar una oferta de prácticas
+
+- **Modelo (`app/Models/OfertaPractica.php`)**:
+  - Implementado `desasignarCandidatosNoAsignados(OfertaPractica $oferta): void`: obtiene los alumnos que cuentan con práctica formalizada vinculada a esa oferta (por `practicas.alumno_id` o `alumno_practica`) y actualiza a `estado = 'rechazado'` cualquier solicitud pendiente o aceptada del resto de candidatos no asignados.
+  - Invocado automáticamente en `booted()` (`static::updated`) inmediatamente después de `NotificacionService::ofertaCerrada($oferta)`, asegurando que los implicados reciban su notificación de cierre y los no seleccionados salgan de la oferta independientemente de si se cerró por formalización, creación directa de práctica o edición manual.
+- **Controladores y Modelos relacionados (`PracticaController`, `GrupoPracticaController`, `DashboardController`, `AlumnoController`, `Alumno`)**:
+  - `PracticaController@store`: corregido el cierre automático de ofertas vinculadas para contabilizar plazas cubiertas mediante prácticas reales creadas (`Practica`) en lugar de preselecciones (`SolicitudPractica`), evitando cierres prematuros y activando la limpieza al completarse las plazas.
+  - Añadido filtro defensivo excluyendo ofertas en estado `cerrada` al consultar opciones/propuestas del alumno en `GrupoPracticaController@getAlumnosSinPractica`, `DashboardController@index`, `AlumnoController@index` y accesores `propuesta_practica` / `empresa_segundo` de `Alumno`.
+- **Migración y Saneamiento (`database/migrations/2026_12_09_190000_close_unassigned_solicitudes_on_closed_ofertas.php`)**:
+  - Saneadas las solicitudes de ofertas cerradas previamente en base de datos (`#3220` EMPETEL SERVICIOS SL y `#687` Servicopy), quedando 0 ofertas cerradas con candidatos no asignados activos.
+  - Actualizada compatibilidad SQLite en `database/migrations/2026_10_22_092500_update_ofertas_practicas_estados.php` para ejecución aislada de tests.
+- **Tests (`tests/Feature/OfertaCerradaDesasignarCandidatosTest.php`)**:
+  - Creados 3 tests verificando cierre vía `practicas.store`, conteo por plazas cubiertas reales, cierre manual vía `ofertas.update`, conservación de notificaciones y desaparición de las ofertas cerradas como opciones en `practicas.grupos.show` y modelo `Alumno`.
+  - Ejecutadas las 7 suites relacionadas en SQLite aislado: **45 tests y 251 aserciones aprobados al 100%**.
+
 ## 2026-12-09 — Integración completa de comunicaciones profesor-empresa en auditoría y filtros del panel de cambios
 
 - **Auditoría (`app/Traits/RegistrableCambio.php`)**:

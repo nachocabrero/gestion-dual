@@ -1661,5 +1661,22 @@
         "priority": 96,
         "test_count": 2,
         "notes": "Implementado y verificado: 1) RegistrableCambio ahora incluye instantánea `despues` al crear registros, descripción contextual con empresa en ComunicacionEmpresa (creación y borrado), y formato limpio para fechas DateTimeInterface evitando el volcado Carbon::__set_state; 2) CambioController@index añade ComunicacionEmpresa y CalendarioPractica a $tiposRegistrable, incluye en el filtro de usuarios a todo el profesorado/usuarios con actividad en auditoría, habilita búsqueda por nombre de usuario, aplica eager loading morphWith para mostrar el nombre de empresa en la tabla y conserva filtros con withQueryString(); 3) Corregido bug en resources/views/admin/cambios/show.blade.php ($cambio->usuario->name en lugar de ->nombre); 4) Guardada compatibilidad SQLite en migración 2026_11_23_230000 para ejecutar pruebas en entorno aislado; 5) Creada suite AuditoriaComunicacionesEmpresaTest con 2 tests y verificados junto a CambioHistorialTest (14 tests, 54 aserciones) y ComunicacionEmpresaTest (19 tests, 88 aserciones) al 100%."
+    },
+    {
+        "id": "oferta-cerrada-desasignar-candidatos-no-asignados",
+        "title": "Al cerrar una oferta de prácticas salen los candidatos no asignados y dejan de mostrarse como opciones",
+        "description": "Garantiza que cuando una oferta de prácticas se cierra por cualquier vía (formalización, creación de práctica directa o edición manual a estado 'cerrada'), los candidatos que no hayan sido asignados a una práctica de esa oferta salgan automáticamente de ella, evitando que sigan apareciendo como opciones en prácticas por grupo, listado de alumnos o panel principal.",
+        "acceptance_criteria": [
+            "OfertaPractica::desasignarCandidatosNoAsignados marca como no seleccionados (estado 'rechazado') a todos los candidatos pendientes/aceptados que no tengan práctica creada en la oferta al pasar esta a estado 'cerrada'",
+            "En OfertaPractica::booted, primero se notifica el cierre a los implicados y después se ejecuta desasignarCandidatosNoAsignados",
+            "En PracticaController@store, el cierre automático de oferta al cubrir plazas cuenta alumnos con práctica vinculada (no preselecciones) y desasigna a los no seleccionados",
+            "GrupoPracticaController, DashboardController, AlumnoController y Alumno excluyen ofertas en estado 'cerrada' de las opciones/propuestas activas del alumno",
+            "Migración de saneamiento para limpiar candidatos no asignados en ofertas ya cerradas previamente",
+            "Tests automatizados que cubran cierre vía practicas.store, edición manual y formalización, y su desaparición como opciones en practicas.grupos.show y alumnos.index"
+        ],
+        "status": "completed",
+        "priority": 97,
+        "test_count": 3,
+        "notes": "Implementado y verificado: 1) Añadido OfertaPractica::desasignarCandidatosNoAsignados(OfertaPractica) invocado automáticamente en el hook updated tras ofertaCerrada() cada vez que una oferta pasa a estado 'cerrada'; 2) Corregido PracticaController@store para contar alumnos con práctica formalizada vinculada a la oferta en lugar de solicitudes preseleccionadas antes de auto-cerrar la oferta; 3) Añadido filtro de exclusión de ofertas cerradas en GrupoPracticaController, DashboardController, AlumnoController y modelo Alumno; 4) Creada y ejecutada migración 2026_12_09_190000_close_unassigned_solicitudes_on_closed_ofertas saneando las 2 ofertas cerradas existentes con candidatos no asignados activos (#3220 EMPETEL SERVICIOS SL y #687 Servicopy); 5) Añadida compatibilidad SQLite en migración 2026_10_22_092500; 6) Creada suite OfertaCerradaDesasignarCandidatosTest (3 tests) y verificadas 45 pruebas (251 aserciones) en las suites relacionadas al 100% en entorno SQLite aislado."
     }
 ]

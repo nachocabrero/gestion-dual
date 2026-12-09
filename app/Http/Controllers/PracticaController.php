@@ -280,11 +280,15 @@ class PracticaController extends Controller
                     \App\Models\OfertaPractica::desasignarAlumnoDeOtrasOfertas((int) $aId, (int) $oferta->id);
                 }
 
-                $plazasAsignadas = \App\Models\SolicitudPractica::where('oferta_id', $oferta->id)
-                    ->where('estado', 'aceptado')
+                $plazasFormalizadas = Practica::where('oferta_id', $oferta->id)
+                    ->with('alumnos:id')
+                    ->get()
+                    ->flatMap(fn($p) => $p->alumnos->pluck('id')->push($p->alumno_id))
+                    ->filter()
+                    ->unique()
                     ->count();
 
-                if ($plazasAsignadas >= $oferta->num_alumnos) {
+                if ($plazasFormalizadas >= $oferta->num_alumnos) {
                     $oferta->update(['estado' => 'cerrada']);
                 }
             }

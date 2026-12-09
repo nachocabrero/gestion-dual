@@ -314,11 +314,13 @@ use RegistrableCambio;
         if ($this->relationLoaded('solicitudesPracticas')) {
             return $this->solicitudesPracticas
                 ->whereIn('estado', ['aceptado', 'pendiente'])
+                ->filter(fn($s) => $s->oferta && $s->oferta->estado !== OfertaPractica::ESTADO_CERRADA)
                 ->first();
         }
 
         return $this->solicitudesPracticas()
             ->whereIn('estado', ['aceptado', 'pendiente'])
+            ->whereHas('oferta', fn($q) => $q->where('estado', '!=', OfertaPractica::ESTADO_CERRADA))
             ->with('oferta.empresa')
             ->latest('created_at')
             ->first();
@@ -350,10 +352,11 @@ use RegistrableCambio;
             }
         }
 
-        // 2. Solicitud de oferta de prácticas aceptada
+        // 2. Solicitud de oferta de prácticas aceptada (no cerrada)
         if ($this->relationLoaded('solicitudesPracticas')) {
             $solicitud = $this->solicitudesPracticas
                 ->where('estado', 'aceptado')
+                ->filter(fn($s) => $s->oferta && $s->oferta->estado !== OfertaPractica::ESTADO_CERRADA)
                 ->first();
             if ($solicitud && $solicitud->oferta && $solicitud->oferta->empresa) {
                 return $solicitud->oferta->empresa->nombre;
@@ -361,6 +364,7 @@ use RegistrableCambio;
         } else {
             $solicitud = $this->solicitudesPracticas()
                 ->where('estado', 'aceptado')
+                ->whereHas('oferta', fn($q) => $q->where('estado', '!=', OfertaPractica::ESTADO_CERRADA))
                 ->with('oferta.empresa')
                 ->latest('created_at')
                 ->first();

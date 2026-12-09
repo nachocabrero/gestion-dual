@@ -60,6 +60,7 @@ class DashboardController extends Controller
 
             $solicitudesAceptadas = SolicitudPractica::whereIn('alumno_id', $allAlumnoIds)
                 ->where('estado', 'aceptado')
+                ->whereHas('oferta', fn($q) => $q->where('estado', '!=', \App\Models\OfertaPractica::ESTADO_CERRADA))
                 ->pluck('alumno_id');
 
             // Cargar prácticas vinculadas por alumno_id o a través de la tabla pivote alumno_practica (prácticas compartidas)

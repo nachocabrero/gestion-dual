@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "oferta-cerrada-desasignar-candidatos-no-asignados",
         "admin-cambios-auditoria-comunicaciones-y-filtros",
         "ofertas-enviar-excluir-alumnos-con-practica-cerrada-curso",
         "practicas-index-lineas-alumnos-max-50-caracteres",
@@ -102,6 +103,7 @@
         "oferta-descarga-cvs"
     ],
     "completed_tasks": [
+        "limpiar-candidatos-no-asignados-al-cerrar-oferta",
         "auditoria-comunicaciones-y-filtros-cambios",
         "excluir-alumnos-practica-cerrada-listado-grupos",
         "limitar-lineas-alumnos-50-caracteres",

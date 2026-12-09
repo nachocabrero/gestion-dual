@@ -68,6 +68,7 @@ use RegistrableCambio;
         static::updated(function (OfertaPractica $oferta) {
             if ($oferta->wasChanged('estado') && $oferta->estado === self::ESTADO_CERRADA) {
                 app(\App\Services\NotificacionService::class)->ofertaCerrada($oferta);
+                static::desasignarCandidatosNoAsignados($oferta);
             }
         });
     }
@@ -301,5 +302,35 @@ use RegistrableCambio;
                 }
             }
         }
+    }
+
+    /**
+     * Marca como no seleccionados ('rechazado') a todos los candidatos de una oferta cerrada
+     * que no cuenten con una práctica formalizada vinculada a esa oferta, evitando que sigan
+     * figurando dentro de la oferta o como opciones asignadas en su seguimiento.
+     */
+    public static function desasignarCandidatosNoAsignados(OfertaPractica $oferta): void
+    {
+        $alumnosConPracticaIds = Practica::where('oferta_id', $oferta->id)
+            ->with('alumnos:id')
+            ->get()
+            ->flatMap(fn($p) => $p->alumnos->pluck('id')->push($p->alumno_id))
+            ->filter()
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $query = SolicitudPractica::where('oferta_id', $oferta->id)
+            ->whereIn('estado', ['pendiente', 'aceptado']);
+
+        if (!empty($alumnosConPracticaIds)) {
+            $query->whereNotIn('alumno_id', $alumnosConPracticaIds);
+        }
+
+        $query->update([
+            'estado' => 'rechazado',
+            'motivo_rechazo' => 'Oferta de prácticas cerrada sin asignación para el alumno',
+        ]);
     }
 }
