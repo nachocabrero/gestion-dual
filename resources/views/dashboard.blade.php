@@ -225,7 +225,8 @@
                         @php
                             $grupo = $stat['grupo'];
                             $total = $stat['total_alumnos'];
-                            $conOferta = $stat['con_oferta'];
+                            $conCandidatura = $stat['con_candidatura'] ?? $stat['con_oferta'];
+                            $faltanPorEmpresa = $stat['faltan_por_empresa'] ?? $total;
                             $conPractica = $stat['con_practica'];
                         @endphp
                         <div class="p-4 rounded-2xl border border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-[#0048FE] hover:shadow-sm transition-all space-y-3">
@@ -271,16 +272,17 @@
                                     </div>
                                 </div>
 
-                                <!-- 2. Con oferta de prácticas asignada -->
-                                <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3">
+                                <!-- 2. Con alguna candidatura sobre alumnado pendiente de empresa -->
+                                <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3"
+                                     title="Con alguna candidatura activa / Alumnado elegible que falta por tener empresa asignada (excluye no elegibles en este grupo y con práctica creada)">
                                     <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                                     </div>
                                     <div>
-                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block leading-tight">Con oferta asignada</span>
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block leading-tight">Con alguna candidatura</span>
                                         <span class="text-base font-extrabold text-indigo-700 font-display leading-tight">
-                                            {{ $conOferta }}
-                                            <span class="text-[11px] font-medium text-slate-400">/ {{ $total }}</span>
+                                            {{ $conCandidatura }}
+                                            <span class="text-[11px] font-medium text-slate-400">/ {{ $faltanPorEmpresa }}</span>
                                         </span>
                                     </div>
                                 </div>

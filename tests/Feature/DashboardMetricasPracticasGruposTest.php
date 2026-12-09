@@ -266,10 +266,19 @@ class DashboardMetricasPracticasGruposTest extends TestCase
         $response->assertOk();
         $response->assertSee('2º DAW Métricas Exactas');
         $response->assertSee('Tutoría');
+        $response->assertSee('Con alguna candidatura');
+        $response->assertDontSee('Con oferta asignada');
 
         // Total alumnos: 3
-        // Con oferta: 2 / 3
+        // Con alguna candidatura / Faltan por empresa: 1 / 2 (excluye a Alumno 1 que ya tiene práctica creada)
         // Con prácticas: 1 / 3
+        $stats = $response->viewData('gruposPracticasStats');
+        $stat = $stats->firstWhere('grupo.id', $grupo->id);
+        $this->assertNotNull($stat);
+        $this->assertEquals(3, $stat['total_alumnos']);
+        $this->assertEquals(1, $stat['con_candidatura']);
+        $this->assertEquals(2, $stat['faltan_por_empresa']);
+        $this->assertEquals(1, $stat['con_practica']);
         $response->assertSee('3');
         $response->assertSee('2');
         $response->assertSee('1');
@@ -379,5 +388,146 @@ class DashboardMetricasPracticasGruposTest extends TestCase
         $this->assertNotNull($statGrupo2);
         $this->assertEquals(1, $statGrupo2['total_alumnos']);
         $this->assertEquals(1, $statGrupo2['con_practica'], 'El grupo 2 (alumno en alumno_id directo y pivote) debe tener 1 con práctica creada');
+    }
+
+    public function test_con_alguna_candidatura_excluye_alumnos_con_practica_y_no_elegibles_en_grupo(): void
+    {
+        $curso = CursoAcademico::firstOrCreate(
+            ['is_active' => true],
+            ['nombre' => '2026-2027', 'fecha_inicio' => '2026-09-01', 'fecha_fin' => '2027-06-30']
+        );
+        $familia = Familia::firstOrCreate(['codigo' => 'INF_CAND'], ['nombre' => 'Informática Cand', 'is_active' => true]);
+        $ciclo = Ciclo::firstOrCreate(['codigo' => 'DAW_CAND'], ['nombre' => 'DAW Cand', 'grado' => 'superior', 'familia_id' => $familia->id, 'is_active' => true]);
+        $linea = Linea::create(['ciclo_id' => $ciclo->id, 'nombre' => 'Mañana Cand', 'turno' => 'manana', 'is_active' => true]);
+
+        $admin = $this->createAdmin();
+
+        $grupo = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 2,
+            'nombre' => '2º DAW Candidaturas',
+            'is_active' => true,
+        ]);
+
+        // A: con candidatura + práctica creada -> NO entra en con_candidatura NI en faltan_por_empresa
+        $alumnoConPractica = $this->createAlumno('Alumno Con Practica');
+        // B: marcado no_hace_practicas_este_ano -> NO entra en con_candidatura NI en faltan_por_empresa
+        $alumnoNoHace = $this->createAlumno('Alumno No Hace');
+        $alumnoNoHace->update(['no_hace_practicas_este_ano' => true]);
+        // C: repitiendo_modulos_primero -> NO entra en faltan_por_empresa
+        $alumnoRepite = $this->createAlumno('Alumno Repite');
+        $alumnoRepite->update(['repitiendo_modulos_primero' => true]);
+        // D: elegible, sin práctica, candidatura pendiente en oferta abierta -> SI entra en ambos
+        $alumnoPendiente = $this->createAlumno('Alumno Candidatura Pendiente');
+        // E: elegible, sin práctica, candidatura aceptada en oferta abierta -> SI entra en ambos
+        $alumnoAceptado = $this->createAlumno('Alumno Candidatura Aceptada');
+        // F: elegible, sin práctica, solo oferta cerrada -> NO entra en con_candidatura, SI entra en faltan_por_empresa
+        $alumnoSoloCerrada = $this->createAlumno('Alumno Solo Cerrada');
+
+        $grupo->alumnos()->attach([
+            $alumnoConPractica->id,
+            $alumnoNoHace->id,
+            $alumnoRepite->id,
+            $alumnoPendiente->id,
+            $alumnoAceptado->id,
+            $alumnoSoloCerrada->id,
+        ], ['curso_academico_id' => $curso->id]);
+
+        $empresa = Empresa::factory()->create(['is_active' => true]);
+        $ofertaAbierta = OfertaPractica::factory()->create([
+            'empresa_id' => $empresa->id,
+            'curso_academico_id' => $curso->id,
+            'estado' => OfertaPractica::ESTADO_ABIERTA,
+        ]);
+        $ofertaCerrada = OfertaPractica::factory()->create([
+            'empresa_id' => $empresa->id,
+            'curso_academico_id' => $curso->id,
+            'estado' => OfertaPractica::ESTADO_CERRADA,
+        ]);
+
+        SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoConPractica->id, 'estado' => 'aceptado']);
+        Practica::create([
+            'alumno_id' => $alumnoConPractica->id,
+            'oferta_id' => $ofertaAbierta->id,
+            'empresa_id' => $empresa->id,
+            'curso_academico_id' => $curso->id,
+            'fecha_inicio' => '2027-03-01',
+            'fecha_fin' => '2027-06-15',
+            'horas_acumuladas' => 400,
+        ]);
+
+        SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoNoHace->id, 'estado' => 'pendiente']);
+        SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoPendiente->id, 'estado' => 'pendiente']);
+        SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoAceptado->id, 'estado' => 'aceptado']);
+        SolicitudPractica::create(['oferta_id' => $ofertaCerrada->id, 'alumno_id' => $alumnoSoloCerrada->id, 'estado' => 'aceptado']);
+
+        $response = $this->actingAs($admin)->get(route('dashboard'));
+        $response->assertOk();
+        $response->assertSee('Con alguna candidatura');
+
+        $stat = $response->viewData('gruposPracticasStats')->firstWhere('grupo.id', $grupo->id);
+        $this->assertNotNull($stat);
+        $this->assertEquals(6, $stat['total_alumnos']);
+        $this->assertEquals(1, $stat['con_practica']);
+        $this->assertEquals(3, $stat['faltan_por_empresa'], 'Solo D, E y F faltan por tener empresa en este grupo');
+        $this->assertEquals(2, $stat['con_candidatura'], 'Solo D y E tienen candidatura activa sin práctica');
+    }
+
+    public function test_alumno_en_primero_y_segundo_solo_computa_en_pendientes_de_segundo(): void
+    {
+        $curso = CursoAcademico::firstOrCreate(
+            ['is_active' => true],
+            ['nombre' => '2026-2027', 'fecha_inicio' => '2026-09-01', 'fecha_fin' => '2027-06-30']
+        );
+        $familia = Familia::firstOrCreate(['codigo' => 'INF_12'], ['nombre' => 'Informática 12', 'is_active' => true]);
+        $ciclo = Ciclo::firstOrCreate(['codigo' => 'DAW_12'], ['nombre' => 'DAW 12', 'grado' => 'superior', 'familia_id' => $familia->id, 'is_active' => true]);
+        $linea = Linea::create(['ciclo_id' => $ciclo->id, 'nombre' => 'Mañana 12', 'turno' => 'manana', 'is_active' => true]);
+
+        $admin = $this->createAdmin();
+
+        $grupoPrimero = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 1,
+            'nombre' => '1º DAW Mixto',
+            'is_active' => true,
+        ]);
+        $grupoSegundo = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 2,
+            'nombre' => '2º DAW Mixto',
+            'is_active' => true,
+        ]);
+
+        $alumnoMixto = $this->createAlumno('Alumno Mixto Primero Segundo');
+        $grupoPrimero->alumnos()->attach($alumnoMixto->id, ['curso_academico_id' => $curso->id]);
+        $grupoSegundo->alumnos()->attach($alumnoMixto->id, ['curso_academico_id' => $curso->id]);
+
+        $empresa = Empresa::factory()->create(['is_active' => true]);
+        $oferta = OfertaPractica::factory()->create([
+            'empresa_id' => $empresa->id,
+            'curso_academico_id' => $curso->id,
+            'estado' => OfertaPractica::ESTADO_ABIERTA,
+        ]);
+        SolicitudPractica::create(['oferta_id' => $oferta->id, 'alumno_id' => $alumnoMixto->id, 'estado' => 'aceptado']);
+
+        $response = $this->actingAs($admin)->get(route('dashboard'));
+        $response->assertOk();
+
+        $stats = $response->viewData('gruposPracticasStats');
+        $statPrimero = $stats->firstWhere('grupo.id', $grupoPrimero->id);
+        $statSegundo = $stats->firstWhere('grupo.id', $grupoSegundo->id);
+
+        $this->assertNotNull($statPrimero);
+        $this->assertEquals(1, $statPrimero['total_alumnos']);
+        $this->assertEquals(0, $statPrimero['faltan_por_empresa'], 'En 1º no computa como pendiente de empresa si también está en 2º');
+        $this->assertEquals(0, $statPrimero['con_candidatura']);
+
+        $this->assertNotNull($statSegundo);
+        $this->assertEquals(1, $statSegundo['total_alumnos']);
+        $this->assertEquals(1, $statSegundo['faltan_por_empresa']);
+        $this->assertEquals(1, $statSegundo['con_candidatura']);
     }
 }

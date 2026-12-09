@@ -50,7 +50,16 @@ class DashboardController extends Controller
             $grupos = $gruposQuery->with([
                 'linea.ciclo',
                 'tutor',
-                'alumnos' => fn($q) => $q->whereHas('user', fn($u) => $u->where('is_active', true))
+                'alumnos' => fn($q) => $q->whereHas('user', fn($u) => $u->where('is_active', true)),
+                'alumnos.grupos' => function ($q) use ($cursoActual) {
+                    $q->where('grupos.is_active', true)->with('linea');
+                    if ($cursoActual) {
+                        $q->where(function ($qc) use ($cursoActual) {
+                            $qc->whereNull('alumno_grupo.curso_academico_id')
+                               ->orWhere('alumno_grupo.curso_academico_id', $cursoActual->id);
+                        });
+                    }
+                },
             ])
             ->get()
             ->sortBy(fn($g) => StrSort::normalize($g->nombre))
@@ -58,10 +67,11 @@ class DashboardController extends Controller
 
             $allAlumnoIds = $grupos->flatMap->alumnos->pluck('id')->unique();
 
-            $solicitudesAceptadas = SolicitudPractica::whereIn('alumno_id', $allAlumnoIds)
-                ->where('estado', 'aceptado')
+            $alumnosConCandidaturaIds = SolicitudPractica::whereIn('alumno_id', $allAlumnoIds)
+                ->whereIn('estado', ['aceptado', 'pendiente'])
                 ->whereHas('oferta', fn($q) => $q->where('estado', '!=', \App\Models\OfertaPractica::ESTADO_CERRADA))
-                ->pluck('alumno_id');
+                ->pluck('alumno_id')
+                ->unique();
 
             // Cargar prácticas vinculadas por alumno_id o a través de la tabla pivote alumno_practica (prácticas compartidas)
             $practicasQuery = Practica::query();
@@ -80,14 +90,10 @@ class DashboardController extends Controller
                 return $p->alumnos->pluck('id')->push($p->alumno_id);
             })->filter()->unique();
 
-            $practicasConOfertaIds = $practicas->whereNotNull('oferta_id')->flatMap(function ($p) {
-                return $p->alumnos->pluck('id')->push($p->alumno_id);
-            })->filter()->unique();
-
-            $alumnosConOfertaGlobal = $solicitudesAceptadas->merge($practicasConOfertaIds)->unique()->flip();
+            $alumnosConCandidaturaGlobal = $alumnosConCandidaturaIds->flip();
             $alumnosConPracticaGlobal = $alumnosConPracticaIds->flip();
 
-            $gruposPracticasStats = $grupos->map(function ($grupo) use ($user, $alumnosConOfertaGlobal, $alumnosConPracticaGlobal) {
+            $gruposPracticasStats = $grupos->map(function ($grupo) use ($user, $alumnosConCandidaturaGlobal, $alumnosConPracticaGlobal) {
                 $alumnosDelGrupo = $grupo->alumnos->filter(function ($a) use ($grupo) {
                     return !$grupo->curso_academico_id
                         || $a->pivot->curso_academico_id === null
@@ -95,7 +101,17 @@ class DashboardController extends Controller
                 });
 
                 $totalAlumnos = $alumnosDelGrupo->count();
-                $conOferta = $alumnosDelGrupo->filter(fn($a) => $alumnosConOfertaGlobal->has($a->id))->count();
+
+                // Alumnado que falta por tener empresa asignada:
+                // se excluyen quienes no realizan prácticas en este grupo este curso y quienes ya tienen práctica creada
+                $alumnosFaltanPorEmpresa = $alumnosDelGrupo->filter(function ($a) use ($grupo, $alumnosConPracticaGlobal) {
+                    return $a->esElegibleEnGrupo($grupo) && !$alumnosConPracticaGlobal->has($a->id);
+                });
+
+                $faltanPorEmpresa = $alumnosFaltanPorEmpresa->count();
+                $conCandidatura = $alumnosFaltanPorEmpresa
+                    ->filter(fn($a) => $alumnosConCandidaturaGlobal->has($a->id))
+                    ->count();
                 $conPractica = $alumnosDelGrupo->filter(fn($a) => $alumnosConPracticaGlobal->has($a->id))->count();
                 $esTutor = (int) $grupo->tutor_id === (int) $user->id;
 
@@ -103,7 +119,9 @@ class DashboardController extends Controller
                     'grupo' => $grupo,
                     'es_tutor' => $esTutor,
                     'total_alumnos' => $totalAlumnos,
-                    'con_oferta' => $conOferta,
+                    'con_oferta' => $conCandidatura,
+                    'con_candidatura' => $conCandidatura,
+                    'faltan_por_empresa' => $faltanPorEmpresa,
                     'con_practica' => $conPractica,
                 ];
             });

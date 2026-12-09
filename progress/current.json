@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "dashboard-metricas-candidaturas-y-pendientes-empresa",
         "oferta-cerrada-desasignar-candidatos-no-asignados",
         "admin-cambios-auditoria-comunicaciones-y-filtros",
         "ofertas-enviar-excluir-alumnos-con-practica-cerrada-curso",

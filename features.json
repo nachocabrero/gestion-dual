@@ -1678,5 +1678,21 @@
         "priority": 97,
         "test_count": 3,
         "notes": "Implementado y verificado: 1) Añadido OfertaPractica::desasignarCandidatosNoAsignados(OfertaPractica) invocado automáticamente en el hook updated tras ofertaCerrada() cada vez que una oferta pasa a estado 'cerrada'; 2) Corregido PracticaController@store para contar alumnos con práctica formalizada vinculada a la oferta en lugar de solicitudes preseleccionadas antes de auto-cerrar la oferta; 3) Añadido filtro de exclusión de ofertas cerradas en GrupoPracticaController, DashboardController, AlumnoController y modelo Alumno; 4) Creada y ejecutada migración 2026_12_09_190000_close_unassigned_solicitudes_on_closed_ofertas saneando las 2 ofertas cerradas existentes con candidatos no asignados activos (#3220 EMPETEL SERVICIOS SL y #687 Servicopy); 5) Añadida compatibilidad SQLite en migración 2026_10_22_092500; 6) Creada suite OfertaCerradaDesasignarCandidatosTest (3 tests) y verificadas 45 pruebas (251 aserciones) en las suites relacionadas al 100% en entorno SQLite aislado."
+    },
+    {
+        "id": "dashboard-metricas-candidaturas-y-pendientes-empresa",
+        "title": "Métricas del dashboard: alumnado con alguna candidatura sobre pendientes de empresa",
+        "description": "Actualiza el bloque de seguimiento de prácticas por grupo en el dashboard para que la tarjeta 'Con oferta asignada' pase a mostrar 'Con alguna candidatura' sobre el alumnado que falta por tener empresa asignada, excluyendo de ambos a quienes ya tienen prácticas creadas y excluyendo del denominador a quienes no realizan prácticas en ese grupo en el curso.",
+        "acceptance_criteria": [
+            "La etiqueta 'Con oferta asignada' de dashboard.blade.php se actualiza a 'Con alguna candidatura'",
+            "El numerador con_candidatura excluye alumnado con práctica creada en el curso y alumnado no elegible en el grupo, contando solicitudes activas ('aceptado' o 'pendiente') en ofertas no cerradas",
+            "El denominador faltan_por_empresa excluye alumnado con práctica creada en el curso y alumnado no elegible en el grupo (no_hace_practicas_este_ano, repitiendo_modulos_primero y 1º+2º en grupo de 1º)",
+            "DashboardController aplica eager loading eficiente para grupos y candidaturas sin N+1",
+            "Tests automatizados que cubran alumnado con práctica creada, alumnado no elegible en el grupo, candidaturas activas y ofertas cerradas"
+        ],
+        "status": "completed",
+        "priority": 98,
+        "test_count": 3,
+        "notes": "Implementado y verificado: 1) DashboardController@index aplica eager loading de alumnos.grupos.linea para evaluar Alumno::esElegibleEnGrupo($grupo) sin N+1; 2) Calcula $alumnosFaltanPorEmpresa excluyendo al alumnado no elegible en el grupo en ese curso (no_hace_practicas_este_ano, repitiendo_modulos_primero y 1º+2º en grupo de 1º) y al alumnado que ya tiene práctica creada en el curso ($alumnosConPracticaGlobal); 3) Calcula con_candidatura sobre $alumnosFaltanPorEmpresa contando únicamente solicitudes activas ('aceptado' o 'pendiente') en ofertas no cerradas, sin mezclar prácticas ya formalizadas; 4) resources/views/dashboard.blade.php actualiza la etiqueta a 'Con alguna candidatura' mostrando {{ $conCandidatura }} / {{ $faltanPorEmpresa }}; 5) Ampliada suite DashboardMetricasPracticasGruposTest (10 tests) y ejecutadas las 3 suites relacionadas en SQLite aislado (19 tests, 129 aserciones al 100%)."
     }
 ]
