@@ -225,8 +225,9 @@
                         @php
                             $grupo = $stat['grupo'];
                             $total = $stat['total_alumnos'];
+                            $totalElegibles = $stat['total_elegibles'] ?? $total;
                             $conCandidatura = $stat['con_candidatura'] ?? $stat['con_oferta'];
-                            $faltanPorEmpresa = $stat['faltan_por_empresa'] ?? $total;
+                            $faltanPorEmpresa = $stat['faltan_por_empresa'] ?? $totalElegibles;
                             $conPractica = $stat['con_practica'];
                         @endphp
                         <div class="p-4 rounded-2xl border border-slate-200/90 bg-slate-50/50 hover:bg-white hover:border-[#0048FE] hover:shadow-sm transition-all space-y-3">
@@ -287,16 +288,17 @@
                                     </div>
                                 </div>
 
-                                <!-- 3. Con prácticas creadas -->
-                                <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3">
+                                <!-- 3. Con prácticas confirmadas -->
+                                <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3"
+                                     title="Alumnado con prácticas confirmadas / Alumnado que realiza prácticas en este grupo este curso">
                                     <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                                     </div>
                                     <div>
-                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block leading-tight">Con prácticas creadas</span>
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block leading-tight">Prácticas confirmadas</span>
                                         <span class="text-base font-extrabold text-emerald-700 font-display leading-tight">
                                             {{ $conPractica }}
-                                            <span class="text-[11px] font-medium text-slate-400">/ {{ $total }}</span>
+                                            <span class="text-[11px] font-medium text-slate-400">/ {{ $totalElegibles }}</span>
                                         </span>
                                     </div>
                                 </div>

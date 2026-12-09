@@ -418,8 +418,8 @@ class DashboardMetricasPracticasGruposTest extends TestCase
         // C: repitiendo_modulos_primero -> NO entra en faltan_por_empresa
         $alumnoRepite = $this->createAlumno('Alumno Repite');
         $alumnoRepite->update(['repitiendo_modulos_primero' => true]);
-        // D: elegible, sin práctica, candidatura pendiente en oferta abierta -> SI entra en ambos
-        $alumnoPendiente = $this->createAlumno('Alumno Candidatura Pendiente');
+        // D: elegible, sin práctica, solicitud pendiente sin asignar por profesor -> NO entra en con_candidatura, SI entra en faltan_por_empresa
+        $alumnoPendiente = $this->createAlumno('Alumno Solicitud Pendiente');
         // E: elegible, sin práctica, candidatura aceptada en oferta abierta -> SI entra en ambos
         $alumnoAceptado = $this->createAlumno('Alumno Candidatura Aceptada');
         // F: elegible, sin práctica, solo oferta cerrada -> NO entra en con_candidatura, SI entra en faltan_por_empresa
@@ -457,7 +457,7 @@ class DashboardMetricasPracticasGruposTest extends TestCase
             'horas_acumuladas' => 400,
         ]);
 
-        SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoNoHace->id, 'estado' => 'pendiente']);
+        SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoNoHace->id, 'estado' => 'aceptado']);
         SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoPendiente->id, 'estado' => 'pendiente']);
         SolicitudPractica::create(['oferta_id' => $ofertaAbierta->id, 'alumno_id' => $alumnoAceptado->id, 'estado' => 'aceptado']);
         SolicitudPractica::create(['oferta_id' => $ofertaCerrada->id, 'alumno_id' => $alumnoSoloCerrada->id, 'estado' => 'aceptado']);
@@ -465,13 +465,16 @@ class DashboardMetricasPracticasGruposTest extends TestCase
         $response = $this->actingAs($admin)->get(route('dashboard'));
         $response->assertOk();
         $response->assertSee('Con alguna candidatura');
+        $response->assertSee('Prácticas confirmadas');
+        $response->assertDontSee('Con prácticas creadas');
 
         $stat = $response->viewData('gruposPracticasStats')->firstWhere('grupo.id', $grupo->id);
         $this->assertNotNull($stat);
         $this->assertEquals(6, $stat['total_alumnos']);
+        $this->assertEquals(4, $stat['total_elegibles'], 'Excluye a los 2 no elegibles (B y C)');
         $this->assertEquals(1, $stat['con_practica']);
         $this->assertEquals(3, $stat['faltan_por_empresa'], 'Solo D, E y F faltan por tener empresa en este grupo');
-        $this->assertEquals(2, $stat['con_candidatura'], 'Solo D y E tienen candidatura activa sin práctica');
+        $this->assertEquals(1, $stat['con_candidatura'], 'Solo E tiene candidatura aceptada sin práctica (pendiente no computa)');
     }
 
     public function test_alumno_en_primero_y_segundo_solo_computa_en_pendientes_de_segundo(): void
@@ -522,11 +525,13 @@ class DashboardMetricasPracticasGruposTest extends TestCase
 
         $this->assertNotNull($statPrimero);
         $this->assertEquals(1, $statPrimero['total_alumnos']);
+        $this->assertEquals(0, $statPrimero['total_elegibles'], 'En 1º no computa como alumno que deba hacer prácticas en ese grupo si también está en 2º');
         $this->assertEquals(0, $statPrimero['faltan_por_empresa'], 'En 1º no computa como pendiente de empresa si también está en 2º');
         $this->assertEquals(0, $statPrimero['con_candidatura']);
 
         $this->assertNotNull($statSegundo);
         $this->assertEquals(1, $statSegundo['total_alumnos']);
+        $this->assertEquals(1, $statSegundo['total_elegibles']);
         $this->assertEquals(1, $statSegundo['faltan_por_empresa']);
         $this->assertEquals(1, $statSegundo['con_candidatura']);
     }

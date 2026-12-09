@@ -1,16 +1,17 @@
-## 2026-12-09 — Métricas del dashboard: alumnado con alguna candidatura sobre pendientes de empresa
+## 2026-12-09 — Métricas del dashboard: alumnado con alguna candidatura sobre pendientes de empresa y prácticas confirmadas
 
 - **Controlador (`app/Http/Controllers/DashboardController.php`)**:
   - Incorporado eager loading de `alumnos.grupos` (filtrados al curso académico activo y con relación `linea`) para evaluar `Alumno::esElegibleEnGrupo($grupo)` sin consultas N+1.
-  - Calculado `faltan_por_empresa` por cada grupo excluyendo:
-    - Alumnado no elegible para prácticas en ese grupo durante el curso (`no_hace_practicas_este_ano`, `repitiendo_modulos_primero` o alumnado matriculado en 1º y 2º del mismo ciclo cuando se calcula el grupo de 1º).
-    - Alumnado que ya tiene práctica creada/cerrada en el curso (`$alumnosConPracticaGlobal`, tanto en `practicas.alumno_id` como vía pivote `alumno_practica`).
-  - Calculado `con_candidatura` únicamente sobre el conjunto `faltan_por_empresa`, contabilizando candidaturas activas (`SolicitudPractica` con estado `aceptado` o `pendiente` en ofertas no cerradas) y dejando de incluir al alumnado que ya cuenta con práctica creada.
+  - Calculado `total_elegibles` por cada grupo excluyendo al alumnado que no realiza prácticas en ese grupo durante el curso (`no_hace_practicas_este_ano`, `repitiendo_modulos_primero` o alumnado matriculado en 1º y 2º del mismo ciclo cuando se calcula el grupo de 1º).
+  - Calculados `con_practica` y `faltan_por_empresa` sobre `$alumnosElegibles`, excluyendo en `faltan_por_empresa` a quienes ya tienen práctica confirmada en el curso (`$alumnosConPracticaGlobal`, tanto en `practicas.alumno_id` como vía pivote `alumno_practica`).
+  - Calculado `con_candidatura` únicamente sobre `$alumnosFaltanPorEmpresa`, contabilizando candidaturas asignadas/aceptadas (`SolicitudPractica` con estado `'aceptado'`) en ofertas no cerradas (excluyendo solicitudes `'pendiente'` no asignadas por profesorado y al alumnado que ya tiene práctica confirmada).
 - **Vista (`resources/views/dashboard.blade.php`)**:
-  - Actualizada la segunda tarjeta de métricas por grupo de *«Con oferta asignada»* a **«Con alguna candidatura»**, mostrando `{{ $conCandidatura }} / {{ $faltanPorEmpresa }}` (y limpiada la caché de vistas en el contenedor `ieshlanz-app`).
+  - Actualizada la segunda tarjeta de métricas por grupo a **«Con alguna candidatura»**, mostrando `{{ $conCandidatura }} / {{ $faltanPorEmpresa }}`.
+  - Actualizada la tercera tarjeta de métricas por grupo de *«Con prácticas creadas»* a **«Prácticas confirmadas»**, mostrando `{{ $conPractica }} / {{ $totalElegibles }}` (solo alumnado que realiza prácticas en ese grupo en el curso).
+  - Limpiada la caché de vistas en el contenedor `ieshlanz-app` y verificado en BD real (`2º DAW - Tarde`: `7/16` en candidaturas y `3/19` en prácticas confirmadas).
 - **Tests (`tests/Feature/DashboardMetricasPracticasGruposTest.php`)**:
   - Actualizado `test_metric_counts_accuracy` y añadidos `test_con_alguna_candidatura_excluye_alumnos_con_practica_y_no_elegibles_en_grupo` y `test_alumno_en_primero_y_segundo_solo_computa_en_pendientes_de_segundo`.
-  - Ejecutadas las suites `DashboardMetricasPracticasGruposTest`, `OfertaCerradaDesasignarCandidatosTest` y `AlumnosPrimeroYSegundoElegibilidadPracticasTest` en SQLite aislado: **19 tests y 129 aserciones aprobados al 100%**.
+  - Ejecutadas las suites `DashboardMetricasPracticasGruposTest`, `OfertaCerradaDesasignarCandidatosTest` y `AlumnosPrimeroYSegundoElegibilidadPracticasTest` en SQLite aislado: **19 tests y 134 aserciones aprobados al 100%**.
 
 ## 2026-12-09 — Salida automática de candidatos no asignados al cerrar una oferta de prácticas
 

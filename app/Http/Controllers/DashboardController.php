@@ -68,7 +68,7 @@ class DashboardController extends Controller
             $allAlumnoIds = $grupos->flatMap->alumnos->pluck('id')->unique();
 
             $alumnosConCandidaturaIds = SolicitudPractica::whereIn('alumno_id', $allAlumnoIds)
-                ->whereIn('estado', ['aceptado', 'pendiente'])
+                ->where('estado', 'aceptado')
                 ->whereHas('oferta', fn($q) => $q->where('estado', '!=', \App\Models\OfertaPractica::ESTADO_CERRADA))
                 ->pluck('alumno_id')
                 ->unique();
@@ -102,23 +102,26 @@ class DashboardController extends Controller
 
                 $totalAlumnos = $alumnosDelGrupo->count();
 
+                // Alumnado elegible que realiza prácticas en este grupo este curso
+                $alumnosElegibles = $alumnosDelGrupo->filter(fn($a) => $a->esElegibleEnGrupo($grupo));
+                $totalElegibles = $alumnosElegibles->count();
+
                 // Alumnado que falta por tener empresa asignada:
-                // se excluyen quienes no realizan prácticas en este grupo este curso y quienes ya tienen práctica creada
-                $alumnosFaltanPorEmpresa = $alumnosDelGrupo->filter(function ($a) use ($grupo, $alumnosConPracticaGlobal) {
-                    return $a->esElegibleEnGrupo($grupo) && !$alumnosConPracticaGlobal->has($a->id);
-                });
+                // alumnado elegible en este grupo este curso que aún no tiene práctica confirmada
+                $alumnosFaltanPorEmpresa = $alumnosElegibles->filter(fn($a) => !$alumnosConPracticaGlobal->has($a->id));
 
                 $faltanPorEmpresa = $alumnosFaltanPorEmpresa->count();
                 $conCandidatura = $alumnosFaltanPorEmpresa
                     ->filter(fn($a) => $alumnosConCandidaturaGlobal->has($a->id))
                     ->count();
-                $conPractica = $alumnosDelGrupo->filter(fn($a) => $alumnosConPracticaGlobal->has($a->id))->count();
+                $conPractica = $alumnosElegibles->filter(fn($a) => $alumnosConPracticaGlobal->has($a->id))->count();
                 $esTutor = (int) $grupo->tutor_id === (int) $user->id;
 
                 return [
                     'grupo' => $grupo,
                     'es_tutor' => $esTutor,
                     'total_alumnos' => $totalAlumnos,
+                    'total_elegibles' => $totalElegibles,
                     'con_oferta' => $conCandidatura,
                     'con_candidatura' => $conCandidatura,
                     'faltan_por_empresa' => $faltanPorEmpresa,

@@ -1684,15 +1684,15 @@
         "title": "Métricas del dashboard: alumnado con alguna candidatura sobre pendientes de empresa",
         "description": "Actualiza el bloque de seguimiento de prácticas por grupo en el dashboard para que la tarjeta 'Con oferta asignada' pase a mostrar 'Con alguna candidatura' sobre el alumnado que falta por tener empresa asignada, excluyendo de ambos a quienes ya tienen prácticas creadas y excluyendo del denominador a quienes no realizan prácticas en ese grupo en el curso.",
         "acceptance_criteria": [
-            "La etiqueta 'Con oferta asignada' de dashboard.blade.php se actualiza a 'Con alguna candidatura'",
-            "El numerador con_candidatura excluye alumnado con práctica creada en el curso y alumnado no elegible en el grupo, contando solicitudes activas ('aceptado' o 'pendiente') en ofertas no cerradas",
-            "El denominador faltan_por_empresa excluye alumnado con práctica creada en el curso y alumnado no elegible en el grupo (no_hace_practicas_este_ano, repitiendo_modulos_primero y 1º+2º en grupo de 1º)",
+            "La etiqueta 'Con oferta asignada' de dashboard.blade.php se actualiza a 'Con alguna candidatura' y 'Con prácticas creadas' a 'Prácticas confirmadas'",
+            "El numerador con_candidatura excluye alumnado con práctica creada en el curso, alumnado no elegible en el grupo y solicitudes 'pendiente' no asignadas, contando solicitudes 'aceptado' en ofertas no cerradas",
+            "El denominador faltan_por_empresa y el denominador de Prácticas confirmadas (total_elegibles) excluyen alumnado no elegible en el grupo (no_hace_practicas_este_ano, repitiendo_modulos_primero y 1º+2º en grupo de 1º)",
             "DashboardController aplica eager loading eficiente para grupos y candidaturas sin N+1",
-            "Tests automatizados que cubran alumnado con práctica creada, alumnado no elegible en el grupo, candidaturas activas y ofertas cerradas"
+            "Tests automatizados que cubran alumnado con práctica creada, alumnado no elegible en el grupo, solicitudes aceptado vs pendiente y ofertas cerradas"
         ],
         "status": "completed",
         "priority": 98,
         "test_count": 3,
-        "notes": "Implementado y verificado: 1) DashboardController@index aplica eager loading de alumnos.grupos.linea para evaluar Alumno::esElegibleEnGrupo($grupo) sin N+1; 2) Calcula $alumnosFaltanPorEmpresa excluyendo al alumnado no elegible en el grupo en ese curso (no_hace_practicas_este_ano, repitiendo_modulos_primero y 1º+2º en grupo de 1º) y al alumnado que ya tiene práctica creada en el curso ($alumnosConPracticaGlobal); 3) Calcula con_candidatura sobre $alumnosFaltanPorEmpresa contando únicamente solicitudes activas ('aceptado' o 'pendiente') en ofertas no cerradas, sin mezclar prácticas ya formalizadas; 4) resources/views/dashboard.blade.php actualiza la etiqueta a 'Con alguna candidatura' mostrando {{ $conCandidatura }} / {{ $faltanPorEmpresa }}; 5) Ampliada suite DashboardMetricasPracticasGruposTest (10 tests) y ejecutadas las 3 suites relacionadas en SQLite aislado (19 tests, 129 aserciones al 100%)."
+        "notes": "Implementado y verificado: 1) DashboardController@index aplica eager loading de alumnos.grupos.linea para evaluar Alumno::esElegibleEnGrupo($grupo) sin N+1; 2) Calcula $alumnosElegibles (total_elegibles) excluyendo al alumnado que no realiza prácticas en el grupo ese curso (no_hace_practicas_este_ano, repitiendo_modulos_primero y 1º+2º en grupo de 1º); 3) Calcula con_practica y faltan_por_empresa sobre $alumnosElegibles; 4) Calcula con_candidatura sobre $alumnosFaltanPorEmpresa contando únicamente solicitudes aceptadas ('aceptado') en ofertas no cerradas (sin solicitudes 'pendiente' ni alumnado con práctica confirmada); 5) resources/views/dashboard.blade.php actualiza las tarjetas a 'Con alguna candidatura' ({{ $conCandidatura }} / {{ $faltanPorEmpresa }}) y 'Prácticas confirmadas' ({{ $conPractica }} / {{ $totalElegibles }}); 6) Verificado sobre BD real en 2º DAW - Tarde: 7/16 y 3/19, y ejecutadas las 3 suites relacionadas en SQLite aislado (19 tests, 134 aserciones al 100%)."
     }
 ]
