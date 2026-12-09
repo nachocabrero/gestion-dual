@@ -12,10 +12,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        // 1. Modificar columna alumno_id en practicas para permitir nulo
-        Schema::table('practicas', function (Blueprint $table) {
-            $table->unsignedBigInteger('alumno_id')->nullable()->change();
-        });
+        // 1. Modificar columna alumno_id en practicas para permitir nulo (no compatible con ->change() en SQLite sin doctrine/dbal)
+        if (DB::getDriverName() !== 'sqlite') {
+            Schema::table('practicas', function (Blueprint $table) {
+                $table->unsignedBigInteger('alumno_id')->nullable()->change();
+            });
+        }
 
         // 2. Crear tabla pivote alumno_practica
         Schema::create('alumno_practica', function (Blueprint $table) {

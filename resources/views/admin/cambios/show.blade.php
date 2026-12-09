@@ -39,7 +39,7 @@
                             <h3 class="text-sm font-medium text-gray-500 dark:text-gray-400">Usuario</h3>
                             <p class="mt-1">
                                 @if($cambio->usuario)
-                                    {{ $cambio->usuario->nombre }} ({{ $cambio->usuario->email }})
+                                    {{ $cambio->usuario->name }} ({{ $cambio->usuario->email }})
                                 @else
                                     Sistema
                                 @endif

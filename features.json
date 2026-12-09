@@ -1644,5 +1644,22 @@
         "priority": 95,
         "test_count": 3,
         "notes": "Implementado y verificado: 1) Añadido Practica::alumnoIdsConPracticaEnCurso(...) para consultar en una sola consulta tanto practicas.alumno_id como alumno_practica por curso académico, reutilizado también en GrupoPracticaController@getAlumnosSinPractica; 2) Añadido Alumno::tienePracticaEnCurso(?int $cursoAcademicoId = null); 3) Actualizado OfertaPracticaController@enviarForm para excluir del listado por grupos (y de alumnosAsignadosIds) a alumnos con práctica cerrada/formalizada en el curso de la oferta o curso actual; 4) Actualizado OfertaPracticaController@enviarAAlumnos para impedir asignar alumnado ya en práctica en curso y evitar retirar solicitudes vinculadas; 5) Actualizado mensaje de grupo sin alumnos elegibles en resources/views/ofertas/enviar.blade.php; 6) Creada suite OfertasEnviarExcluirPracticaCerradaTest con 3 tests aprobados junto a 86 tests relacionados (351 aserciones) al 100%."
+    },
+    {
+        "id": "admin-cambios-auditoria-comunicaciones-y-filtros",
+        "title": "Integración completa de comunicaciones profesor-empresa en auditoría y filtros del panel de cambios",
+        "description": "Mejora el registro de auditoría en RegistrableCambio (incluyendo instantánea inicial en altas y formato limpio de fechas) y actualiza el panel administrativo de historial de cambios (CambioController y vistas) para filtrar por ComunicacionEmpresa, filtrar por cualquier usuario con actividad (no solo admins), conservar filtros al paginar y mostrar correctamente el nombre del autor en el detalle.",
+        "acceptance_criteria": [
+            "CambioController@index incluye App\\Models\\ComunicacionEmpresa (y App\\Models\\CalendarioPractica) en el filtro de tipo",
+            "CambioController@index permite filtrar por profesores y coordinadores con cambios registrados (no solo administradores)",
+            "CambioController@index conserva filtros en paginación (withQueryString) y busca también por nombre de usuario",
+            "RegistrableCambio guarda instantánea en `despues` al crear registros y formatea fechas DateTimeInterface de forma legible sin volcado Carbon::__set_state",
+            "resources/views/admin/cambios/show.blade.php muestra correctamente `$cambio->usuario->name` y el detalle del cambio",
+            "Tests automatizados que verifiquen creación, edición y borrado auditado de ComunicacionEmpresa y filtrado en admin.cambios"
+        ],
+        "status": "completed",
+        "priority": 96,
+        "test_count": 2,
+        "notes": "Implementado y verificado: 1) RegistrableCambio ahora incluye instantánea `despues` al crear registros, descripción contextual con empresa en ComunicacionEmpresa (creación y borrado), y formato limpio para fechas DateTimeInterface evitando el volcado Carbon::__set_state; 2) CambioController@index añade ComunicacionEmpresa y CalendarioPractica a $tiposRegistrable, incluye en el filtro de usuarios a todo el profesorado/usuarios con actividad en auditoría, habilita búsqueda por nombre de usuario, aplica eager loading morphWith para mostrar el nombre de empresa en la tabla y conserva filtros con withQueryString(); 3) Corregido bug en resources/views/admin/cambios/show.blade.php ($cambio->usuario->name en lugar de ->nombre); 4) Guardada compatibilidad SQLite en migración 2026_11_23_230000 para ejecutar pruebas en entorno aislado; 5) Creada suite AuditoriaComunicacionesEmpresaTest con 2 tests y verificados junto a CambioHistorialTest (14 tests, 54 aserciones) y ComunicacionEmpresaTest (19 tests, 88 aserciones) al 100%."
     }
 ]

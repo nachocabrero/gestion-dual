@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "admin-cambios-auditoria-comunicaciones-y-filtros",
         "ofertas-enviar-excluir-alumnos-con-practica-cerrada-curso",
         "practicas-index-lineas-alumnos-max-50-caracteres",
         "mensajes-interactivos-aceptacion-propuesta-practicas",
@@ -101,6 +102,7 @@
         "oferta-descarga-cvs"
     ],
     "completed_tasks": [
+        "auditoria-comunicaciones-y-filtros-cambios",
         "excluir-alumnos-practica-cerrada-listado-grupos",
         "limitar-lineas-alumnos-50-caracteres",
         "implementar-boton-interactivo-y-aceptacion-mensajes",

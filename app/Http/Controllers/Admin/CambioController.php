@@ -11,7 +11,14 @@ class CambioController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Cambio::with(['usuario', 'registrable'])
+        $query = Cambio::with([
+                'usuario',
+                'registrable' => function (\Illuminate\Database\Eloquent\Relations\MorphTo $morphTo) {
+                    $morphTo->morphWith([
+                        \App\Models\ComunicacionEmpresa::class => ['empresa'],
+                    ]);
+                },
+            ])
             ->orderBy('created_at', 'desc');
 
         // Filtros
@@ -31,13 +38,25 @@ class CambioController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 \App\Support\StrSort::applySearch($q, ['descripcion', 'campo'], $search);
+                $q->orWhereHas('usuario', function ($qu) use ($search) {
+                    \App\Support\StrSort::whereLike($qu, 'name', $search);
+                });
             });
         }
 
-        $cambios = $query->paginate(50);
+        $cambios = $query->paginate(50)->withQueryString();
 
-        // Opciones de filtro
-        $usuarios = User::whereJsonContains('roles', 'admin')->get(['id', 'name', 'email']);
+        // Opciones de filtro: administradores y cualquier usuario con actividad en auditoría (profesores, coordinadores, etc.)
+        $usuarioIdsConCambios = Cambio::whereNotNull('usuario_id')->distinct()->pluck('usuario_id');
+        $usuarios = User::where(function ($q) use ($usuarioIdsConCambios) {
+                $q->whereJsonContains('roles', User::ROLE_ADMIN);
+                if ($usuarioIdsConCambios->isNotEmpty()) {
+                    $q->orWhereIn('id', $usuarioIdsConCambios);
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'email']);
+
         $acciones = ['created', 'updated', 'deleted', 'estado_cambiado', 'asignado', 'anotado'];
         
         // Tipos de registrable disponibles
@@ -46,9 +65,11 @@ class CambioController extends Controller
             'App\\Models\\Alumno' => 'Alumnos',
             'App\\Models\\Profesor' => 'Profesores',
             'App\\Models\\Empresa' => 'Empresas',
+            'App\\Models\\ComunicacionEmpresa' => 'Comunicaciones Empresa',
             'App\\Models\\Convenio' => 'Convenios',
             'App\\Models\\Proyecto' => 'Proyectos',
             'App\\Models\\Practica' => 'Prácticas',
+            'App\\Models\\CalendarioPractica' => 'Calendarios Prácticas',
             'App\\Models\\OfertaPractica' => 'Ofertas',
             'App\\Models\\SolicitudPractica' => 'Solicitudes',
             'App\\Models\\Ciclo' => 'Ciclos',

@@ -1,3 +1,18 @@
+## 2026-12-09 — Integración completa de comunicaciones profesor-empresa en auditoría y filtros del panel de cambios
+
+- **Auditoría (`app/Traits/RegistrableCambio.php`)**:
+  - En evento `created`: ahora persiste instantánea completa en `despues` (`$model->toArray()`) y, para `ComunicacionEmpresa`, genera descripción descriptiva con canal y empresa (ej. *"Comunicación creada (Email) con Alten"*).
+  - En evento `deleted`: para `ComunicacionEmpresa`, genera descripción contextual con canal y empresa.
+  - En evento `updated`: añadido formateo legible para valores `DateTimeInterface` evitando volcados `Carbon::__set_state(...)` en `descripcion`, `antes` y `despues`.
+- **Panel de Auditoría (`app/Http/Controllers/Admin/CambioController.php`, `resources/views/admin/cambios/index.blade.php`, `resources/views/admin/cambios/show.blade.php`)**:
+  - Incorporados `'App\Models\ComunicacionEmpresa'` (*Comunicaciones Empresa*) y `'App\Models\CalendarioPractica'` (*Calendarios Prácticas*) al selector de tipo (`$tiposRegistrable`).
+  - Ampliado el selector de **Usuario** para incluir no solo administradores, sino también cualquier profesor o coordinador con cambios registrados en `cambios`.
+  - Añadida búsqueda por nombre de usuario en `search`, eager loading `morphWith` para mostrar la empresa asociada en las filas de `ComunicacionEmpresa`, y `->withQueryString()` en la paginación.
+  - Corregido en `resources/views/admin/cambios/show.blade.php` el campo mostrado para el autor del cambio (`$cambio->usuario->name` en lugar de `nombre`).
+- **Migraciones y Tests (`database/migrations/2026_11_23_230000_create_alumno_practica_table.php`, `tests/Feature/AuditoriaComunicacionesEmpresaTest.php`)**:
+  - Protegido `->change()` en SQLite (`DB::getDriverName() !== 'sqlite'`) para permitir pruebas completamente aisladas en SQLite sin afectar a producción.
+  - Creados 2 tests en `AuditoriaComunicacionesEmpresaTest` y verificados junto a `CambioHistorialTest` (14 tests, 54 aserciones) y `ComunicacionEmpresaTest` (19 tests, 88 aserciones) al 100% en entorno aislado.
+
 ## 2026-12-04 — Excluir en asignación de ofertas por grupos a alumnos con práctica cerrada en el curso actual
 
 - **Modelos (`app/Models/Practica.php`, `app/Models/Alumno.php`)**:

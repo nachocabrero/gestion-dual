@@ -99,6 +99,9 @@
                                         </td>
                                         <td class="px-4 py-3 text-sm text-gray-600 dark:text-gray-400">
                                             {{ class_basename($cambio->registrable_type) }} #{{ $cambio->registrable_id }}
+                                            @if($cambio->registrable_type === \App\Models\ComunicacionEmpresa::class && $cambio->registrable?->empresa)
+                                                <div class="text-xs text-slate-500">{{ $cambio->registrable->empresa->nombre }}</div>
+                                            @endif
                                         </td>
                                         <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-200">
                                             {{ $cambio->descripcion }}
