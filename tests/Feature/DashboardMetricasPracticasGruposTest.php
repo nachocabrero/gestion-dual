@@ -464,6 +464,7 @@ class DashboardMetricasPracticasGruposTest extends TestCase
 
         $response = $this->actingAs($admin)->get(route('dashboard'));
         $response->assertOk();
+        $response->assertSee('Alumnos que hacen prácticas');
         $response->assertSee('Con alguna candidatura');
         $response->assertSee('Prácticas confirmadas');
         $response->assertDontSee('Con prácticas creadas');

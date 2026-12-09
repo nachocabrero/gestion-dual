@@ -6,9 +6,10 @@
   - Calculados `con_practica` y `faltan_por_empresa` sobre `$alumnosElegibles`, excluyendo en `faltan_por_empresa` a quienes ya tienen práctica confirmada en el curso (`$alumnosConPracticaGlobal`, tanto en `practicas.alumno_id` como vía pivote `alumno_practica`).
   - Calculado `con_candidatura` únicamente sobre `$alumnosFaltanPorEmpresa`, contabilizando candidaturas asignadas/aceptadas (`SolicitudPractica` con estado `'aceptado'`) en ofertas no cerradas (excluyendo solicitudes `'pendiente'` no asignadas por profesorado y al alumnado que ya tiene práctica confirmada).
 - **Vista (`resources/views/dashboard.blade.php`)**:
+  - Actualizada la primera tarjeta de métricas por grupo de *«Alumnos»* a **«Alumnos que hacen prácticas»**, mostrando `{{ $totalElegibles }} / {{ $total }}` con el número de alumnado elegible destacado (ej. `19 / 20` en 2º DAW - Tarde).
   - Actualizada la segunda tarjeta de métricas por grupo a **«Con alguna candidatura»**, mostrando `{{ $conCandidatura }} / {{ $faltanPorEmpresa }}`.
   - Actualizada la tercera tarjeta de métricas por grupo de *«Con prácticas creadas»* a **«Prácticas confirmadas»**, mostrando `{{ $conPractica }} / {{ $totalElegibles }}` (solo alumnado que realiza prácticas en ese grupo en el curso).
-  - Limpiada la caché de vistas en el contenedor `ieshlanz-app` y verificado en BD real (`2º DAW - Tarde`: `7/16` en candidaturas y `3/19` en prácticas confirmadas).
+  - Limpiada la caché de vistas en el contenedor `ieshlanz-app` y verificado en BD real (`2º DAW - Tarde`: `19/20` alumnos que hacen prácticas, `7/16` en candidaturas y `3/19` en prácticas confirmadas).
 - **Tests (`tests/Feature/DashboardMetricasPracticasGruposTest.php`)**:
   - Actualizado `test_metric_counts_accuracy` y añadidos `test_con_alguna_candidatura_excluye_alumnos_con_practica_y_no_elegibles_en_grupo` y `test_alumno_en_primero_y_segundo_solo_computa_en_pendientes_de_segundo`.
   - Ejecutadas las suites `DashboardMetricasPracticasGruposTest`, `OfertaCerradaDesasignarCandidatosTest` y `AlumnosPrimeroYSegundoElegibilidadPracticasTest` en SQLite aislado: **19 tests y 134 aserciones aprobados al 100%**.

@@ -262,14 +262,18 @@
 
                             <!-- Métricas del grupo -->
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                                <!-- 1. Número de alumnos -->
-                                <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3">
+                                <!-- 1. Alumnos que hacen prácticas -->
+                                <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center gap-3"
+                                     title="Alumnado que realiza prácticas en este grupo este curso / Total alumnado del grupo">
                                     <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
                                     </div>
                                     <div>
-                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block leading-tight">Alumnos</span>
-                                        <span class="text-base font-extrabold text-slate-900 font-display leading-tight">{{ $total }}</span>
+                                        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block leading-tight">Alumnos que hacen prácticas</span>
+                                        <span class="text-base font-extrabold text-slate-900 font-display leading-tight">
+                                            {{ $totalElegibles }}
+                                            <span class="text-[11px] font-medium text-slate-400">/ {{ $total }}</span>
+                                        </span>
                                     </div>
                                 </div>
 
