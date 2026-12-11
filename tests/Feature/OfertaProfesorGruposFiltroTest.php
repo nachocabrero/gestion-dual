@@ -85,9 +85,135 @@ class OfertaProfesorGruposFiltroTest extends TestCase
         $response->assertOk();
         $response->assertSee('Oferta dirigida a mi grupo 1º DAW');
         $response->assertDontSee('Oferta para otro grupo 2º DAW');
-        // El selector de grupos contiene su grupo
+        // El selector de grupos ofrece por defecto Mis grupos, la opción Todos los grupos y todos los grupos del centro
+        $response->assertSee('Mis grupos (Por defecto)');
+        $response->assertSee('Todos los grupos (Cualquiera)');
         $response->assertSee('1º DAW mañana');
-        $response->assertDontSee('2º DAW mañana');
+        $response->assertSee('2º DAW mañana');
+    }
+
+    public function test_profesor_puede_seleccionar_ver_ofertas_de_cualquier_grupo_o_grupo_ajeno(): void
+    {
+        $curso = CursoAcademico::firstOrCreate(
+            ['is_active' => true],
+            ['nombre' => '2026-2027', 'fecha_inicio' => '2026-09-01', 'fecha_fin' => '2027-06-30']
+        );
+
+        $familia = Familia::firstOrCreate(['codigo' => 'INF'], ['nombre' => 'Informática', 'is_active' => true]);
+        $ciclo = Ciclo::firstOrCreate(['codigo' => 'DAW'], ['nombre' => 'DAW', 'grado' => 'superior', 'familia_id' => $familia->id, 'is_active' => true]);
+        $linea = Linea::create(['ciclo_id' => $ciclo->id, 'nombre' => 'Mañana', 'turno' => 'manana', 'is_active' => true]);
+
+        $grupoProfesor = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 1,
+            'nombre' => '1º DAW mañana',
+            'is_active' => true,
+        ]);
+
+        $grupoOtro = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 2,
+            'nombre' => '2º DAW mañana',
+            'is_active' => true,
+        ]);
+
+        $profesorUser = User::factory()->create([
+            'roles' => [User::ROLE_PROFESOR],
+            'consent_rgpd' => true,
+        ]);
+        $profesor = Profesor::create([
+            'user_id' => $profesorUser->id,
+            'especialidad' => 'Informática',
+        ]);
+        $profesor->gruposImpartidos()->attach($grupoProfesor->id);
+
+        $empresa = Empresa::factory()->create();
+
+        $ofertaMia = OfertaPractica::factory()->create([
+            'empresa_id' => $empresa->id,
+            'especialidad_requerida' => 'Desarrollo Web Frontend',
+            'descripcion' => 'Oferta de mi grupo 1º DAW',
+        ]);
+        $ofertaMia->grupos()->attach($grupoProfesor->id);
+
+        $ofertaAjena = OfertaPractica::factory()->create([
+            'empresa_id' => $empresa->id,
+            'especialidad_requerida' => 'Sistemas y Redes',
+            'descripcion' => 'Oferta de otro grupo 2º DAW',
+        ]);
+        $ofertaAjena->grupos()->attach($grupoOtro->id);
+
+        // Con búsqueda manteniendo mis_grupos: sigue viendo solo la de su grupo
+        $responseBusquedaMia = $this->actingAs($profesorUser)->get(route('ofertas.index', [
+            'search' => 'Oferta de',
+            'grupo_id' => 'mis_grupos',
+        ]));
+        $responseBusquedaMia->assertOk();
+        $responseBusquedaMia->assertSee('Oferta de mi grupo 1º DAW');
+        $responseBusquedaMia->assertDontSee('Oferta de otro grupo 2º DAW');
+
+        // Seleccionando 'todos': ve ofertas de cualquier grupo
+        $responseTodos = $this->actingAs($profesorUser)->get(route('ofertas.index', ['grupo_id' => 'todos']));
+        $responseTodos->assertOk();
+        $responseTodos->assertSee('Oferta de mi grupo 1º DAW');
+        $responseTodos->assertSee('Oferta de otro grupo 2º DAW');
+
+        // Seleccionando grupo_id vacío (equivalente a todos): también ve cualquier grupo
+        $responseVacio = $this->actingAs($profesorUser)->get(route('ofertas.index', ['grupo_id' => '']));
+        $responseVacio->assertOk();
+        $responseVacio->assertSee('Oferta de mi grupo 1º DAW');
+        $responseVacio->assertSee('Oferta de otro grupo 2º DAW');
+
+        // Seleccionando explícitamente el grupo ajeno: ve solo las de ese grupo
+        $responseOtro = $this->actingAs($profesorUser)->get(route('ofertas.index', ['grupo_id' => $grupoOtro->id]));
+        $responseOtro->assertOk();
+        $responseOtro->assertSee('Oferta de otro grupo 2º DAW');
+        $responseOtro->assertDontSee('Oferta de mi grupo 1º DAW');
+    }
+
+    public function test_profesor_sin_grupos_ve_cero_por_defecto_y_puede_ver_todos(): void
+    {
+        $curso = CursoAcademico::firstOrCreate(
+            ['is_active' => true],
+            ['nombre' => '2026-2027', 'fecha_inicio' => '2026-09-01', 'fecha_fin' => '2027-06-30']
+        );
+        $familia = Familia::firstOrCreate(['codigo' => 'INF'], ['nombre' => 'Informática', 'is_active' => true]);
+        $ciclo = Ciclo::firstOrCreate(['codigo' => 'SMR'], ['nombre' => 'SMR', 'grado' => 'media', 'familia_id' => $familia->id, 'is_active' => true]);
+        $linea = Linea::create(['ciclo_id' => $ciclo->id, 'nombre' => 'Mañana', 'turno' => 'manana', 'is_active' => true]);
+
+        $grupo = Grupo::create([
+            'linea_id' => $linea->id,
+            'curso_academico_id' => $curso->id,
+            'numero' => 2,
+            'nombre' => '2º SMR Mañana',
+            'is_active' => true,
+        ]);
+
+        $profesorUser = User::factory()->create([
+            'roles' => [User::ROLE_PROFESOR],
+            'consent_rgpd' => true,
+        ]);
+        Profesor::create(['user_id' => $profesorUser->id, 'especialidad' => 'Informática']);
+
+        $empresa = Empresa::factory()->create();
+        $oferta = OfertaPractica::factory()->create([
+            'empresa_id' => $empresa->id,
+            'descripcion' => 'Oferta Disponible 2º SMR',
+        ]);
+        $oferta->grupos()->attach($grupo->id);
+
+        // Por defecto sin grupos asignados no muestra ofertas, pero sí muestra el filtro
+        $responseDefault = $this->actingAs($profesorUser)->get(route('ofertas.index'));
+        $responseDefault->assertOk();
+        $responseDefault->assertDontSee('Oferta Disponible 2º SMR');
+        $responseDefault->assertSee('Todos los grupos (Cualquiera)');
+
+        // Al seleccionar ver todos los grupos, sí ve la oferta
+        $responseTodos = $this->actingAs($profesorUser)->get(route('ofertas.index', ['grupo_id' => 'todos']));
+        $responseTodos->assertOk();
+        $responseTodos->assertSee('Oferta Disponible 2º SMR');
     }
 
     public function test_profesor_puede_filtrar_por_grupo_especifico_de_sus_grupos(): void

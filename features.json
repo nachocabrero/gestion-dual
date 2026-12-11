@@ -1694,5 +1694,22 @@
         "priority": 98,
         "test_count": 3,
         "notes": "Implementado y verificado: 1) DashboardController@index aplica eager loading de alumnos.grupos.linea para evaluar Alumno::esElegibleEnGrupo($grupo) sin N+1; 2) Calcula $alumnosElegibles (total_elegibles) excluyendo al alumnado que no realiza prácticas en el grupo ese curso (no_hace_practicas_este_ano, repitiendo_modulos_primero y 1º+2º en grupo de 1º); 3) Calcula con_practica y faltan_por_empresa sobre $alumnosElegibles; 4) Calcula con_candidatura sobre $alumnosFaltanPorEmpresa contando únicamente solicitudes aceptadas ('aceptado') en ofertas no cerradas (sin solicitudes 'pendiente' ni alumnado con práctica confirmada); 5) resources/views/dashboard.blade.php actualiza las tarjetas a 'Alumnos que hacen prácticas' ({{ $totalElegibles }} / {{ $total }}), 'Con alguna candidatura' ({{ $conCandidatura }} / {{ $faltanPorEmpresa }}) y 'Prácticas confirmadas' ({{ $conPractica }} / {{ $totalElegibles }}); 6) Verificado sobre BD real en 2º DAW - Tarde (19/20, 7/16 y 3/19) y ejecutadas las suites relacionadas en SQLite aislado al 100%."
+    },
+    {
+        "id": "ofertas-profesor-filtro-mis-grupos-por-defecto-y-todos",
+        "title": "Filtro por defecto de ofertas de prácticas en grupos del profesor con opción de ver cualquier grupo",
+        "description": "Permite que el profesorado en el listado de ofertas de prácticas vea por defecto únicamente las ofertas de sus grupos asignados, pero disponga de opciones en el selector de grupo para visualizar las de cualquier grupo o un grupo específico distinto a los suyos.",
+        "acceptance_criteria": [
+            "OfertaPracticaController@index filtra por defecto por los grupos del profesor ($teacherGroupIds) cuando no se especifica otro valor de grupo_id o se selecciona 'mis_grupos'",
+            "Cuando el profesor selecciona 'todos' (o cadena vacía) en grupo_id, ve ofertas de cualquier grupo",
+            "Cuando el profesor selecciona un grupo_id concreto distinto de los suyos, ve las ofertas asociadas a ese grupo",
+            "El selector de grupos en ofertas/index.blade.php incluye 'Mis grupos (Por defecto)', 'Todos los grupos (Cualquiera)' y los grupos del centro agrupados en Mis grupos y Otros grupos",
+            "Pulsar Limpiar o navegar sin parámetros vuelve al comportamiento por defecto (mis grupos)",
+            "Tests automatizados que verifiquen vista por defecto del profesor, ver todos los grupos, seleccionar grupo ajeno y mantener búsqueda con mis grupos"
+        ],
+        "status": "completed",
+        "priority": 99,
+        "test_count": 6,
+        "notes": "Implementado y verificado: 1) OfertaPracticaController@index para profesorado (sin rol Admin/Coord) aplica por defecto grupoFiltroSeleccionado='mis_grupos' filtrando por $teacherGroupIds cuando no se pasa grupo_id o vale 'mis_grupos'; 2) Permite seleccionar 'todos' (o cadena vacía) para visualizar ofertas de cualquier grupo, o un grupo_id concreto (propio o ajeno); 3) Amplía $gruposFiltro con todos los grupos activos del centro ordenados alfabéticamente; 4) resources/views/ofertas/index.blade.php organiza el selector en 'Mis grupos (Por defecto)', 'Todos los grupos (Cualquiera)', optgroup 'Mis grupos' y optgroup 'Otros grupos', y muestra 'Limpiar' al variar del filtro por defecto; 5) Limpiada caché de vistas en contenedor ieshlanz-app y verificadas las 5 suites RefreshDatabase relacionadas en SQLite aislado (31 tests, 185 aserciones al 100%)."
     }
 ]

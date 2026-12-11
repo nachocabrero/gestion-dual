@@ -1,3 +1,18 @@
+## 2026-12-11 — Filtro de grupo por defecto en ofertas del profesor con opción de ver cualquier grupo
+
+- **Controlador (`app/Http/Controllers/OfertaPracticaController.php`)**:
+  - En `index()`, para el profesorado sin rol de Administrador ni Coordinador Dual:
+    - Por defecto (sin parámetro `grupo_id` o con `grupo_id=mis_grupos`), filtra las ofertas exclusivamente por los grupos asignados al docente (`$teacherGroupIds`).
+    - Permite seleccionar `grupo_id=todos` (o cadena vacía) para ver ofertas de cualquier grupo sin restricción por grupo docente, o seleccionar un `grupo_id` específico tanto propio como de otros grupos.
+    - Amplía `$gruposFiltro` para incluir todos los grupos activos del centro (manteniendo además `$teacherGroupIds`) para poder elegir cualquier grupo en el selector.
+- **Vista (`resources/views/ofertas/index.blade.php`)**:
+  - Actualizado el selector `<select name="grupo_id">` para profesorado con las opciones **«Mis grupos (Por defecto)»**, **«Todos los grupos (Cualquiera)»** y grupos separados en `<optgroup label="Mis grupos">` y `<optgroup label="Otros grupos">`.
+  - Ajustada la visibilidad del botón **Limpiar** para que aparezca al salir del filtro por defecto o usar búsqueda/especialidad, restableciendo al listado por defecto (`mis_grupos`) al pulsarlo.
+  - Limpiada la caché de vistas en el contenedor (`docker exec ieshlanz-app php artisan view:clear`).
+- **Tests (`tests/Feature/OfertaProfesorGruposFiltroTest.php`)**:
+  - Actualizado `test_profesor_solo_ve_ofertas_que_afectan_a_sus_grupos` y añadidos `test_profesor_puede_seleccionar_ver_ofertas_de_cualquier_grupo_o_grupo_ajeno` y `test_profesor_sin_grupos_ve_cero_por_defecto_y_puede_ver_todos`.
+  - Ejecutadas en SQLite aislado las suites `OfertaProfesorGruposFiltroTest`, `OfertaBusquedaEmpresaTest`, `OfertaCerradaDesasignarCandidatosTest`, `OfertaCoordinadorDualEditarYAsignarTest` y `BuscadorTildesYDesasignarOtrasOfertasTest`: **31 tests y 185 aserciones aprobados al 100%**.
+
 ## 2026-12-09 — Métricas del dashboard: alumnado con alguna candidatura sobre pendientes de empresa y prácticas confirmadas
 
 - **Controlador (`app/Http/Controllers/DashboardController.php`)**:

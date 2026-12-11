@@ -53,16 +53,12 @@ class OfertaPracticaController extends Controller
             $query->porEspecialidad($request->especialidad);
         }
 
-        if ($request->filled('grupo_id')) {
-            $grupoId = (int) $request->grupo_id;
-            $query->whereHas('grupos', fn($q) => $q->where('grupos.id', $grupoId));
-        }
-
         $user = auth()->user();
         $isProfesor = $user->hasRole(\App\Models\User::ROLE_PROFESOR);
         $isEmpresa = $user->hasRole(\App\Models\User::ROLE_EMPRESA);
         $isAdminOrCoord = $user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
         $teacherGroupIds = collect();
+        $grupoFiltroSeleccionado = '';
 
         if ($user->hasRole(\App\Models\User::ROLE_ALUMNO)) {
             $alumno = $user->alumno;
@@ -81,6 +77,10 @@ class OfertaPracticaController extends Controller
             } else {
                 $query->whereRaw('1 = 0');
             }
+            if ($request->filled('grupo_id') && is_numeric($request->grupo_id)) {
+                $grupoId = (int) $request->grupo_id;
+                $query->whereHas('grupos', fn($q) => $q->where('grupos.id', $grupoId));
+            }
         } elseif ($isEmpresa && ! $isAdminOrCoord && ! $isProfesor) {
             $empresa = $user->empresa;
             if ($empresa) {
@@ -93,11 +93,35 @@ class OfertaPracticaController extends Controller
             $impartidosGroupIds = $user->profesor ? $user->profesor->gruposImpartidos()->pluck('grupos.id') : collect();
             $teacherGroupIds = $tutorGrupos->merge($impartidosGroupIds)->unique()->filter()->values();
 
-            if ($teacherGroupIds->isEmpty()) {
-                $query->whereRaw('1 = 0');
+            // Por defecto el profesor ve las ofertas de sus grupos ('mis_grupos'),
+            // pero puede seleccionar 'todos' (o '') para ver cualquier grupo, o un grupo concreto.
+            if (! $request->has('grupo_id')) {
+                $grupoFiltroSeleccionado = 'mis_grupos';
             } else {
-                $query->whereHas('grupos', fn($gq) => $gq->whereIn('grupos.id', $teacherGroupIds));
+                $rawGrupo = (string) $request->input('grupo_id');
+                $grupoFiltroSeleccionado = $rawGrupo === '' ? 'todos' : $rawGrupo;
             }
+
+            if ($grupoFiltroSeleccionado === 'mis_grupos') {
+                if ($teacherGroupIds->isEmpty()) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereHas('grupos', fn($gq) => $gq->whereIn('grupos.id', $teacherGroupIds));
+                }
+            } elseif (is_numeric($grupoFiltroSeleccionado) && (int) $grupoFiltroSeleccionado > 0) {
+                $grupoId = (int) $grupoFiltroSeleccionado;
+                $query->whereHas('grupos', fn($gq) => $gq->where('grupos.id', $grupoId));
+            } elseif ($grupoFiltroSeleccionado !== 'todos') {
+                $grupoFiltroSeleccionado = 'mis_grupos';
+                if ($teacherGroupIds->isEmpty()) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->whereHas('grupos', fn($gq) => $gq->whereIn('grupos.id', $teacherGroupIds));
+                }
+            }
+        } elseif ($request->filled('grupo_id') && is_numeric($request->grupo_id)) {
+            $grupoFiltroSeleccionado = (string) (int) $request->grupo_id;
+            $query->whereHas('grupos', fn($q) => $q->where('grupos.id', (int) $grupoFiltroSeleccionado));
         }
 
         $perPage = (int) $request->input('per_page', 15);
@@ -119,14 +143,13 @@ class OfertaPracticaController extends Controller
         $especialidades = $especialidadesQuery->distinct()->pluck('especialidad_requerida')->toArray();
 
         // Grupos para el selector de filtro
-        if ($isProfesor && ! $isAdminOrCoord) {
-            $gruposFiltro = Grupo::whereIn('id', $teacherGroupIds)
-                ->with('linea.ciclo')
-                ->get()
-                ->sortBy(fn($g) => \App\Support\StrSort::normalize($g->nombre))
-                ->values();
-        } elseif ($isAdminOrCoord) {
-            $gruposFiltro = Grupo::active()
+        if ($isProfesor || $isAdminOrCoord) {
+            $gruposFiltro = Grupo::where(function ($q) use ($teacherGroupIds) {
+                    $q->where('is_active', true);
+                    if ($teacherGroupIds->isNotEmpty()) {
+                        $q->orWhereIn('id', $teacherGroupIds);
+                    }
+                })
                 ->with('linea.ciclo')
                 ->get()
                 ->sortBy(fn($g) => \App\Support\StrSort::normalize($g->nombre))
@@ -135,7 +158,13 @@ class OfertaPracticaController extends Controller
             $gruposFiltro = collect();
         }
 
-        return view('ofertas.index', compact('ofertas', 'especialidades', 'gruposFiltro'));
+        return view('ofertas.index', compact(
+            'ofertas',
+            'especialidades',
+            'gruposFiltro',
+            'grupoFiltroSeleccionado',
+            'teacherGroupIds'
+        ));
     }
 
     /**

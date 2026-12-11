@@ -44,15 +44,55 @@
                         </select>
                     </div>
 
-                    @if(isset($gruposFiltro) && $gruposFiltro->isNotEmpty())
-                    <div class="w-full sm:w-56">
-                        <select name="grupo_id" class="stitch-input text-xs w-full">
-                            <option value="">{{ auth()->user()->hasRole(\App\Models\User::ROLE_PROFESOR) && !auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]) ? 'Mis grupos (Todos)' : 'Grupos (Todos)' }}</option>
-                            @foreach($gruposFiltro as $g)
-                            <option value="{{ $g->id }}" {{ request('grupo_id') == $g->id ? 'selected' : '' }}>
-                                {{ $g->nombre }}
-                            </option>
-                            @endforeach
+                    @php
+                        $isSoloProfesor = auth()->user()->hasRole(\App\Models\User::ROLE_PROFESOR)
+                            && !auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
+                        $grupoSeleccionado = $grupoFiltroSeleccionado ?? ($isSoloProfesor ? 'mis_grupos' : (string) request('grupo_id', ''));
+                        $teacherGroupIdsCol = $teacherGroupIds ?? collect();
+                        $hasActiveFilters = request()->anyFilled(['search', 'especialidad'])
+                            || ($isSoloProfesor ? $grupoSeleccionado !== 'mis_grupos' : request()->filled('grupo_id'));
+                    @endphp
+
+                    @if($isSoloProfesor || (isset($gruposFiltro) && $gruposFiltro->isNotEmpty()))
+                    <div class="w-full sm:w-60">
+                        <select name="grupo_id" class="stitch-input text-xs w-full" title="{{ $isSoloProfesor ? 'Por defecto ves tus grupos; puedes elegir ver todos o cualquier grupo' : 'Filtrar por grupo' }}">
+                            @if($isSoloProfesor)
+                                <option value="mis_grupos" {{ $grupoSeleccionado === 'mis_grupos' ? 'selected' : '' }}>
+                                    Mis grupos (Por defecto)
+                                </option>
+                                <option value="todos" {{ $grupoSeleccionado === 'todos' ? 'selected' : '' }}>
+                                    Todos los grupos (Cualquiera)
+                                </option>
+                                @php
+                                    $misGruposFiltro = $gruposFiltro->filter(fn($g) => $teacherGroupIdsCol->contains($g->id));
+                                    $otrosGruposFiltro = $gruposFiltro->reject(fn($g) => $teacherGroupIdsCol->contains($g->id));
+                                @endphp
+                                @if($misGruposFiltro->isNotEmpty())
+                                    <optgroup label="Mis grupos">
+                                        @foreach($misGruposFiltro as $g)
+                                        <option value="{{ $g->id }}" {{ (string)$grupoSeleccionado === (string)$g->id ? 'selected' : '' }}>
+                                            {{ $g->nombre }}
+                                        </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endif
+                                @if($otrosGruposFiltro->isNotEmpty())
+                                    <optgroup label="Otros grupos">
+                                        @foreach($otrosGruposFiltro as $g)
+                                        <option value="{{ $g->id }}" {{ (string)$grupoSeleccionado === (string)$g->id ? 'selected' : '' }}>
+                                            {{ $g->nombre }}
+                                        </option>
+                                        @endforeach
+                                    </optgroup>
+                                @endif
+                            @else
+                                <option value="">Grupos (Todos)</option>
+                                @foreach($gruposFiltro as $g)
+                                <option value="{{ $g->id }}" {{ (string)$grupoSeleccionado === (string)$g->id ? 'selected' : '' }}>
+                                    {{ $g->nombre }}
+                                </option>
+                                @endforeach
+                            @endif
                         </select>
                     </div>
                     @endif
@@ -61,7 +101,7 @@
                         <button type="submit" class="stitch-btn-primary text-xs py-2 px-4 whitespace-nowrap">
                             Filtrar
                         </button>
-                        @if(request()->anyFilled(['search', 'especialidad', 'grupo_id']))
+                        @if($hasActiveFilters)
                         <a href="{{ route('ofertas.index') }}" class="stitch-btn-secondary text-xs py-2 px-3 whitespace-nowrap">
                             Limpiar
                         </a>
