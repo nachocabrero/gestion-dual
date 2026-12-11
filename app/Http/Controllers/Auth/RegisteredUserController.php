@@ -46,9 +46,14 @@ class RegisteredUserController extends Controller
     {
         $cursoActivo = CursoAcademico::active()->orderBy('fecha_inicio', 'desc')->first();
 
+        $request->merge([
+            'dni' => Alumno::normalizarDni($request->input('dni')),
+        ]);
+
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'dni' => Alumno::dniValidationRules(),
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'role' => ['required', 'in:alumno'],
             'grupos' => ['required', 'array', 'min:1'],
@@ -96,6 +101,7 @@ class RegisteredUserController extends Controller
 
             $alumno = Alumno::create([
                 'user_id' => $user->id,
+                'dni' => $request->dni,
                 'sin_practicas_primero' => $sinPracticas,
                 'repitiendo_modulos_primero' => $request->boolean('repitiendo_modulos_primero'),
                 'tiene_vehiculo_propio' => $request->boolean('tiene_vehiculo_propio'),

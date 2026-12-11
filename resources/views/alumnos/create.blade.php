@@ -41,6 +41,17 @@
                     </div>
 
                     <div>
+                        <label for="dni" class="stitch-label">DNI / NIE *</label>
+                        <input id="dni" name="dni" type="text" value="{{ old('dni') }}" required maxlength="20" class="stitch-input uppercase font-mono" placeholder="Ej. 12345678Z">
+                        <x-input-error :messages="$errors->get('dni')" class="mt-1" />
+                    </div>
+
+                    <div>
+                        <label for="telefono" class="stitch-label">Teléfono de Contacto</label>
+                        <input id="telefono" name="telefono" type="text" value="{{ old('telefono') }}" class="stitch-input" placeholder="600 000 000">
+                    </div>
+
+                    <div>
                         <label for="password" class="stitch-label">Contraseña *</label>
                         <input id="password" name="password" type="password" required class="stitch-input" placeholder="••••••••">
                         <x-input-error :messages="$errors->get('password')" class="mt-1" />
@@ -51,12 +62,7 @@
                         <input id="password_confirmation" name="password_confirmation" type="password" required class="stitch-input" placeholder="••••••••">
                     </div>
 
-                    <div>
-                        <label for="telefono" class="stitch-label">Teléfono de Contacto</label>
-                        <input id="telefono" name="telefono" type="text" value="{{ old('telefono') }}" class="stitch-input" placeholder="600 000 000">
-                    </div>
-
-                    <div>
+                    <div class="md:col-span-2">
                         <label for="fecha_nacimiento" class="stitch-label">Fecha de Nacimiento</label>
                         <input id="fecha_nacimiento" name="fecha_nacimiento" type="date" value="{{ old('fecha_nacimiento') }}" class="stitch-input">
                     </div>

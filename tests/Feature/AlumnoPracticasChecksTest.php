@@ -77,6 +77,7 @@ class AlumnoPracticasChecksTest extends TestCase
         $updateRes = $this->patch(route('profile.update'), [
             'name' => $user->name,
             'email' => $user->email,
+            'dni' => '88990011H',
             'sin_practicas_primero' => '1',
             'repitiendo_modulos_primero' => '0',
         ]);
@@ -113,6 +114,7 @@ class AlumnoPracticasChecksTest extends TestCase
         $updateRes = $this->patch(route('profile.update'), [
             'name' => $user->name,
             'email' => $user->email,
+            'dni' => '99001122J',
             'empresa_practicas_primero' => 'Innova Tech',
             'horas_practicas_primero' => 100,
             'repitiendo_modulos_primero' => '1',
@@ -156,6 +158,7 @@ class AlumnoPracticasChecksTest extends TestCase
         $putRes = $this->put(route('alumnos.update', $alumno), [
             'name' => $studentUser->name,
             'email' => $studentUser->email,
+            'dni' => '00112233K',
             'grupos_ids' => [$ctx['grupo2']->id],
             'repitiendo_modulos_primero' => '1',
             'sin_practicas_primero' => '1',

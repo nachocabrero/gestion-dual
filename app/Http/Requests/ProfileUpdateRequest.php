@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Alumno;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,11 +33,17 @@ class ProfileUpdateRequest extends FormRequest
             $cleanGithub = 'https://' . $cleanGithub;
         }
 
-        $this->merge([
+        $merged = [
             'linkedin_url' => $cleanLinkedin,
             'github_url' => $cleanGithub,
             'portfolio_url' => $cleanPortfolio,
-        ]);
+        ];
+
+        if ($this->user()?->alumno) {
+            $merged['dni'] = Alumno::normalizarDni($this->input('dni'));
+        }
+
+        $this->merge($merged);
     }
 
     /**
@@ -46,7 +53,9 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        $alumno = $this->user()?->alumno;
+
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique(User::class)->ignore($this->user()->id)],
             'telefono' => ['nullable', 'string', 'max:20'],
@@ -64,6 +73,12 @@ class ProfileUpdateRequest extends FormRequest
             'tiene_vehiculo_propio' => ['nullable', 'boolean'],
             'tiene_numero_seguridad_social' => ['nullable', 'boolean'],
         ];
+
+        if ($alumno) {
+            $rules['dni'] = Alumno::dniValidationRules($alumno->id);
+        }
+
+        return $rules;
     }
 
     /**

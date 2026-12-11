@@ -133,6 +133,13 @@
 
             @if($user->alumno)
                 <div>
+                    <x-input-label for="dni" value="DNI / NIE *" class="font-bold text-slate-800 dark:text-slate-200" />
+                    <x-text-input id="dni" name="dni" type="text" class="mt-1 block w-full uppercase font-mono" :value="old('dni', $user->alumno->dni)" required maxlength="20" placeholder="Ej. 12345678Z" />
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Obligatorio. Solo visible para ti y el profesorado.</p>
+                    <x-input-error class="mt-2" :messages="$errors->get('dni')" />
+                </div>
+
+                <div>
                     <x-input-label for="fecha_nacimiento" value="Fecha de nacimiento (Opcional)" class="font-bold text-slate-800 dark:text-slate-200" />
                     <x-text-input id="fecha_nacimiento" name="fecha_nacimiento" type="date" class="mt-1 block w-full" :value="old('fecha_nacimiento', $user->alumno->fecha_nacimiento?->format('Y-m-d'))" />
                     <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Opcional. Campo no obligatorio.</p>

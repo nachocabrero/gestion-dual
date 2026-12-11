@@ -1,3 +1,18 @@
+## 2026-12-11 — Campo DNI obligatorio para alumnado visible únicamente por el propio alumno y el profesorado
+
+- **Base de datos y Modelo (`database/migrations/2026_12_11_150000_add_dni_to_alumnos_table.php`, `app/Models/Alumno.php`, `database/factories/AlumnoFactory.php`)**:
+  - Añadida columna `dni` (`string(20)->nullable()->after('user_id')`) en la tabla `alumnos` y ejecutada la migración en el contenedor (`ieshlanz-app`).
+  - Añadido `'dni'` a `$fillable` y `$hidden` en `Alumno` (protegiendo frente a exposición accidental en respuestas JSON/AJAX).
+  - Añadidos `Alumno::normalizarDni()`, `Alumno::dniValidationRules()` y `Alumno::puedeVerDni(?User)` que autoriza exclusivamente al propio alumno y al profesorado (`ROLE_PROFESOR`, `ROLE_COORDINADOR_DUAL`, `ROLE_ADMIN`), denegando acceso a otros alumnos, empresas e invitados.
+- **Controladores, Requests y Formularios**:
+  - `RegisteredUserController@store` y `auth/register.blade.php`: campo `DNI / NIE *` obligatorio en registro de alumnado.
+  - `ProfileUpdateRequest`, `ProfileController@update` y `profile/partials/update-profile-information-form.blade.php`: `dni` obligatorio cuando el usuario autenticado es alumno (y no exigido a profesores o empresas).
+  - `AlumnoController@store`, `AlumnoController@update`, `AlumnoController@index` (ampliada búsqueda por DNI), `alumnos/create.blade.php` y `alumnos/edit.blade.php`: `dni` obligatorio y único entre alumnos.
+  - `alumnos/show.blade.php`, `alumnos/index.blade.php` (escritorio y móvil) y `dashboard.blade.php`: visualización del DNI protegida mediante `@if($alumno->puedeVerDni(auth()->user()))` y aviso en dashboard para alumnos existentes sin DNI cumplimentado.
+- **Tests (`tests/Feature/AlumnoDniTest.php`)**:
+  - Creados 4 tests cubriendo obligatoriedad en registro/perfil/CRUD, normalización, unicidad, visibilidad exclusiva para alumno y profesorado, bloqueo 403 y ausencia total en vistas de empresas (`ofertas.compartida`, `ofertas.show`, `practicas.show`) y `toArray()`, y banner en dashboard.
+  - Actualizados payloads de tests previos (`AlumnoModuleTest`, `AlumnoNumeroSeguridadSocialTest`, `AlumnoPracticasChecksTest`, `AlumnoCheckNoHacePracticasEsteAnoTest`) y verificados en SQLite aislado: **39 tests (221 aserciones)** + `test_admin_can_set_check_in_create_and_edit_forms` (**1 test, 7 aserciones**) aprobados al 100%.
+
 ## 2026-12-11 — Filtro de grupo por defecto en ofertas del profesor con opción de ver cualquier grupo
 
 - **Controlador (`app/Http/Controllers/OfertaPracticaController.php`)**:

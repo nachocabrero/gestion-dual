@@ -17,6 +17,7 @@ use RegistrableCambio;
 
     protected $fillable = [
         'user_id',
+        'dni',
         'grupo_id',
         'linkedin_url',
         'portfolio_url',
@@ -33,6 +34,13 @@ use RegistrableCambio;
         'tiene_numero_seguridad_social',
     ];
 
+    /**
+     * Atributos sensibles ocultos por defecto en serializaciones JSON/array (RGPD).
+     */
+    protected $hidden = [
+        'dni',
+    ];
+
     protected $casts = [
         'fecha_nacimiento' => 'date',
         'horas_practicas_primero' => 'integer',
@@ -42,6 +50,57 @@ use RegistrableCambio;
         'tiene_vehiculo_propio' => 'boolean',
         'tiene_numero_seguridad_social' => 'boolean',
     ];
+
+    /**
+     * Normaliza un DNI/NIE eliminando espacios y pasando a mayúsculas.
+     */
+    public static function normalizarDni(?string $dni): ?string
+    {
+        if ($dni === null) {
+            return null;
+        }
+
+        $limpio = strtoupper((string) preg_replace('/\s+/', '', trim($dni)));
+
+        return $limpio === '' ? null : $limpio;
+    }
+
+    /**
+     * Reglas de validación compartidas para el campo DNI/NIE de un alumno.
+     */
+    public static function dniValidationRules(?int $ignoreAlumnoId = null): array
+    {
+        return [
+            'required',
+            'string',
+            'min:5',
+            'max:20',
+            'regex:/^[A-Za-z0-9\-]+$/',
+            \Illuminate\Validation\Rule::unique('alumnos', 'dni')->ignore($ignoreAlumnoId),
+        ];
+    }
+
+    /**
+     * Determina si un usuario tiene permiso para visualizar el DNI de este alumno.
+     * Solo puede verlo el propio alumno y el profesorado (Profesor, Coordinador Dual y Admin).
+     */
+    public function puedeVerDni(?User $viewer = null): bool
+    {
+        $viewer = $viewer ?? auth()->user();
+        if (! $viewer) {
+            return false;
+        }
+
+        if ((int) $this->user_id === (int) $viewer->id) {
+            return true;
+        }
+
+        return $viewer->hasAnyRole([
+            User::ROLE_PROFESOR,
+            User::ROLE_COORDINADOR_DUAL,
+            User::ROLE_ADMIN,
+        ]);
+    }
 
     /**
      * Determina si el alumno puede realizar prácticas en el curso actual.

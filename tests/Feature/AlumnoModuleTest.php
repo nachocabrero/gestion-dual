@@ -56,6 +56,7 @@ class AlumnoModuleTest extends TestCase
         $response = $this->post(route('alumnos.store'), [
             'name' => 'Juan Pérez',
             'email' => 'juan@test.com',
+            'dni' => '22334455B',
             'password' => 'password',
             'password_confirmation' => 'password',
             'grupos_ids' => [$grupo->id],
@@ -87,6 +88,7 @@ class AlumnoModuleTest extends TestCase
         $response = $this->put(route('alumnos.update', $alumno), [
             'name' => 'Juan Pérez Actualizado',
             'email' => 'juan.updated@test.com',
+            'dni' => '33445566C',
             'linkedin_url' => 'https://linkedin.com/in/new',
             'telefono' => '600222222',
             'ciclo_ids' => [$ciclo->id],
@@ -265,6 +267,7 @@ class AlumnoModuleTest extends TestCase
         $response = $this->post(route('alumnos.store'), [
             'name' => 'Juan Pérez',
             'email' => 'juan@test.com',
+            'dni' => '22334455B',
             'password' => 'password',
             'password_confirmation' => 'password',
             'grupos_ids' => [$grupo->id],
@@ -388,6 +391,7 @@ class AlumnoModuleTest extends TestCase
         $storeResponse = $this->post(route('alumnos.store'), [
             'name' => 'Alumno Conductor',
             'email' => 'conductor@test.com',
+            'dni' => '55667788E',
             'password' => 'password',
             'password_confirmation' => 'password',
             'telefono' => '654321987',
@@ -412,6 +416,7 @@ class AlumnoModuleTest extends TestCase
         $updateResponse = $this->put(route('alumnos.update', $alumno), [
             'name' => 'Alumno Conductor Modificado',
             'email' => 'conductor@test.com',
+            'dni' => '55667788E',
             'telefono' => '654321987',
             'domicilio' => 'Av. Andalucía 10',
             'fecha_nacimiento' => '2002-03-15',

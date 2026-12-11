@@ -103,6 +103,7 @@ class AlumnoNumeroSeguridadSocialTest extends TestCase
         $response = $this->actingAs($user)->patch(route('profile.update'), [
             'name' => $user->name,
             'email' => $user->email,
+            'dni' => '66778899F',
             'tiene_numero_seguridad_social' => '1',
         ]);
 
@@ -173,6 +174,7 @@ class AlumnoNumeroSeguridadSocialTest extends TestCase
         $storeRes = $this->actingAs($admin)->post(route('alumnos.store'), [
             'name' => 'Nuevo Alumno SS',
             'email' => 'nuevo_ss@test.com',
+            'dni' => '77889900G',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'grupos_ids' => [$ctx['grupo1']->id],
@@ -187,6 +189,7 @@ class AlumnoNumeroSeguridadSocialTest extends TestCase
         $updateRes = $this->actingAs($admin)->put(route('alumnos.update', $alumno), [
             'name' => 'Nuevo Alumno SS Editado',
             'email' => 'nuevo_ss@test.com',
+            'dni' => '77889900G',
             'grupos_ids' => [$ctx['grupo1']->id],
             'tiene_numero_seguridad_social' => '0',
         ]);

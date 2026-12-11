@@ -180,6 +180,9 @@
                         <td>
                             <p class="text-slate-800 text-sm font-medium">{{ $alumno->user->email }}</p>
                             <p class="text-xs text-slate-400">{{ $alumno->telefono ?? 'Sin teléfono' }}</p>
+                            @if($alumno->puedeVerDni(auth()->user()) && $alumno->dni)
+                                <p class="text-[11px] font-mono text-slate-500 mt-0.5">DNI: {{ $alumno->dni }}</p>
+                            @endif
                         </td>
                         <td>
                             <div class="flex flex-wrap gap-1">
@@ -301,6 +304,9 @@
                         <div>
                             <h4 class="font-bold text-slate-900 text-sm">{{ $alumno->user->name }}</h4>
                             <p class="text-xs text-slate-500">{{ $alumno->user->email }}</p>
+                            @if($alumno->puedeVerDni(auth()->user()) && $alumno->dni)
+                                <p class="text-[11px] font-mono text-slate-500">DNI: {{ $alumno->dni }}</p>
+                            @endif
                         </div>
                     </div>
                 </div>

@@ -27,20 +27,28 @@
         <!-- Rol fijo para Alumno -->
         <input type="hidden" name="role" value="alumno">
 
-        <!-- Grid: Nombre y Correo -->
+        <!-- Grid: Nombre, Correo y DNI -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Name -->
             <div>
-                <x-input-label for="name" :value="__('Nombre completo')" class="font-bold text-slate-800 text-sm" />
+                <x-input-label for="name" :value="__('Nombre completo *')" class="font-bold text-slate-800 text-sm" />
                 <x-text-input id="name" class="block mt-1 w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" placeholder="Ej. Juan Pérez García" />
                 <x-input-error :messages="$errors->get('name')" class="mt-1" />
             </div>
 
             <!-- Email Address -->
             <div>
-                <x-input-label for="email" :value="__('Correo electrónico')" class="font-bold text-slate-800 text-sm" />
+                <x-input-label for="email" :value="__('Correo electrónico *')" class="font-bold text-slate-800 text-sm" />
                 <x-text-input id="email" class="block mt-1 w-full" type="email" name="email" :value="old('email')" required autocomplete="username" placeholder="tu.correo@ejemplo.com" />
                 <x-input-error :messages="$errors->get('email')" class="mt-1" />
+            </div>
+
+            <!-- DNI / NIE -->
+            <div class="sm:col-span-2">
+                <x-input-label for="dni" :value="__('DNI / NIE *')" class="font-bold text-slate-800 text-sm" />
+                <x-text-input id="dni" class="block mt-1 w-full uppercase font-mono" type="text" name="dni" :value="old('dni')" required maxlength="20" placeholder="Ej. 12345678Z" />
+                <p class="text-xs text-slate-500 mt-1">Obligatorio para formalizar convenios de prácticas. Solo será visible para ti y el profesorado.</p>
+                <x-input-error :messages="$errors->get('dni')" class="mt-1" />
             </div>
         </div>
 

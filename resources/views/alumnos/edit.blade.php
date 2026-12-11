@@ -30,6 +30,12 @@
                             </div>
 
                             <div>
+                                <x-input-label for="dni" :value="__('DNI / NIE *')" />
+                                <x-text-input id="dni" name="dni" class="uppercase font-mono" :value="old('dni', $alumno->dni)" required maxlength="20" placeholder="12345678Z" />
+                                <x-input-error :messages="$errors->get('dni')" class="mt-2" />
+                            </div>
+
+                            <div>
                                 <x-input-label for="telefono" :value="__('Teléfono')" />
                                 <x-text-input id="telefono" name="telefono" :value="old('telefono', $alumno->telefono)" />
                             </div>

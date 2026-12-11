@@ -319,6 +319,7 @@ class AlumnoCheckNoHacePracticasEsteAnoTest extends TestCase
         $postRes = $this->post(route('alumnos.store'), [
             'name' => 'Nuevo Alumno Menor',
             'email' => 'nuevo_menor@test.es',
+            'dni' => '11223344A',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'grupos_ids' => [$ctx['grupo']->id],
@@ -334,6 +335,7 @@ class AlumnoCheckNoHacePracticasEsteAnoTest extends TestCase
         $putRes = $this->put(route('alumnos.update', $alumnoCreado), [
             'name' => 'Nuevo Alumno Menor Editado',
             'email' => 'nuevo_menor@test.es',
+            'dni' => '11223344A',
             'grupos_ids' => [$ctx['grupo']->id],
             'no_hace_practicas_este_ano' => '0',
         ]);

@@ -104,7 +104,7 @@ class AlumnoController extends Controller
         }
         if ($request->filled('search')) {
             $query->where(function ($sub) use ($request) {
-                StrSort::applySearch($sub, ['users.name', 'users.email'], $request->search);
+                StrSort::applySearch($sub, ['users.name', 'users.email', 'alumnos.dni'], $request->search);
             });
         }
 
@@ -216,9 +216,14 @@ class AlumnoController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        $request->merge([
+            'dni' => Alumno::normalizarDni($request->input('dni')),
+        ]);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'dni' => Alumno::dniValidationRules(),
             'password' => ['required', 'confirmed'],
             'grupos_ids' => ['nullable', 'array'],
             'grupos_ids.*' => ['exists:grupos,id'],
@@ -271,6 +276,7 @@ class AlumnoController extends Controller
             // Crear alumno
             $alumno = Alumno::create([
                 'user_id' => $user->id,
+                'dni' => $validated['dni'],
                 'linkedin_url' => $validated['linkedin_url'] ?? null,
                 'portfolio_url' => $validated['portfolio_url'] ?? null,
                 'telefono' => $validated['telefono'] ?? null,
@@ -336,9 +342,14 @@ class AlumnoController extends Controller
      */
     public function update(Request $request, Alumno $alumno): RedirectResponse
     {
-            $validated = $request->validate([
+        $request->merge([
+            'dni' => Alumno::normalizarDni($request->input('dni')),
+        ]);
+
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $alumno->user_id],
+            'dni' => Alumno::dniValidationRules($alumno->id),
             'grupos_ids' => ['nullable', 'array'],
             'grupos_ids.*' => ['exists:grupos,id'],
             'linkedin_url' => ['nullable', 'url', 'max:500'],
@@ -390,6 +401,7 @@ class AlumnoController extends Controller
             ]);
 
             $alumnoData = [
+                'dni' => $validated['dni'],
                 'linkedin_url' => $validated['linkedin_url'] ?? null,
                 'portfolio_url' => $validated['portfolio_url'] ?? null,
                 'telefono' => $validated['telefono'] ?? null,

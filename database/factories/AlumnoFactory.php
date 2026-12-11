@@ -17,6 +17,7 @@ class AlumnoFactory extends Factory
     {
         return [
             'user_id' => User::factory()->create(['roles' => [User::ROLE_ALUMNO]]),
+            'dni' => fake()->unique()->numerify('########') . fake()->randomElement(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J', 'K', 'L', 'M', 'N', 'P', 'Q', 'R', 'S', 'T', 'V', 'W', 'X', 'Y', 'Z']),
             'linkedin_url' => fake()->optional()->url(),
             'telefono' => fake()->phoneNumber(),
             'domicilio' => fake()->address(),

@@ -60,6 +60,7 @@ class ProfileController extends Controller
 
         if ($user->alumno) {
             $alumnoData = [
+                'dni' => $validated['dni'] ?? $user->alumno->dni,
                 'portfolio_url' => $user->portfolio_url,
                 'linkedin_url' => $user->linkedin_url,
                 'telefono' => $user->telefono,

@@ -59,6 +59,12 @@
 
                 <h4 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-4">Información de Contacto y Enlaces</h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    @if($alumno->puedeVerDni(auth()->user()))
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">DNI / NIE</span>
+                        <p class="font-semibold font-mono text-slate-900 mt-0.5">{{ $alumno->dni ?: 'Pendiente de indicar' }}</p>
+                    </div>
+                    @endif
                     <div>
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Teléfono</span>
                         <p class="font-semibold text-slate-900 mt-0.5">{{ $alumno->telefono ?? $alumno->user->telefono ?? 'No indicado' }}</p>

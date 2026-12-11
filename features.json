@@ -1711,5 +1711,22 @@
         "priority": 99,
         "test_count": 6,
         "notes": "Implementado y verificado: 1) OfertaPracticaController@index para profesorado (sin rol Admin/Coord) aplica por defecto grupoFiltroSeleccionado='mis_grupos' filtrando por $teacherGroupIds cuando no se pasa grupo_id o vale 'mis_grupos'; 2) Permite seleccionar 'todos' (o cadena vacía) para visualizar ofertas de cualquier grupo, o un grupo_id concreto (propio o ajeno); 3) Amplía $gruposFiltro con todos los grupos activos del centro ordenados alfabéticamente; 4) resources/views/ofertas/index.blade.php organiza el selector en 'Mis grupos (Por defecto)', 'Todos los grupos (Cualquiera)', optgroup 'Mis grupos' y optgroup 'Otros grupos', y muestra 'Limpiar' al variar del filtro por defecto; 5) Limpiada caché de vistas en contenedor ieshlanz-app y verificadas las 5 suites RefreshDatabase relacionadas en SQLite aislado (31 tests, 185 aserciones al 100%)."
+    },
+    {
+        "id": "alumno-campo-dni-obligatorio-y-acceso-restringido",
+        "title": "Campo DNI obligatorio para alumnado visible únicamente por el propio alumno y el profesorado",
+        "description": "Añade el campo dni al modelo Alumno, exigiéndolo de forma obligatoria en registro, perfil de alumno y formularios de alta/edición, y restringiendo su visualización exclusivamente al propio alumno y al profesorado (oculto para empresas, otros alumnos y vistas públicas/compartidas).",
+        "acceptance_criteria": [
+            "Migración que añade columna dni (varchar 20, nullable en BD para compatibilidad con registros previos) a la tabla alumnos",
+            "Alumno incluye dni en $fillable y $hidden, normalizarDni() y puedeVerDni(?User) permitiendo solo al propio alumno y al profesorado (profesor, coordinador_dual, admin)",
+            "El campo dni es obligatorio y validado en registro (register), edición de perfil de alumno (profile.update), creación (alumnos.store) y edición (alumnos.update)",
+            "El DNI se muestra únicamente al propio alumno y al profesorado en profile.edit, alumnos.show y alumnos.index, nunca a empresas ni en enlaces compartidos o serialización JSON",
+            "Aviso en dashboard para alumnos existentes que aún no hayan completado su DNI en el perfil",
+            "Tests automatizados que verifiquen obligatoriedad, unicidad/normalización y control estricto de visibilidad"
+        ],
+        "status": "completed",
+        "priority": 100,
+        "test_count": 4,
+        "notes": "Implementado y verificado: 1) Creada y ejecutada en MySQL la migración 2026_12_11_150000_add_dni_to_alumnos_table añadiendo columna dni (varchar 20, nullable en BD para registros previos); 2) Modelo Alumno incorpora dni en $fillable y $hidden, normalizarDni(), dniValidationRules() y puedeVerDni(?User) restringido exclusivamente al propio alumno y profesorado (profesor, coordinador_dual, admin); 3) RegisteredUserController, ProfileUpdateRequest/ProfileController y AlumnoController exigen dni obligatorio, normalizado a mayúsculas sin espacios y único entre alumnos; 4) Vistas auth/register, profile/update-profile-information-form, alumnos/create, alumnos/edit, alumnos/show y alumnos/index muestran el campo bajo control de puedeVerDni(), y dashboard.blade.php avisa si un alumno previo aún no ha completado su DNI; 5) Creada suite AlumnoDniTest (4 tests) y verificados 40 tests relacionados en SQLite aislado al 100%."
     }
 ]

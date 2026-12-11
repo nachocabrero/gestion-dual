@@ -56,6 +56,33 @@
             </div>
         </div>
 
+        {{-- Banner de aviso si el alumno aún no ha completado su DNI obligatorio --}}
+        @if(auth()->user()->hasRole(\App\Models\User::ROLE_ALUMNO) && auth()->user()->alumno && empty(auth()->user()->alumno->dni))
+        <div class="p-5 sm:p-6 rounded-3xl bg-blue-50 border-2 border-blue-300 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-5 transition-all">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-[#0048FE] text-white flex items-center justify-center font-bold shrink-0 shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/></svg>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-100 text-blue-900 border border-blue-200">
+                            Dato obligatorio • FCT / Prácticas
+                        </span>
+                        <h3 class="text-base font-extrabold text-slate-900 font-display">
+                            Completa tu DNI / NIE en tu perfil
+                        </h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-700 font-medium leading-relaxed max-w-3xl">
+                        Es necesario indicar tu DNI / NIE para poder tramitar tu documentación de prácticas. Solo será visible para ti y para el profesorado.
+                    </p>
+                </div>
+            </div>
+            <a href="{{ route('profile.edit') }}" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0048FE] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md transition-all shrink-0 self-end md:self-center">
+                <span>Ir a mi perfil</span>
+            </a>
+        </div>
+        @endif
+
         {{-- Banner de aviso destacado para el alumnado sin número de la Seguridad Social --}}
         @if(auth()->user()->hasRole(\App\Models\User::ROLE_ALUMNO) && auth()->user()->alumno && !auth()->user()->alumno->tiene_numero_seguridad_social)
         <div class="p-5 sm:p-6 rounded-3xl bg-amber-50 border-2 border-amber-400 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-5 transition-all">
