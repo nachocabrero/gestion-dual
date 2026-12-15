@@ -1728,5 +1728,22 @@
         "priority": 100,
         "test_count": 4,
         "notes": "Implementado y verificado: 1) Creada y ejecutada en MySQL la migración 2026_12_11_150000_add_dni_to_alumnos_table añadiendo columna dni (varchar 20, nullable en BD para registros previos); 2) Modelo Alumno incorpora dni en $fillable y $hidden, normalizarDni(), dniValidationRules() y puedeVerDni(?User) restringido exclusivamente al propio alumno y profesorado (profesor, coordinador_dual, admin); 3) RegisteredUserController, ProfileUpdateRequest/ProfileController y AlumnoController exigen dni obligatorio, normalizado a mayúsculas sin espacios y único entre alumnos; 4) Vistas auth/register, profile/update-profile-information-form, alumnos/create, alumnos/edit, alumnos/show y alumnos/index muestran el campo bajo control de puedeVerDni(), y dashboard.blade.php avisa si un alumno previo aún no ha completado su DNI; 5) Creada suite AlumnoDniTest (4 tests) y verificados 40 tests relacionados en SQLite aislado al 100%."
+    },
+    {
+        "id": "alumno-campo-numero-seguridad-social-texto-y-recordatorio",
+        "title": "Número de Seguridad Social de alumno como campo de texto opcional en registro con recordatorio insistente",
+        "description": "Transforma el antiguo check booleano de Seguridad Social del alumno en el campo de texto numero_seguridad_social (opcional en el registro inicial), manteniendo sincronizado tiene_numero_seguridad_social, protegiendo su visibilidad (propio alumno y profesorado) y mostrando recordatorios insistentes en dashboard, barra global de navegación y perfil hasta que sea introducido.",
+        "acceptance_criteria": [
+            "Migración que añade numero_seguridad_social (varchar 30, nullable) a alumnos",
+            "Modelo Alumno incluye numero_seguridad_social en $fillable y $hidden, normalizarNumeroSeguridadSocial(), numeroSeguridadSocialValidationRules(), puedeVerNumeroSeguridadSocial(?User) y sincroniza tiene_numero_seguridad_social automáticamente al guardar",
+            "Registro (auth/register) permite introducirlo de forma opcional sin bloquear el alta",
+            "Formularios de perfil (profile.edit), creación (alumnos.create), edición (alumnos.edit) y guardado rápido (profile.seguridad-social) utilizan el campo de texto numero_seguridad_social en lugar del check",
+            "Mientras numero_seguridad_social esté vacío, el alumno recibe recordatorio insistente de obligatoriedad en barra global autenticada (layouts/app), tarjeta destacada con formulario rápido en dashboard, bloque resaltado en profile.edit y ficha alumnos.show",
+            "Tests automatizados que cubran registro opcional, validación de texto, recordatorios insistentes, guardado rápido, CRUD y privacidad frente a terceros"
+        ],
+        "status": "completed",
+        "priority": 101,
+        "test_count": 7,
+        "notes": "Implementado y verificado: 1) Creada y ejecutada en MySQL la migración 2026_12_15_180000_add_numero_seguridad_social_to_alumnos_table añadiendo columna numero_seguridad_social (varchar 30, nullable); 2) Modelo Alumno incluye numero_seguridad_social en $fillable y $hidden, normalizarNumeroSeguridadSocial(), numeroSeguridadSocialValidationRules(), faltaNumeroSeguridadSocial(), puedeVerNumeroSeguridadSocial(?User) y hook saving que sincroniza tiene_numero_seguridad_social; 3) RegisteredUserController@store permite introducirlo de forma opcional en el registro inicial; 4) ProfileUpdateRequest, ProfileController@update, ProfileController@confirmarSeguridadSocial y AlumnoController sustituyen el check por campo de texto validado; 5) Vistas auth/register, profile/partials/update-profile-information-form, alumnos/create, alumnos/edit, alumnos/show, dashboard y layouts/app muestran campo de texto y recordatorio insistente en toda la aplicación hasta que el alumno introduce el número; 6) Actualizada suite AlumnoNumeroSeguridadSocialTest (7 tests) y verificadas las 4 suites relacionadas en SQLite aislado (29 tests, 222 aserciones al 100%)."
     }
 ]

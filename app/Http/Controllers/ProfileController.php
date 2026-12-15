@@ -75,7 +75,11 @@ class ProfileController extends Controller
             }
 
             $alumnoData['tiene_vehiculo_propio'] = $request->boolean('tiene_vehiculo_propio');
-            $alumnoData['tiene_numero_seguridad_social'] = $request->boolean('tiene_numero_seguridad_social');
+            if ($request->has('numero_seguridad_social')) {
+                $alumnoData['numero_seguridad_social'] = $validated['numero_seguridad_social'] ?? null;
+            } elseif ($request->has('tiene_numero_seguridad_social')) {
+                $alumnoData['tiene_numero_seguridad_social'] = $request->boolean('tiene_numero_seguridad_social');
+            }
 
             if ($user->alumno->esSegundoCurso()) {
                 $alumnoData['sin_practicas_primero'] = $request->boolean('sin_practicas_primero');
@@ -344,7 +348,7 @@ class ProfileController extends Controller
     }
 
     /**
-     * Confirmación rápida del número de seguridad social del alumno.
+     * Guardado rápido del número de la Seguridad Social del alumno.
      */
     public function confirmarSeguridadSocial(Request $request): RedirectResponse
     {
@@ -365,7 +369,21 @@ class ProfileController extends Controller
             $alumno = $user->alumno;
         }
 
-        $alumno->update(['tiene_numero_seguridad_social' => true]);
+        $request->merge([
+            'numero_seguridad_social' => \App\Models\Alumno::normalizarNumeroSeguridadSocial($request->input('numero_seguridad_social')),
+        ]);
+
+        $validated = $request->validate([
+            'numero_seguridad_social' => \App\Models\Alumno::numeroSeguridadSocialValidationRules(true),
+        ], [
+            'numero_seguridad_social.required' => 'Debes introducir tu número de afiliación a la Seguridad Social.',
+            'numero_seguridad_social.min' => 'El número de la Seguridad Social debe tener al menos 5 caracteres.',
+            'numero_seguridad_social.regex' => 'El número de la Seguridad Social solo puede contener letras, números, guiones o barras.',
+        ]);
+
+        $alumno->update([
+            'numero_seguridad_social' => $validated['numero_seguridad_social'],
+        ]);
 
         return back()->with('status', 'seguridad-social-confirmada');
     }

@@ -48,12 +48,14 @@ class RegisteredUserController extends Controller
 
         $request->merge([
             'dni' => Alumno::normalizarDni($request->input('dni')),
+            'numero_seguridad_social' => Alumno::normalizarNumeroSeguridadSocial($request->input('numero_seguridad_social')),
         ]);
 
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
             'dni' => Alumno::dniValidationRules(),
+            'numero_seguridad_social' => Alumno::numeroSeguridadSocialValidationRules(false),
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'role' => ['required', 'in:alumno'],
             'grupos' => ['required', 'array', 'min:1'],
@@ -102,10 +104,11 @@ class RegisteredUserController extends Controller
             $alumno = Alumno::create([
                 'user_id' => $user->id,
                 'dni' => $request->dni,
+                'numero_seguridad_social' => $request->numero_seguridad_social,
                 'sin_practicas_primero' => $sinPracticas,
                 'repitiendo_modulos_primero' => $request->boolean('repitiendo_modulos_primero'),
                 'tiene_vehiculo_propio' => $request->boolean('tiene_vehiculo_propio'),
-                'tiene_numero_seguridad_social' => $request->boolean('tiene_numero_seguridad_social'),
+                'tiene_numero_seguridad_social' => ! empty($request->numero_seguridad_social),
                 'empresa_practicas_primero' => $sinPracticas ? null : ($request->empresa_practicas_primero ?: null),
                 'horas_practicas_primero' => $sinPracticas ? 0 : ($request->filled('horas_practicas_primero') ? (int) $request->horas_practicas_primero : null),
             ]);

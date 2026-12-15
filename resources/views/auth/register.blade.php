@@ -44,11 +44,19 @@
             </div>
 
             <!-- DNI / NIE -->
-            <div class="sm:col-span-2">
+            <div>
                 <x-input-label for="dni" :value="__('DNI / NIE *')" class="font-bold text-slate-800 text-sm" />
                 <x-text-input id="dni" class="block mt-1 w-full uppercase font-mono" type="text" name="dni" :value="old('dni')" required maxlength="20" placeholder="Ej. 12345678Z" />
                 <p class="text-xs text-slate-500 mt-1">Obligatorio para formalizar convenios de prácticas. Solo será visible para ti y el profesorado.</p>
                 <x-input-error :messages="$errors->get('dni')" class="mt-1" />
+            </div>
+
+            <!-- Número de la Seguridad Social (Opcional en el registro) -->
+            <div>
+                <x-input-label for="numero_seguridad_social" :value="__('Nº Seguridad Social (Opcional ahora)')" class="font-bold text-slate-800 text-sm" />
+                <x-text-input id="numero_seguridad_social" class="block mt-1 w-full uppercase font-mono" type="text" name="numero_seguridad_social" :value="old('numero_seguridad_social')" maxlength="30" placeholder="Ej. 181234567890" />
+                <p class="text-xs text-amber-700 font-medium mt-1">No es obligatorio para registrarte, pero será obligatorio rellenarlo cuanto antes en tu perfil para poder realizar las prácticas.</p>
+                <x-input-error :messages="$errors->get('numero_seguridad_social')" class="mt-1" />
             </div>
         </div>
 

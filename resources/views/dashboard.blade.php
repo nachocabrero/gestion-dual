@@ -83,32 +83,39 @@
         </div>
         @endif
 
-        {{-- Banner de aviso destacado para el alumnado sin número de la Seguridad Social --}}
-        @if(auth()->user()->hasRole(\App\Models\User::ROLE_ALUMNO) && auth()->user()->alumno && !auth()->user()->alumno->tiene_numero_seguridad_social)
-        <div class="p-5 sm:p-6 rounded-3xl bg-amber-50 border-2 border-amber-400 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-5 transition-all">
+        {{-- Banner de aviso insistente para el alumnado sin número de la Seguridad Social --}}
+        @if(auth()->user()->hasRole(\App\Models\User::ROLE_ALUMNO) && auth()->user()->alumno && auth()->user()->alumno->faltaNumeroSeguridadSocial())
+        <div class="p-5 sm:p-6 rounded-3xl bg-amber-50 border-2 border-amber-400 shadow-lg flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 transition-all">
             <div class="flex items-start gap-4">
-                <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0 shadow-md">
+                <div class="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center font-bold shrink-0 shadow-md">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 </div>
                 <div class="space-y-1">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-200 text-amber-900 border border-amber-300">
-                            Atención requerida • FCT / Prácticas
+                            Obligatorio rellenar cuanto antes • FCT / Prácticas
                         </span>
                         <h3 class="text-base font-extrabold text-slate-900 font-display">
-                            Tengo número de la seguridad social
+                            Introduce tu Número de la Seguridad Social
                         </h3>
                     </div>
                     <p class="text-xs sm:text-sm text-amber-950 font-medium leading-relaxed max-w-3xl">
-                        Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.
+                        Es obligatorio rellenar tu número de afiliación a la Seguridad Social (NUSS) cuanto antes. Sin ese número es imposible que hagas las prácticas.
                     </p>
+                    @error('numero_seguridad_social')
+                        <p class="text-xs font-bold text-rose-700 mt-1">{{ $message }}</p>
+                    @enderror
                 </div>
             </div>
-            <form action="{{ route('profile.seguridad-social') }}" method="POST" class="shrink-0 self-end md:self-center">
+            <form action="{{ route('profile.seguridad-social') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
                 @csrf
-                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-amber-600/30 transition-all hover:scale-105 active:scale-95">
+                <input type="text" name="numero_seguridad_social" required maxlength="30"
+                       value="{{ old('numero_seguridad_social') }}"
+                       placeholder="Ej. 181234567890"
+                       class="stitch-input bg-white text-xs sm:text-sm font-mono uppercase sm:w-52">
+                <button type="submit" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-amber-600/30 transition-all hover:scale-105 active:scale-95 whitespace-nowrap">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                    <span>Confirmar: Ya lo tengo</span>
+                    <span>Guardar número</span>
                 </button>
             </form>
         </div>

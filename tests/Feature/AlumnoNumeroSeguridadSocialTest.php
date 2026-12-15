@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Alumno;
 use App\Models\CursoAcademico;
+use App\Models\Empresa;
 use App\Models\Grupo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +40,7 @@ class AlumnoNumeroSeguridadSocialTest extends TestCase
         return compact('curso', 'grupo1', 'grupo2');
     }
 
-    private function createStudentUser(string $name = 'Alumno Test', bool $tieneSeguridadSocial = false): array
+    private function createStudentUser(string $name = 'Alumno Test', ?string $numeroSeguridadSocial = null): array
     {
         $user = User::factory()->create([
             'name' => $name,
@@ -53,7 +54,9 @@ class AlumnoNumeroSeguridadSocialTest extends TestCase
 
         $alumno = Alumno::create([
             'user_id' => $user->id,
-            'tiene_numero_seguridad_social' => $tieneSeguridadSocial,
+            'dni' => strtoupper(substr(uniqid(), -8)) . 'Z',
+            'numero_seguridad_social' => $numeroSeguridadSocial,
+            'tiene_numero_seguridad_social' => ! empty($numeroSeguridadSocial),
         ]);
 
         return [$user, $alumno];
@@ -71,169 +74,220 @@ class AlumnoNumeroSeguridadSocialTest extends TestCase
         ]);
     }
 
-    public function test_profile_edit_displays_highlighted_check_with_clarification_when_not_marked(): void
+    public function test_registro_no_exige_numero_seguridad_social_pero_lo_guarda_si_se_introduce(): void
     {
-        [$user, $alumno] = $this->createStudentUser('Juan Pendiente SS', false);
+        $ctx = $this->createAcademicContext();
 
-        $response = $this->actingAs($user)->get(route('profile.edit'));
+        // 1. Registro sin número SS: válido (no obligatorio en el registro)
+        $resSin = $this->post(route('register'), [
+            'name' => 'Alumna Sin SS Registro',
+            'email' => 'sin_ss_reg@test.es',
+            'dni' => '11223344L',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'alumno',
+            'grupos' => [$ctx['grupo2']->id],
+            'consent_rgpd' => '1',
+            'privacy_policy' => '1',
+        ]);
+        $resSin->assertSessionHasNoErrors();
+        $resSin->assertRedirect(route('login'));
+
+        $alumnoSin = Alumno::whereHas('user', fn($q) => $q->where('email', 'sin_ss_reg@test.es'))->firstOrFail();
+        $this->assertNull($alumnoSin->numero_seguridad_social);
+        $this->assertFalse($alumnoSin->tiene_numero_seguridad_social);
+        $this->assertTrue($alumnoSin->faltaNumeroSeguridadSocial());
+
+        // 2. Registro con número SS opcional: se normaliza y guarda
+        $resCon = $this->post(route('register'), [
+            'name' => 'Alumno Con SS Registro',
+            'email' => 'con_ss_reg@test.es',
+            'dni' => '22334455M',
+            'numero_seguridad_social' => ' 18 12345678 90 ',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'role' => 'alumno',
+            'grupos' => [$ctx['grupo2']->id],
+            'consent_rgpd' => '1',
+            'privacy_policy' => '1',
+        ]);
+        $resCon->assertSessionHasNoErrors();
+        $resCon->assertRedirect(route('login'));
+
+        $alumnoCon = Alumno::whereHas('user', fn($q) => $q->where('email', 'con_ss_reg@test.es'))->firstOrFail();
+        $this->assertSame('181234567890', $alumnoCon->numero_seguridad_social);
+        $this->assertTrue($alumnoCon->tiene_numero_seguridad_social);
+        $this->assertFalse($alumnoCon->faltaNumeroSeguridadSocial());
+    }
+
+    public function test_profile_edit_resalta_obligatoriedad_cuando_falta_y_muestra_confirmacion_cuando_existe(): void
+    {
+        [$userPendiente, $alumnoPendiente] = $this->createStudentUser('Juan Pendiente SS', null);
+        // Incluso si tenía el antiguo check booleano sin número escrito, debe seguir recordándoselo
+        $alumnoPendiente->update(['tiene_numero_seguridad_social' => true]);
+
+        $response = $this->actingAs($userPendiente)->get(route('profile.edit'));
 
         $response->assertOk();
-        $response->assertSee('Tengo número de la seguridad social');
-        $response->assertSee('Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.');
+        $response->assertSee('Número de la Seguridad Social (NUSS / NAF)');
+        $response->assertSee('Obligatorio rellenar cuanto antes');
+        $response->assertSee('Es obligatorio rellenar tu número de afiliación a la Seguridad Social cuanto antes.');
         $response->assertSee('border-amber-400');
+
+        [$userCon, $alumnoCon] = $this->createStudentUser('Ana Con SS', '181234567890');
+        $resCon = $this->actingAs($userCon)->get(route('profile.edit'));
+
+        $resCon->assertOk();
+        $resCon->assertSee('181234567890');
+        $resCon->assertSee('Número de la Seguridad Social registrado');
+        $resCon->assertDontSee('Obligatorio rellenar cuanto antes');
     }
 
-    public function test_profile_edit_displays_unhighlighted_informative_check_without_clarification_when_marked(): void
+    public function test_student_can_save_and_clear_numero_seguridad_social_via_profile_update(): void
     {
-        [$user, $alumno] = $this->createStudentUser('Ana Con SS', true);
+        [$user, $alumno] = $this->createStudentUser('Carlos Actualiza SS', null);
+        $this->assertNull($alumno->numero_seguridad_social);
 
-        $response = $this->actingAs($user)->get(route('profile.edit'));
+        // Formato inválido rechazado
+        $badRes = $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'dni' => $alumno->dni,
+            'numero_seguridad_social' => '12',
+        ]);
+        $badRes->assertSessionHasErrors('numero_seguridad_social');
 
-        $response->assertOk();
-        $response->assertSee('Tengo número de la seguridad social');
-        // Cuando ya está marcado, la aclaración larga se omite
-        $response->assertDontSee('Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.');
-    }
-
-    public function test_student_can_mark_seguridad_social_via_profile_update(): void
-    {
-        [$user, $alumno] = $this->createStudentUser('Carlos Actualiza SS', false);
-        $this->assertFalse($alumno->tiene_numero_seguridad_social);
-
+        // Número válido normalizado y guardado
         $response = $this->actingAs($user)->patch(route('profile.update'), [
             'name' => $user->name,
             'email' => $user->email,
-            'dni' => '66778899F',
-            'tiene_numero_seguridad_social' => '1',
+            'dni' => $alumno->dni,
+            'numero_seguridad_social' => ' 28 98765432 10 ',
         ]);
 
+        $response->assertSessionHasNoErrors();
         $response->assertRedirect(route('profile.edit'));
         $alumno->refresh();
+        $this->assertSame('289876543210', $alumno->numero_seguridad_social);
         $this->assertTrue($alumno->tiene_numero_seguridad_social);
     }
 
-    public function test_student_can_confirm_seguridad_social_via_quick_endpoint(): void
+    public function test_quick_endpoint_requiere_texto_valido_y_guarda_numero_seguridad_social(): void
     {
-        [$user, $alumno] = $this->createStudentUser('Lucia Quick SS', false);
+        [$user, $alumno] = $this->createStudentUser('Lucia Quick SS', null);
 
-        $response = $this->actingAs($user)->post(route('profile.seguridad-social'));
+        $failRes = $this->actingAs($user)->post(route('profile.seguridad-social'), [
+            'numero_seguridad_social' => '',
+        ]);
+        $failRes->assertSessionHasErrors('numero_seguridad_social');
 
+        $response = $this->actingAs($user)->post(route('profile.seguridad-social'), [
+            'numero_seguridad_social' => '18/55667788/99',
+        ]);
+
+        $response->assertSessionHasNoErrors();
         $response->assertRedirect();
         $alumno->refresh();
+        $this->assertSame('18/55667788/99', $alumno->numero_seguridad_social);
         $this->assertTrue($alumno->tiene_numero_seguridad_social);
     }
 
-    public function test_dashboard_displays_highlighted_banner_when_seguridad_social_is_pending(): void
+    public function test_recordatorio_insistente_en_dashboard_y_navegacion_hasta_que_rellena_numero(): void
     {
-        [$user, $alumno] = $this->createStudentUser('Pedro Dashboard SS', false);
+        [$user, $alumno] = $this->createStudentUser('Pedro Dashboard SS', null);
 
-        $response = $this->actingAs($user)->get(route('dashboard'));
+        // En dashboard: tarjeta insistente con formulario de guardado
+        $dashRes = $this->actingAs($user)->get(route('dashboard'));
+        $dashRes->assertOk();
+        $dashRes->assertSee('Introduce tu Número de la Seguridad Social');
+        $dashRes->assertSee('Obligatorio rellenar cuanto antes');
+        $dashRes->assertSee('Guardar número');
 
-        $response->assertOk();
-        $response->assertSee('Tengo número de la seguridad social');
-        $response->assertSee('Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.');
-        $response->assertSee('Confirmar: Ya lo tengo');
+        // En otras secciones (ofertas, notificaciones): barra persistente global en layout
+        $ofertasRes = $this->actingAs($user)->get(route('ofertas.index'));
+        $ofertasRes->assertOk();
+        $ofertasRes->assertSee('Recordatorio obligatorio: aún no has introducido tu Número de la Seguridad Social.');
+        $ofertasRes->assertSee('Rellenar ahora');
+
+        // Tras rellenar el número, desaparecen ambos recordatorios
+        $alumno->update(['numero_seguridad_social' => '180011223344']);
+        $user->unsetRelation('alumno');
+
+        $dashOk = $this->actingAs($user)->get(route('dashboard'));
+        $dashOk->assertOk();
+        $dashOk->assertDontSee('Introduce tu Número de la Seguridad Social');
+
+        $ofertasOk = $this->actingAs($user)->get(route('ofertas.index'));
+        $ofertasOk->assertOk();
+        $ofertasOk->assertDontSee('Recordatorio obligatorio: aún no has introducido tu Número de la Seguridad Social.');
     }
 
-    public function test_dashboard_does_not_display_highlighted_banner_when_seguridad_social_is_marked(): void
-    {
-        [$user, $alumno] = $this->createStudentUser('Elena Ya Con SS', true);
-
-        $response = $this->actingAs($user)->get(route('dashboard'));
-
-        $response->assertOk();
-        $response->assertDontSee('Confirmar: Ya lo tengo');
-        $response->assertDontSee('Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.');
-    }
-
-    public function test_alumno_show_displays_conditional_seguridad_social_state(): void
-    {
-        [$userPending, $alumnoPending] = $this->createStudentUser('Alumno Sin SS', false);
-        [$userConfirmed, $alumnoConfirmed] = $this->createStudentUser('Alumno Con SS', true);
-        $admin = $this->createAdminUser();
-
-        // 1. Vista de alumno pendiente
-        $resPending = $this->actingAs($admin)->get(route('alumnos.show', $alumnoPending));
-        $resPending->assertOk();
-        $resPending->assertSee('Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.');
-        $resPending->assertSee('Pendiente • Número de la Seguridad Social');
-
-        // 2. Vista de alumno confirmado
-        $resConfirmed = $this->actingAs($admin)->get(route('alumnos.show', $alumnoConfirmed));
-        $resConfirmed->assertOk();
-        $resConfirmed->assertSee('Tengo número de la seguridad social');
-        $resConfirmed->assertDontSee('Pendiente • Número de la Seguridad Social');
-    }
-
-    public function test_admin_can_store_and_update_alumno_with_seguridad_social(): void
+    public function test_admin_crud_y_alumnos_show_gestionan_numero_seguridad_social_como_texto(): void
     {
         $admin = $this->createAdminUser();
         $ctx = $this->createAcademicContext();
 
-        // Crear alumno con SS marcado
+        // Crear alumno con número SS
         $storeRes = $this->actingAs($admin)->post(route('alumnos.store'), [
             'name' => 'Nuevo Alumno SS',
             'email' => 'nuevo_ss@test.com',
             'dni' => '77889900G',
+            'numero_seguridad_social' => '41 00112233 44',
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'grupos_ids' => [$ctx['grupo1']->id],
-            'tiene_numero_seguridad_social' => '1',
         ]);
 
         $storeRes->assertRedirect(route('alumnos.index'));
         $alumno = Alumno::whereHas('user', fn($q) => $q->where('email', 'nuevo_ss@test.com'))->firstOrFail();
+        $this->assertSame('410011223344', $alumno->numero_seguridad_social);
         $this->assertTrue($alumno->tiene_numero_seguridad_social);
 
-        // Actualizar desmarcando SS
+        // Vista detalle muestra el número cuando existe
+        $showRes = $this->actingAs($admin)->get(route('alumnos.show', $alumno));
+        $showRes->assertOk();
+        $showRes->assertSee('410011223344');
+        $showRes->assertDontSee('Pendiente • Número de la Seguridad Social');
+
+        // Actualizar vaciando el número vuelve a marcar pendiente
         $updateRes = $this->actingAs($admin)->put(route('alumnos.update', $alumno), [
             'name' => 'Nuevo Alumno SS Editado',
             'email' => 'nuevo_ss@test.com',
             'dni' => '77889900G',
+            'numero_seguridad_social' => '',
             'grupos_ids' => [$ctx['grupo1']->id],
-            'tiene_numero_seguridad_social' => '0',
         ]);
 
         $updateRes->assertRedirect(route('alumnos.show', $alumno));
         $alumno->refresh();
+        $this->assertNull($alumno->numero_seguridad_social);
         $this->assertFalse($alumno->tiene_numero_seguridad_social);
+
+        $showPending = $this->actingAs($admin)->get(route('alumnos.show', $alumno));
+        $showPending->assertOk();
+        $showPending->assertSee('Pendiente • Número de la Seguridad Social');
+        $showPending->assertSee('Guardar número');
     }
 
-    public function test_migration_logic_marks_second_year_students_with_first_year_practices(): void
+    public function test_numero_seguridad_social_oculto_en_json_y_restringido_frente_a_terceros(): void
     {
-        $ctx = $this->createAcademicContext();
-
-        // Alumno 1: De 2º curso con prácticas de 1º (debe marcarse)
-        [$user1, $alumno1] = $this->createStudentUser('Alumno 2º Con Prácticas 1º', false);
-        $alumno1->grupos()->attach($ctx['grupo2']->id, ['curso_academico_id' => $ctx['curso']->id]);
-        $alumno1->update([
-            'empresa_practicas_primero' => 'Empresa Uno SL',
-            'horas_practicas_primero' => 200,
-            'sin_practicas_primero' => false,
+        [$studentUser, $alumno] = $this->createStudentUser('Alumno Privado SS', '281122334455');
+        [$otherStudentUser] = $this->createStudentUser('Otro Alumno SS', null);
+        $empresa = Empresa::factory()->create(['is_active' => true]);
+        $empresaUser = User::factory()->create([
+            'roles' => [User::ROLE_EMPRESA],
+            'empresa_id' => $empresa->id,
+            'is_active' => true,
+            'consent_rgpd' => true,
+            'consent_rgpd_at' => now(),
         ]);
+        $admin = $this->createAdminUser();
 
-        // Alumno 2: De 2º curso SIN prácticas de 1º (no debe marcarse)
-        [$user2, $alumno2] = $this->createStudentUser('Alumno 2º Sin Prácticas 1º', false);
-        $alumno2->grupos()->attach($ctx['grupo2']->id, ['curso_academico_id' => $ctx['curso']->id]);
-        $alumno2->update([
-            'sin_practicas_primero' => true,
-            'horas_practicas_primero' => 0,
-        ]);
-
-        // Alumno 3: De 1º curso (no debe marcarse)
-        [$user3, $alumno3] = $this->createStudentUser('Alumno 1º Curso', false);
-        $alumno3->grupos()->attach($ctx['grupo1']->id, ['curso_academico_id' => $ctx['curso']->id]);
-
-        // Ejecutar lógica de actualización de la migración
-        $alumnos = Alumno::with(['grupos', 'practicas'])->get();
-        foreach ($alumnos as $alumno) {
-            if ($alumno->esSegundoCurso() && ($alumno->haRealizadoPracticasPrimero() || $alumno->practicas()->exists())) {
-                $alumno->update(['tiene_numero_seguridad_social' => true]);
-            }
-        }
-
-        $this->assertTrue($alumno1->fresh()->tiene_numero_seguridad_social);
-        $this->assertFalse($alumno2->fresh()->tiene_numero_seguridad_social);
-        $this->assertFalse($alumno3->fresh()->tiene_numero_seguridad_social);
+        $this->assertArrayNotHasKey('numero_seguridad_social', $alumno->toArray());
+        $this->assertTrue($alumno->puedeVerNumeroSeguridadSocial($studentUser));
+        $this->assertTrue($alumno->puedeVerNumeroSeguridadSocial($admin));
+        $this->assertFalse($alumno->puedeVerNumeroSeguridadSocial($otherStudentUser));
+        $this->assertFalse($alumno->puedeVerNumeroSeguridadSocial($empresaUser));
+        $this->assertFalse($alumno->puedeVerNumeroSeguridadSocial(null));
     }
 }

@@ -1,3 +1,19 @@
+## 2026-12-15 — Número de Seguridad Social del alumno como campo de texto opcional en registro con recordatorio insistente
+
+- **Base de datos y Modelo (`database/migrations/2026_12_15_180000_add_numero_seguridad_social_to_alumnos_table.php`, `app/Models/Alumno.php`, `database/factories/AlumnoFactory.php`)**:
+  - Añadida la columna `numero_seguridad_social` (`string(30)->nullable()`) a `alumnos` y ejecutada la migración en el contenedor `ieshlanz-app`.
+  - Incluido `'numero_seguridad_social'` en `$fillable` y `$hidden` (RGPD), añadiendo `normalizarNumeroSeguridadSocial()`, `numeroSeguridadSocialValidationRules()`, `faltaNumeroSeguridadSocial()`, `puedeVerNumeroSeguridadSocial(?User)` y sincronización automática de `tiene_numero_seguridad_social` en `booted()` (`static::saving`).
+- **Controladores, Requests y Vistas**:
+  - `RegisteredUserController@store` y `auth/register.blade.php`: permiten introducir el número de forma opcional durante el registro inicial, informando de su obligatoriedad posterior.
+  - `ProfileUpdateRequest`, `ProfileController@update` y `profile/partials/update-profile-information-form.blade.php`: sustituyen el checkbox por el campo de texto `numero_seguridad_social` con bloque destacado en ámbar mientras esté pendiente.
+  - `ProfileController@confirmarSeguridadSocial`, `dashboard.blade.php` y `alumnos/show.blade.php`: sustituyen el botón de check por un formulario rápido con campo de texto obligatorio (`Guardar número`) para introducirlo directamente.
+  - `layouts/app.blade.php`: añadida barra persistente de recordatorio en todas las vistas autenticadas del alumno (cuando no está en `dashboard` ni `profile.edit`) mientras `faltaNumeroSeguridadSocial()` sea verdadero.
+  - `AlumnoController` (`store`, `update`), `alumnos/create.blade.php` y `alumnos/edit.blade.php`: actualizados al nuevo campo de texto.
+  - Limpiada la caché de vistas en `ieshlanz-app` (`php artisan view:clear`).
+- **Tests (`tests/Feature/AlumnoNumeroSeguridadSocialTest.php`)**:
+  - Reescrita la suite con 7 tests cubriendo registro opcional, validación y normalización, guardado en perfil, guardado rápido, recordatorio insistente en dashboard y navegación, CRUD en `alumnos` y privacidad (`$hidden` y `puedeVerNumeroSeguridadSocial`).
+  - Ejecutadas `AlumnoNumeroSeguridadSocialTest`, `AlumnoDniTest`, `AlumnoModuleTest` y `AlumnoPracticasChecksTest` en SQLite aislado: **29 tests y 222 aserciones aprobados al 100%**.
+
 ## 2026-12-11 — Campo DNI obligatorio para alumnado visible únicamente por el propio alumno y el profesorado
 
 - **Base de datos y Modelo (`database/migrations/2026_12_11_150000_add_dni_to_alumnos_table.php`, `app/Models/Alumno.php`, `database/factories/AlumnoFactory.php`)**:

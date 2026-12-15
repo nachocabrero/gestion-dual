@@ -32,6 +32,7 @@ use RegistrableCambio;
         'no_hace_practicas_este_ano',
         'tiene_vehiculo_propio',
         'tiene_numero_seguridad_social',
+        'numero_seguridad_social',
     ];
 
     /**
@@ -39,7 +40,18 @@ use RegistrableCambio;
      */
     protected $hidden = [
         'dni',
+        'numero_seguridad_social',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Alumno $alumno) {
+            if ($alumno->isDirty('numero_seguridad_social')) {
+                $alumno->numero_seguridad_social = self::normalizarNumeroSeguridadSocial($alumno->numero_seguridad_social);
+                $alumno->tiene_numero_seguridad_social = ! empty($alumno->numero_seguridad_social);
+            }
+        });
+    }
 
     protected $casts = [
         'fecha_nacimiento' => 'date',
@@ -81,10 +93,40 @@ use RegistrableCambio;
     }
 
     /**
-     * Determina si un usuario tiene permiso para visualizar el DNI de este alumno.
-     * Solo puede verlo el propio alumno y el profesorado (Profesor, Coordinador Dual y Admin).
+     * Normaliza un Número de la Seguridad Social eliminando espacios y pasando a mayúsculas.
      */
-    public function puedeVerDni(?User $viewer = null): bool
+    public static function normalizarNumeroSeguridadSocial(?string $numero): ?string
+    {
+        return self::normalizarDni($numero);
+    }
+
+    /**
+     * Reglas de validación compartidas para el Número de la Seguridad Social de un alumno.
+     */
+    public static function numeroSeguridadSocialValidationRules(bool $required = false): array
+    {
+        return [
+            $required ? 'required' : 'nullable',
+            'string',
+            'min:5',
+            'max:30',
+            'regex:/^[A-Za-z0-9\-\/]+$/',
+        ];
+    }
+
+    /**
+     * Indica si el alumno aún no ha rellenado su Número de la Seguridad Social.
+     */
+    public function faltaNumeroSeguridadSocial(): bool
+    {
+        return empty(trim((string) $this->numero_seguridad_social));
+    }
+
+    /**
+     * Determina si un usuario tiene permiso para ver datos identificativos sensibles del alumno.
+     * Solo puede verlos el propio alumno y el profesorado (Profesor, Coordinador Dual y Admin).
+     */
+    private function esPropioOProfesorado(?User $viewer = null): bool
     {
         $viewer = $viewer ?? auth()->user();
         if (! $viewer) {
@@ -100,6 +142,23 @@ use RegistrableCambio;
             User::ROLE_COORDINADOR_DUAL,
             User::ROLE_ADMIN,
         ]);
+    }
+
+    /**
+     * Determina si un usuario tiene permiso para visualizar el DNI de este alumno.
+     * Solo puede verlo el propio alumno y el profesorado (Profesor, Coordinador Dual y Admin).
+     */
+    public function puedeVerDni(?User $viewer = null): bool
+    {
+        return $this->esPropioOProfesorado($viewer);
+    }
+
+    /**
+     * Determina si un usuario tiene permiso para visualizar el Número de la Seguridad Social de este alumno.
+     */
+    public function puedeVerNumeroSeguridadSocial(?User $viewer = null): bool
+    {
+        return $this->esPropioOProfesorado($viewer);
     }
 
     /**

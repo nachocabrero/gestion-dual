@@ -41,6 +41,9 @@ class ProfileUpdateRequest extends FormRequest
 
         if ($this->user()?->alumno) {
             $merged['dni'] = Alumno::normalizarDni($this->input('dni'));
+            if ($this->has('numero_seguridad_social')) {
+                $merged['numero_seguridad_social'] = Alumno::normalizarNumeroSeguridadSocial($this->input('numero_seguridad_social'));
+            }
         }
 
         $this->merge($merged);
@@ -72,6 +75,7 @@ class ProfileUpdateRequest extends FormRequest
             'fecha_nacimiento' => ['nullable', 'date'],
             'tiene_vehiculo_propio' => ['nullable', 'boolean'],
             'tiene_numero_seguridad_social' => ['nullable', 'boolean'],
+            'numero_seguridad_social' => Alumno::numeroSeguridadSocialValidationRules(false),
         ];
 
         if ($alumno) {

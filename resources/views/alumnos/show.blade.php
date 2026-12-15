@@ -94,34 +94,41 @@
                     </div>
                     <div class="sm:col-span-2">
                         <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Seguridad Social</span>
-                        @if($alumno->tiene_numero_seguridad_social)
-                            {{-- Solo informativo, sin aclaración y sin resaltar --}}
+                        @if(!$alumno->faltaNumeroSeguridadSocial())
                             <p class="font-semibold text-slate-900 mt-1 flex items-center gap-2">
                                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                     <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                    <span>Tengo número de la seguridad social</span>
+                                    @if($alumno->puedeVerNumeroSeguridadSocial(auth()->user()))
+                                        <span class="font-mono">{{ $alumno->numero_seguridad_social }}</span>
+                                    @else
+                                        <span>Número de la Seguridad Social registrado</span>
+                                    @endif
                                 </span>
                             </p>
                         @else
-                            {{-- Destacado con aclaración mientras no esté marcado --}}
-                            <div class="mt-1 p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                            {{-- Destacado con aclaración mientras no se haya introducido el número --}}
+                            <div class="mt-1 p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 shadow-sm flex flex-col gap-3">
                                 <div>
                                     <div class="flex items-center gap-1.5 text-amber-800 font-extrabold text-xs uppercase tracking-wide">
                                         <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                                         <span>Pendiente • Número de la Seguridad Social</span>
                                     </div>
                                     <p class="text-xs text-amber-900 font-medium mt-1 leading-relaxed">
-                                        Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.
+                                        Es obligatorio rellenar el número de afiliación a la Seguridad Social cuanto antes. Sin este número es imposible realizar las prácticas.
                                     </p>
                                 </div>
                                 @if(auth()->check() && (auth()->id() === $alumno->user_id || auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR])))
-                                <form action="{{ route('profile.seguridad-social') }}" method="POST" class="shrink-0 self-end sm:self-center">
+                                <form action="{{ route('profile.seguridad-social') }}" method="POST" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                                     @csrf
                                     <input type="hidden" name="alumno_id" value="{{ $alumno->id }}">
-                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-all hover:scale-105 active:scale-95">
-                                        Marcar check ahora
+                                    <input type="text" name="numero_seguridad_social" required maxlength="30" placeholder="Ej. 181234567890" class="stitch-input bg-white text-xs font-mono uppercase sm:max-w-xs" value="{{ old('numero_seguridad_social') }}">
+                                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-all shrink-0">
+                                        Guardar número
                                     </button>
                                 </form>
+                                @error('numero_seguridad_social')
+                                    <p class="text-xs text-rose-600 font-semibold">{{ $message }}</p>
+                                @enderror
                                 @endif
                             </div>
                         @endif

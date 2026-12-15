@@ -218,12 +218,14 @@ class AlumnoController extends Controller
     {
         $request->merge([
             'dni' => Alumno::normalizarDni($request->input('dni')),
+            'numero_seguridad_social' => Alumno::normalizarNumeroSeguridadSocial($request->input('numero_seguridad_social')),
         ]);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'dni' => Alumno::dniValidationRules(),
+            'numero_seguridad_social' => Alumno::numeroSeguridadSocialValidationRules(false),
             'password' => ['required', 'confirmed'],
             'grupos_ids' => ['nullable', 'array'],
             'grupos_ids.*' => ['exists:grupos,id'],
@@ -257,9 +259,10 @@ class AlumnoController extends Controller
         $repitiendoModulos = $request->boolean('repitiendo_modulos_primero');
         $noHacePracticas = $request->boolean('no_hace_practicas_este_ano');
         $tieneVehiculo = $request->boolean('tiene_vehiculo_propio');
-        $tieneSeguridadSocial = $request->boolean('tiene_numero_seguridad_social');
+        $numeroSeguridadSocial = $validated['numero_seguridad_social'] ?? null;
+        $tieneSeguridadSocial = ! empty($numeroSeguridadSocial) || $request->boolean('tiene_numero_seguridad_social');
 
-        return DB::transaction(function () use ($validated, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial) {
+        return DB::transaction(function () use ($validated, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $numeroSeguridadSocial) {
             // Crear usuario
             $user = User::create([
                 'name' => $validated['name'],
@@ -288,6 +291,7 @@ class AlumnoController extends Controller
                 'no_hace_practicas_este_ano' => $noHacePracticas,
                 'tiene_vehiculo_propio' => $tieneVehiculo,
                 'tiene_numero_seguridad_social' => $tieneSeguridadSocial,
+                'numero_seguridad_social' => $numeroSeguridadSocial,
                 'empresa_practicas_primero' => $sinPracticas ? null : ($validated['empresa_practicas_primero'] ?? null),
                 'horas_practicas_primero' => $sinPracticas ? 0 : (isset($validated['horas_practicas_primero']) && $validated['horas_practicas_primero'] !== ''
                     ? (int) $validated['horas_practicas_primero']
@@ -344,12 +348,14 @@ class AlumnoController extends Controller
     {
         $request->merge([
             'dni' => Alumno::normalizarDni($request->input('dni')),
+            'numero_seguridad_social' => Alumno::normalizarNumeroSeguridadSocial($request->input('numero_seguridad_social')),
         ]);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,' . $alumno->user_id],
             'dni' => Alumno::dniValidationRules($alumno->id),
+            'numero_seguridad_social' => Alumno::numeroSeguridadSocialValidationRules(false),
             'grupos_ids' => ['nullable', 'array'],
             'grupos_ids.*' => ['exists:grupos,id'],
             'linkedin_url' => ['nullable', 'url', 'max:500'],
@@ -379,7 +385,12 @@ class AlumnoController extends Controller
         $repitiendoModulos = $request->boolean('repitiendo_modulos_primero');
         $noHacePracticas = $request->boolean('no_hace_practicas_este_ano');
         $tieneVehiculo = $request->boolean('tiene_vehiculo_propio');
-        $tieneSeguridadSocial = $request->boolean('tiene_numero_seguridad_social');
+        $numeroSeguridadSocial = $request->has('numero_seguridad_social')
+            ? ($validated['numero_seguridad_social'] ?? null)
+            : $alumno->numero_seguridad_social;
+        $tieneSeguridadSocial = $request->has('numero_seguridad_social')
+            ? ! empty($numeroSeguridadSocial)
+            : $request->boolean('tiene_numero_seguridad_social');
 
         $gruposIds = $validated['grupos_ids'] ?? [];
         $esSegundo = false;
@@ -391,7 +402,7 @@ class AlumnoController extends Controller
             $esSegundo = $alumno->esSegundoCurso();
         }
 
-        return DB::transaction(function () use ($validated, $alumno, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $gruposIds, $esSegundo) {
+        return DB::transaction(function () use ($validated, $alumno, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $numeroSeguridadSocial, $gruposIds, $esSegundo) {
             // Actualizar usuario
             $alumno->user->update([
                 'name' => $validated['name'],
@@ -411,6 +422,7 @@ class AlumnoController extends Controller
                 'no_hace_practicas_este_ano' => $noHacePracticas,
                 'tiene_vehiculo_propio' => $tieneVehiculo,
                 'tiene_numero_seguridad_social' => $tieneSeguridadSocial,
+                'numero_seguridad_social' => $numeroSeguridadSocial,
             ];
 
             if ($esSegundo) {

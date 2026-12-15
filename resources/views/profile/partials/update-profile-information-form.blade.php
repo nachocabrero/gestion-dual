@@ -167,44 +167,39 @@
                     </label>
                 </div>
 
-                {{-- Campo: Tengo número de la seguridad social --}}
-                @if(!$user->alumno->tiene_numero_seguridad_social)
-                    {{-- Caso destacado: Aún NO lo ha marcado (resaltado con aclaración) --}}
-                    <div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-500/80 shadow-sm transition-all space-y-2">
+                {{-- Campo: Número de la Seguridad Social --}}
+                @if($user->alumno->faltaNumeroSeguridadSocial())
+                    {{-- Caso destacado: Aún NO lo ha introducido (recordatorio insistente) --}}
+                    <div id="numero-seguridad-social-card" class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border-2 border-amber-400 dark:border-amber-500/80 shadow-sm transition-all space-y-2.5">
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500 text-white font-bold text-xs shadow-sm">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-600 text-white font-bold text-xs shadow-sm">
                                 !
                             </span>
-                            <span class="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-                                Importante • Prácticas FCT / Dual
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-900 dark:text-amber-300">
+                                Obligatorio rellenar cuanto antes • Prácticas FCT / Dual
                             </span>
                         </div>
-                        <label class="flex items-start gap-3 cursor-pointer select-none">
-                            <input type="checkbox" name="tiene_numero_seguridad_social" value="1"
-                                class="mt-1 w-5 h-5 rounded border-amber-400 text-amber-600 focus:ring-amber-500 shadow-sm"
-                                {{ old('tiene_numero_seguridad_social', $user->alumno->tiene_numero_seguridad_social) ? 'checked' : '' }}>
-                            <div class="text-xs">
-                                <span class="font-extrabold text-sm text-slate-900 dark:text-slate-100 block">
-                                    Tengo número de la seguridad social
-                                </span>
-                                <p class="text-amber-900 dark:text-amber-200 mt-1 font-medium leading-relaxed">
-                                    Confirmo que tengo número de seguridad social. Sin ese número es imposible que haga las prácticas. Marco esto cuando ya lo tengo.
-                                </p>
-                            </div>
-                        </label>
+                        <div>
+                            <x-input-label for="numero_seguridad_social" value="Número de la Seguridad Social (NUSS / NAF)" class="font-extrabold text-sm text-slate-900 dark:text-slate-100" />
+                            <x-text-input id="numero_seguridad_social" name="numero_seguridad_social" type="text" class="mt-1.5 block w-full uppercase font-mono bg-white" :value="old('numero_seguridad_social', $user->alumno->numero_seguridad_social)" maxlength="30" placeholder="Ej. 181234567890" />
+                            <x-input-error class="mt-2" :messages="$errors->get('numero_seguridad_social')" />
+                            <p class="text-xs text-amber-950 dark:text-amber-200 mt-1.5 font-medium leading-relaxed">
+                                Es obligatorio rellenar tu número de afiliación a la Seguridad Social cuanto antes. Sin este número no es posible formalizar ni realizar las prácticas. Solo será visible para ti y el profesorado.
+                            </p>
+                        </div>
                     </div>
                 @else
-                    {{-- Caso informativo: Ya lo ha marcado (sin aclaración y sin resaltar) --}}
-                    <div class="pt-1">
-                        <label class="flex items-center gap-3 cursor-pointer select-none">
-                            <input type="checkbox" name="tiene_numero_seguridad_social" value="1"
-                                class="rounded border-slate-300 dark:border-slate-600 text-[#0048FE] focus:ring-[#0048FE]/20 shadow-sm"
-                                {{ old('tiene_numero_seguridad_social', $user->alumno->tiene_numero_seguridad_social) ? 'checked' : '' }}>
-                            <span class="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
-                                <span>Tengo número de la seguridad social</span>
-                            </span>
-                        </label>
+                    {{-- Caso informativo: Ya lo ha introducido --}}
+                    <div id="numero-seguridad-social-card" class="pt-1">
+                        <x-input-label for="numero_seguridad_social" value="Número de la Seguridad Social (NUSS / NAF)" class="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5" />
+                        <div class="mt-1 flex items-center gap-2">
+                            <x-text-input id="numero_seguridad_social" name="numero_seguridad_social" type="text" class="block w-full uppercase font-mono" :value="old('numero_seguridad_social', $user->alumno->numero_seguridad_social)" maxlength="30" placeholder="Ej. 181234567890" />
+                        </div>
+                        <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-1 font-medium flex items-center gap-1">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                            <span>Número de la Seguridad Social registrado. Solo visible para ti y el profesorado.</span>
+                        </p>
+                        <x-input-error class="mt-2" :messages="$errors->get('numero_seguridad_social')" />
                     </div>
                 @endif
             @endif
