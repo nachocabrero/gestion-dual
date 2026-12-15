@@ -293,4 +293,70 @@ class AlumnoCertificadoPracticasPrimeroTest extends TestCase
             ->assertDontSee('No ha hecho ninguna hora de prácticas en este ciclo formativo anteriormente')
             ->assertSee('Certificado adjunto actualmente');
     }
+
+    public function test_alumno_existente_con_practicas_primero_sin_certificado_puede_guardar_dni_y_seguridad_social(): void
+    {
+        $ctx = $this->createAcademicContext();
+        [$user, $alumno] = $this->createStudentInSecond($ctx);
+        $alumno->update([
+            'dni' => null,
+            'numero_seguridad_social' => null,
+            'empresa_practicas_primero' => 'Zona de Ficción',
+            'horas_practicas_primero' => 108,
+            'certificado_practicas_primero_url' => null,
+        ]);
+
+        // En GET /profile ve el recordatorio no bloqueante del certificado pendiente
+        $this->actingAs($user)->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('Puedes seguir actualizando tu DNI o Nº de Seguridad Social');
+
+        // 1. Al guardar DNI y Nº Seguridad Social sin modificar empresa/horas heredados, NO debe quedar bloqueado
+        $okRes = $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'dni' => '44556677K',
+            'numero_seguridad_social' => '18 1055998482',
+            'empresa_practicas_primero' => 'Zona de Ficción',
+            'horas_practicas_primero' => 108,
+        ]);
+        $okRes->assertSessionHasNoErrors();
+        $okRes->assertRedirect(route('profile.edit'));
+
+        $alumno->refresh();
+        $this->assertSame('44556677K', $alumno->dni);
+        $this->assertSame('181055998482', $alumno->numero_seguridad_social);
+        $this->assertTrue($alumno->tiene_numero_seguridad_social);
+
+        // 2. Si modifica las horas/empresa de 1º sin adjuntar certificado, sí exige certificado y muestra resumen arriba
+        $failRes = $this->actingAs($user)->from(route('profile.edit'))->patch(route('profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'dni' => '44556677K',
+            'numero_seguridad_social' => '181055998482',
+            'empresa_practicas_primero' => 'Zona de Ficción',
+            'horas_practicas_primero' => 150,
+        ]);
+        $failRes->assertSessionHasErrors('certificado_practicas_primero');
+        $this->actingAs($user)->get(route('profile.edit'))
+            ->assertOk()
+            ->assertSee('No se pudieron guardar los cambios. Revisa los siguientes campos:');
+
+        // 3. Admin en CRUD alumnos.update también guarda DNI y Nº Seguridad Social en alumno legado sin certificado
+        $adminUser = User::factory()->create(['roles' => [User::ROLE_ADMIN], 'is_active' => true]);
+        $adminRes = $this->actingAs($adminUser)->put(route('alumnos.update', $alumno), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'dni' => '55667788L',
+            'numero_seguridad_social' => '18 9988776655',
+            'grupos_ids' => [$ctx['grupo2']->id],
+            'empresa_practicas_primero' => 'Zona de Ficción',
+            'horas_practicas_primero' => 108,
+        ]);
+        $adminRes->assertSessionHasNoErrors();
+        $adminRes->assertRedirect(route('alumnos.show', $alumno));
+        $alumno->refresh();
+        $this->assertSame('55667788L', $alumno->dni);
+        $this->assertSame('189988776655', $alumno->numero_seguridad_social);
+    }
 }

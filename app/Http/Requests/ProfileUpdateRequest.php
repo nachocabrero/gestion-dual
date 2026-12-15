@@ -81,12 +81,24 @@ class ProfileUpdateRequest extends FormRequest
         if ($alumno) {
             $rules['dni'] = Alumno::dniValidationRules($alumno->id);
 
+            $teniaPracticasPrimero = Alumno::declaraPracticasPrimero(
+                $alumno->empresa_practicas_primero,
+                $alumno->horas_practicas_primero
+            );
+            $declaraPracticasPrimero = Alumno::declaraPracticasPrimero(
+                $this->input('empresa_practicas_primero'),
+                $this->input('horas_practicas_primero')
+            );
+            $normalizarHoras = static fn (mixed $horas): ?int => ($horas === null || $horas === '') ? null : (int) $horas;
+            $modificoPracticasPrimero = trim((string) $this->input('empresa_practicas_primero')) !== trim((string) $alumno->empresa_practicas_primero)
+                || $normalizarHoras($this->input('horas_practicas_primero')) !== $normalizarHoras($alumno->horas_practicas_primero);
+
+            // Permitir a alumnos con datos heredados de 1º guardar su DNI / SS sin quedar bloqueados
+            // si no han modificado empresa/horas; exigir el certificado al declarar o modificar prácticas de 1º.
             $requiereCertificado = ! $this->boolean('sin_practicas_primero')
-                && Alumno::declaraPracticasPrimero(
-                    $this->input('empresa_practicas_primero'),
-                    $this->input('horas_practicas_primero')
-                )
-                && empty($alumno->certificado_practicas_primero_url);
+                && $declaraPracticasPrimero
+                && empty($alumno->certificado_practicas_primero_url)
+                && (! $teniaPracticasPrimero || $modificoPracticasPrimero);
 
             $rules['certificado_practicas_primero'] = Alumno::certificadoPracticasPrimeroValidationRules($requiereCertificado);
         } else {

@@ -13,6 +13,17 @@
                         @csrf
                         @method('PUT')
 
+                        @if ($errors->any())
+                            <div class="mb-6 p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900">
+                                <h4 class="font-bold text-sm text-rose-950 mb-1.5">No se pudieron guardar los cambios. Revisa los siguientes campos:</h4>
+                                <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm font-medium">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
                         <!-- Datos personales -->
                         <h3 class="text-lg font-semibold mb-4 text-gray-900 dark:text-white">Datos Personales</h3>
 
@@ -38,16 +49,19 @@
                             <div>
                                 <x-input-label for="telefono" :value="__('Teléfono')" />
                                 <x-text-input id="telefono" name="telefono" :value="old('telefono', $alumno->telefono)" />
+                                <x-input-error :messages="$errors->get('telefono')" class="mt-2" />
                             </div>
 
                             <div>
                                 <x-input-label for="fecha_nacimiento" :value="__('Fecha de nacimiento')" />
                                 <x-text-input id="fecha_nacimiento" name="fecha_nacimiento" type="date" :value="old('fecha_nacimiento', $alumno->fecha_nacimiento?->format('Y-m-d'))" />
+                                <x-input-error :messages="$errors->get('fecha_nacimiento')" class="mt-2" />
                             </div>
 
                             <div class="md:col-span-2">
                                 <x-input-label for="domicilio" :value="__('Domicilio')" />
                                 <x-text-input id="domicilio" name="domicilio" :value="old('domicilio', $alumno->domicilio)" />
+                                <x-input-error :messages="$errors->get('domicilio')" class="mt-2" />
                             </div>
 
                             <div class="md:col-span-2">
@@ -71,11 +85,13 @@
                             <div>
                                 <x-input-label for="linkedin_url" :value="__('LinkedIn URL (Opcional)')" />
                                 <x-text-input id="linkedin_url" name="linkedin_url" :value="old('linkedin_url', $alumno->linkedin_url)" placeholder="https://linkedin.com/in/..." />
+                                <x-input-error :messages="$errors->get('linkedin_url')" class="mt-2" />
                             </div>
 
                             <div>
                                 <x-input-label for="portfolio_url" :value="__('Portfolio Externo / Web (Opcional)')" />
                                 <x-text-input id="portfolio_url" name="portfolio_url" :value="old('portfolio_url', $alumno->portfolio_url)" placeholder="https://tu-portfolio.com" />
+                                <x-input-error :messages="$errors->get('portfolio_url')" class="mt-2" />
                             </div>
                         </div>
 
@@ -115,6 +131,7 @@
                                     </option>
                                     @endforeach
                                 </select>
+                                <x-input-error :messages="$errors->get('tutor_practicas_id')" class="mt-2" />
                             </div>
 
                             @if($alumno->esSegundoCurso())

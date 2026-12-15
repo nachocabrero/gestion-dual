@@ -14,6 +14,18 @@
     </form>
 
     <div x-data="profileEditForm()">
+        <!-- Resumen visible de errores de validación del servidor -->
+        @if ($errors->any())
+            <div class="mb-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200 shadow-sm">
+                <h4 class="font-extrabold text-sm text-rose-950 dark:text-rose-100 mb-1.5">No se pudieron guardar los cambios. Revisa los siguientes campos:</h4>
+                <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm font-medium">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <!-- Alerta de Error 413 o de Subida de Archivos del Servidor -->
         @if (session('error_413') || $errors->has('file_upload_error') || $errors->has('avatar') || $errors->has('cv'))
             @php
@@ -311,6 +323,10 @@
                                         Descargar certificado →
                                     </a>
                                 </div>
+                            @elseif($user->alumno->haRealizadoPracticasPrimero())
+                                <div class="my-2 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 font-medium">
+                                    Tienes prácticas de 1º registradas pero aún no has adjuntado el certificado acreditativo. Puedes seguir actualizando tu DNI o Nº de Seguridad Social, y recuerda subir el certificado cuanto antes.
+                                </div>
                             @endif
                             <input type="file" id="certificado_practicas_primero" name="certificado_practicas_primero" accept="application/pdf,image/jpeg,image/png,image/webp"
                                 @change="handleCertificadoChange($event)"
@@ -415,7 +431,7 @@
                     <span x-text="isSubmitting ? 'Guardando...' : 'Guardar Cambios'">Guardar Cambios</span>
                 </button>
 
-                @if (session('status') === 'profile-updated')
+                @if (session('status') === 'profile-updated' || request()->query('status') === 'profile-updated')
                     <p
                         x-data="{ show: true }"
                         x-show="show"
@@ -565,11 +581,16 @@
                 fetch(form.action, {
                     method: 'POST',
                     body: formData,
+                    redirect: 'manual',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
                         'Accept': 'application/json'
                     }
                 }).then(async response => {
+                    if (response.type === 'opaqueredirect' || response.status === 302) {
+                        form.submit();
+                        return;
+                    }
                     if (response.status === 413) {
                         this.isUploadError = true;
                         let msg = 'Error 413 (Payload Too Large): El servidor ha rechazado el archivo porque es demasiado grande o su formato no es el adecuado. Asegúrate de que el avatar no supere 2 MB y el documento no supere 5 MB (formatos válidos: JPG, PNG, WebP o PDF).';
@@ -600,7 +621,7 @@
                         }
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                         this.isSubmitting = false;
-                    } else if (response.ok || response.status === 200 || response.status === 302) {
+                    } else if (response.ok && response.status === 200) {
                         window.location.href = "{{ route('profile.edit') }}?status=profile-updated";
                     } else {
                         // Reenviar de forma estándar ante cualquier otra respuesta

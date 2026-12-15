@@ -268,6 +268,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => 'Alumno Con Coche',
                 'email' => $user->email,
+                'dni' => $alumno->dni,
                 'fecha_nacimiento' => '2001-05-20',
                 'domicilio' => 'Camino de Ronda 45, Granada',
                 'tiene_vehiculo_propio' => '1',
@@ -296,6 +297,7 @@ class ProfileTest extends TestCase
             ->patch('/profile', [
                 'name' => $user->name,
                 'email' => $user->email,
+                'dni' => $alumno->dni,
                 // tiene_vehiculo_propio omitted (like unchecked HTML form)
             ]);
 

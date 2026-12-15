@@ -1,3 +1,15 @@
+## 2026-12-15 — Fix guardado de DNI y Número de Seguridad Social en perfil de alumnos existentes y resumen de errores de validación
+
+- **Diagnóstico (`ProfileUpdateRequest`, `update-profile-information-form.blade.php`)**:
+  - Se detectó en producción que alumnos de 2º curso que ya tenían guardadas prácticas de 1º (`empresa_practicas_primero` / `horas_practicas_primero`) previas a la implantación del certificado quedaban bloqueados por `ProfileUpdateRequest` al exigir `certificado_practicas_primero` cuando intentaban guardar su `dni` o `numero_seguridad_social`, sin mostrar resumen de errores visible en la parte superior del formulario. Además, la intercepción `fetch` al adjuntar archivos no usaba `redirect: 'manual'` (pudiendo redirigir erróneamente a `?status=profile-updated` ante un 302) y el banner de éxito en Blade solo comprobaba `session('status')`.
+- **Correcciones**:
+  - `app/Http/Requests/ProfileUpdateRequest.php`: si el alumno ya tenía prácticas de 1º registradas sin certificado y no modifica `empresa_practicas_primero` ni `horas_practicas_primero`, permite guardar su `dni`, `numero_seguridad_social` y perfil sin bloquearle; si declara nuevas prácticas de 1º o modifica empresa/horas sin tener certificado previo, sigue exigiéndolo.
+  - `resources/views/profile/partials/update-profile-information-form.blade.php`: añadido resumen visible de errores (`@if ($errors->any())`) en la cabecera del formulario, aviso informativo no bloqueante cuando el certificado de 1º está pendiente en alumnos legados, soporte de `?status=profile-updated` tras subida AJAX y `redirect: 'manual'` en `fetch()` comprobando respuesta `200 OK` antes de mostrar confirmación.
+  - `resources/views/alumnos/edit.blade.php`: añadido resumen visible de errores (`@if ($errors->any())`) y mensajes `<x-input-error>` en todos los campos editables para evitar fallos silenciosos.
+- **Tests y Validación**:
+  - Añadido `test_alumno_existente_con_practicas_primero_sin_certificado_puede_guardar_dni_y_seguridad_social` en `tests/Feature/AlumnoCertificadoPracticasPrimeroTest.php` y actualizados dos payloads de `tests/Feature/ProfileTest.php` con `dni`.
+  - Ejecutadas `AlumnoDniTest`, `AlumnoNumeroSeguridadSocialTest`, `AlumnoCertificadoPracticasPrimeroTest`, `AlumnoModuleTest`, `AlumnoPracticasChecksTest` y `ProfileTest` en SQLite aislado: **49 tests (356 aserciones) aprobados al 100%**. Limpiadas cachés en `ieshlanz-app`.
+
 ## 2026-12-15 — Subida de certificado de horas realizadas en 1º curso complementando empresa y horas
 
 - **Base de datos y Servicio (`database/migrations/2026_12_15_190000_add_certificado_practicas_primero_to_alumnos_table.php`, `app/Services/DocumentUploadService.php`, `app/Models/Alumno.php`)**:
