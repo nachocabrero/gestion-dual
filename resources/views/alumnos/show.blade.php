@@ -517,6 +517,30 @@
                             @endif
                         </p>
                     </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-100 sm:col-span-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">Certificado de horas realizadas en 1º</span>
+                        @if($alumno->certificado_practicas_primero_url)
+                            <div class="flex flex-wrap items-center justify-between gap-2 mt-1">
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                                    <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                    <span>Certificado acreditativo adjunto</span>
+                                </span>
+                                <a href="{{ route('alumnos.certificado-primero', $alumno) }}"
+                                   download="{{ $alumno->certificado_primero_download_filename }}"
+                                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#0048FE] hover:border-[#0048FE] transition-colors shadow-2xs">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    <span>Descargar certificado</span>
+                                </a>
+                            </div>
+                        @elseif(!$alumno->sin_practicas_primero && ($alumno->empresa_practicas_primero || ($alumno->horas_practicas_primero && $alumno->horas_practicas_primero > 0)))
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                                Pendiente de subir certificado
+                            </span>
+                        @else
+                            <span class="text-slate-500 text-sm font-medium">Sin certificado (no ha realizado prácticas en 1º)</span>
+                        @endif
+                    </div>
                 </div>
             </div>
             @endif

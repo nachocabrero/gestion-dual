@@ -7,6 +7,7 @@ use App\Models\Alumno;
 use App\Models\CursoAcademico;
 use App\Models\Grupo;
 use App\Models\User;
+use App\Services\DocumentUploadService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,6 +52,12 @@ class RegisteredUserController extends Controller
             'numero_seguridad_social' => Alumno::normalizarNumeroSeguridadSocial($request->input('numero_seguridad_social')),
         ]);
 
+        $requiereCertificadoPrimero = ! $request->boolean('sin_practicas_primero')
+            && Alumno::declaraPracticasPrimero(
+                $request->input('empresa_practicas_primero'),
+                $request->input('horas_practicas_primero')
+            );
+
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
@@ -71,6 +78,7 @@ class RegisteredUserController extends Controller
             ],
             'empresa_practicas_primero' => ['nullable', 'string', 'max:255'],
             'horas_practicas_primero' => ['nullable', 'integer', 'min:0', 'max:2000'],
+            'certificado_practicas_primero' => Alumno::certificadoPracticasPrimeroValidationRules($requiereCertificadoPrimero),
             'sin_practicas_primero' => ['nullable', 'boolean'],
             'repitiendo_modulos_primero' => ['nullable', 'boolean'],
             'consent_rgpd' => ['required', 'accepted'],
@@ -82,11 +90,24 @@ class RegisteredUserController extends Controller
             'grupos.array' => 'El formato de grupos seleccionados no es válido.',
             'grupos.min' => 'Debes seleccionar al menos un grupo en el que estés matriculado.',
             'grupos.*.exists' => 'Uno de los grupos seleccionados no es válido para el curso académico actual.',
+            'certificado_practicas_primero.required' => 'Si realizaste prácticas en 1º curso, debes subir el certificado de horas realizadas (1 archivo, máx. 2 MB).',
+            'certificado_practicas_primero.file' => 'Solo puedes subir 1 archivo para el certificado de horas de 1º.',
+            'certificado_practicas_primero.mimes' => 'El certificado de horas de 1º debe ser PDF, JPG, PNG o WebP.',
+            'certificado_practicas_primero.max' => 'El certificado de horas de 1º no puede superar los 2 MB (2048 KB).',
         ];
 
         $request->validate($rules, $messages);
 
-        return DB::transaction(function () use ($request) {
+        $certificadoUrl = null;
+        if (! $request->boolean('sin_practicas_primero') && $request->hasFile('certificado_practicas_primero')) {
+            $certificadoUrl = app(DocumentUploadService::class)->storeSingleDocument(
+                $request->file('certificado_practicas_primero'),
+                'certificados_primero',
+                'cert_'
+            );
+        }
+
+        return DB::transaction(function () use ($request, $certificadoUrl) {
             $user = User::create([
                 'name' => $request->name,
                 'email' => $request->email,
@@ -111,6 +132,7 @@ class RegisteredUserController extends Controller
                 'tiene_numero_seguridad_social' => ! empty($request->numero_seguridad_social),
                 'empresa_practicas_primero' => $sinPracticas ? null : ($request->empresa_practicas_primero ?: null),
                 'horas_practicas_primero' => $sinPracticas ? 0 : ($request->filled('horas_practicas_primero') ? (int) $request->horas_practicas_primero : null),
+                'certificado_practicas_primero_url' => $certificadoUrl,
             ]);
 
             // Asignar los grupos seleccionados

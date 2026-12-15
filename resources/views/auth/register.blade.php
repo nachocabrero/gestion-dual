@@ -21,7 +21,7 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('register') }}" class="space-y-5">
+    <form method="POST" action="{{ route('register') }}" enctype="multipart/form-data" class="space-y-5">
         @csrf
 
         <!-- Rol fijo para Alumno -->
@@ -277,7 +277,7 @@
                     </span>
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">¿Hiciste prácticas en 1º curso? (Opcional)</h3>
-                        <p class="text-xs text-slate-500">Al matricularte en 2º curso, puedes indicar la empresa donde hiciste las prácticas de 1º y cuántas horas completaste.</p>
+                        <p class="text-xs text-slate-500">Si realizaste prácticas en 1º, indica la empresa, las horas y sube el certificado acreditativo (1 archivo, máx. 2 MB).</p>
                     </div>
                 </div>
 
@@ -292,6 +292,14 @@
                         <x-input-label for="reg_horas_primero" :value="__('Horas de prácticas en 1º')" class="font-bold text-slate-800 text-xs" />
                         <x-text-input id="reg_horas_primero" class="block mt-1 w-full text-sm" type="number" min="0" max="2000" name="horas_practicas_primero" :value="old('horas_practicas_primero')" placeholder="Ej. 100" />
                         <x-input-error :messages="$errors->get('horas_practicas_primero')" class="mt-1" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <x-input-label for="reg_certificado_primero" :value="__('Certificado de horas realizadas en 1º (1 archivo, máx. 2 MB)')" class="font-bold text-slate-800 text-xs" />
+                        <input id="reg_certificado_primero" type="file" name="certificado_practicas_primero" accept="application/pdf,image/jpeg,image/png,image/webp"
+                            class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0048FE] hover:file:bg-blue-100" />
+                        <p class="text-[11px] text-slate-500 mt-1">Obligatorio si introduces empresa o horas en 1º. Formatos: PDF, JPG, PNG o WebP (máx. 2 MB).</p>
+                        <x-input-error :messages="$errors->get('certificado_practicas_primero')" class="mt-1" />
                     </div>
                 </div>
             </div>

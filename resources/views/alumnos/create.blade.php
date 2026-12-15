@@ -14,7 +14,7 @@
     </x-slot>
 
     <div class="max-w-4xl mx-auto space-y-6">
-        <form method="POST" action="{{ route('alumnos.store') }}" class="space-y-6">
+        <form method="POST" action="{{ route('alumnos.store') }}" enctype="multipart/form-data" class="space-y-6">
             @csrf
 
             <!-- Datos Personales Card -->
@@ -141,7 +141,6 @@
                     </div>
 
                     <div x-data="{ 
-                        sinPracticas: {{ old('sin_practicas_primero') ? 'true' : 'false' }},
                         repitiendoModulos: {{ old('repitiendo_modulos_primero') ? 'true' : 'false' }}
                     }" class="pt-4 border-t border-slate-100 space-y-3">
                         <label class="stitch-label">Prácticas Realizadas en 1º Curso y Situación Académica</label>
@@ -151,21 +150,12 @@
                                 <span>Criterios para la gestión de prácticas:</span>
                             </p>
                             <ul class="list-disc pl-5 space-y-1 text-slate-800 leading-relaxed">
-                                <li>Si el alumno está en <strong>2º repitiendo</strong>, puede consignar las prácticas y horas de 1º curso aunque fueran de cursos anteriores.</li>
+                                <li>Si el alumno realizó prácticas en 1º curso, puede registrarse la empresa, las horas y el certificado (1 archivo, máx. 2 MB).</li>
                                 <li>Si está <strong class="font-bold text-amber-700">repitiendo con módulos de 1º</strong>, la normativa oficial establece que <strong class="font-bold text-rose-700">no puede realizar prácticas este año</strong>.</li>
-                                <li>Si ha convalidado 1º o no realizó prácticas anteriores en este ciclo, marque la casilla correspondiente (0 horas).</li>
                             </ul>
                         </div>
 
                         <div class="space-y-3">
-                            <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-300 cursor-pointer transition-colors shadow-xs">
-                                <input type="checkbox" name="sin_practicas_primero" value="1" x-model="sinPracticas" class="mt-0.5 rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                                <div>
-                                    <span class="font-bold text-slate-900 dark:text-white block text-sm">No ha hecho ninguna hora de prácticas en este ciclo formativo anteriormente</span>
-                                    <span class="text-slate-700 dark:text-slate-300 text-xs font-medium block mt-0.5">Por convalidación de primer curso completo o acceso directo.</span>
-                                </div>
-                            </label>
-
                             <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-amber-400 cursor-pointer transition-colors shadow-xs">
                                 <input type="checkbox" name="repitiendo_modulos_primero" value="1" x-model="repitiendoModulos" class="mt-0.5 rounded border-amber-500 text-amber-600 focus:ring-amber-500 w-4 h-4">
                                 <div>
@@ -178,14 +168,19 @@
                             </label>
                         </div>
 
-                        <div x-show="!sinPracticas" x-transition class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <div>
                                 <label for="empresa_practicas_primero" class="stitch-label text-slate-800 dark:text-slate-100 font-bold">Empresa de Prácticas (1º)</label>
-                                <input id="empresa_practicas_primero" name="empresa_practicas_primero" type="text" value="{{ old('empresa_practicas_primero') }}" class="stitch-input" placeholder="Ej. NTT Data, Everis..." :disabled="sinPracticas">
+                                <input id="empresa_practicas_primero" name="empresa_practicas_primero" type="text" value="{{ old('empresa_practicas_primero') }}" class="stitch-input" placeholder="Ej. NTT Data, Everis...">
                             </div>
                             <div>
                                 <label for="horas_practicas_primero" class="stitch-label text-slate-800 dark:text-slate-100 font-bold">Horas Realizadas (1º)</label>
-                                <input id="horas_practicas_primero" name="horas_practicas_primero" type="number" min="0" max="2000" value="{{ old('horas_practicas_primero') }}" class="stitch-input" placeholder="Ej. 100" :disabled="sinPracticas">
+                                <input id="horas_practicas_primero" name="horas_practicas_primero" type="number" min="0" max="2000" value="{{ old('horas_practicas_primero') }}" class="stitch-input" placeholder="Ej. 100">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="certificado_practicas_primero" class="stitch-label text-slate-800 dark:text-slate-100 font-bold">Certificado de Horas Realizadas en 1º (1 archivo, máx. 2 MB)</label>
+                                <input id="certificado_practicas_primero" name="certificado_practicas_primero" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0048FE] hover:file:bg-blue-100">
+                                <x-input-error :messages="$errors->get('certificado_practicas_primero')" class="mt-1" />
                             </div>
                         </div>
                     </div>

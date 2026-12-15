@@ -227,7 +227,6 @@
 
             @if($user->alumno && $user->alumno->esSegundoCurso())
                 <div x-data="{ 
-                    sinPracticas: {{ old('sin_practicas_primero', $user->alumno->sin_practicas_primero ? 'true' : 'false') }},
                     repitiendoModulos: {{ old('repitiendo_modulos_primero', $user->alumno->repitiendo_modulos_primero ? 'true' : 'false') }}
                 }" class="p-5 sm:p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-5 shadow-sm">
                     
@@ -238,7 +237,7 @@
                             </div>
                             <div>
                                 <h3 class="text-base font-bold font-display text-slate-900 dark:text-white">Prácticas Realizadas en 1º Curso y Situación Académica</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Configura tu estado respecto a las prácticas de 1º curso, convalidaciones y módulos pendientes.</p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Indica empresa, horas y adjunta el certificado oficial si realizaste prácticas en 1º curso.</p>
                             </div>
                         </div>
                         @if($user->alumno->esSegundoCurso())
@@ -255,27 +254,13 @@
                             <span>Información importante sobre la asignación de prácticas:</span>
                         </div>
                         <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
-                            <li><strong>Alumnos en 2º curso repitiendo:</strong> Puedes registrar la empresa y horas que completaste en 1º curso, aunque las realizaras hace 2 años (o en cursos anteriores).</li>
+                            <li><strong>Si hiciste prácticas en 1º curso:</strong> debes indicar la empresa, las horas realizadas y subir el <strong>certificado de horas realizadas en 1º</strong> (1 archivo máximo, máx. 2 MB).</li>
                             <li><strong>Repetición con módulos de 1º:</strong> Si estás <strong class="font-bold text-amber-700 dark:text-amber-400">repitiendo con módulos pendientes de 1º curso</strong>, según normativa académica <strong class="font-bold text-rose-700 dark:text-rose-400">este año no puedes realizar prácticas</strong>. Marca la casilla inferior para registrarlo.</li>
-                            <li><strong>Convalidaciones o acceso sin prácticas:</strong> Si convalidaste el primer curso completo o no has realizado ninguna hora de prácticas en este ciclo formativo anteriormente, marca la casilla correspondiente.</li>
                         </ul>
                     </div>
 
-                    <!-- Opciones de Checks -->
+                    <!-- Check: Repitiendo módulos de 1º -->
                     <div class="space-y-3 pt-1">
-                        <!-- Check 1: Sin prácticas en primero / ciclo -->
-                        <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-300 transition-colors cursor-pointer shadow-xs">
-                            <input type="checkbox" name="sin_practicas_primero" value="1" x-model="sinPracticas" class="mt-0.5 rounded border-slate-400 text-[#0048FE] focus:ring-[#0048FE] w-4 h-4">
-                            <div class="text-xs">
-                                <span class="font-bold text-slate-900 dark:text-white block text-sm">No he realizado ninguna hora de prácticas en este ciclo formativo anteriormente</span>
-                                <span class="text-slate-700 dark:text-slate-300 font-medium mt-0.5 block">
-                                    Marca esta casilla si has convalidado el 1er curso completo o accedes directamente sin haber realizado prácticas de 1º en este ciclo.
-                                </span>
-                            </div>
-                        </label>
-                        <x-input-error class="mt-1" :messages="$errors->get('sin_practicas_primero')" />
-
-                        <!-- Check 2: Repitiendo módulos de 1º -->
                         <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-amber-400 transition-colors cursor-pointer shadow-xs">
                             <input type="checkbox" name="repitiendo_modulos_primero" value="1" x-model="repitiendoModulos" class="mt-0.5 rounded border-amber-500 text-amber-600 focus:ring-amber-500 w-4 h-4">
                             <div class="text-xs">
@@ -291,33 +276,51 @@
                         <x-input-error class="mt-1" :messages="$errors->get('repitiendo_modulos_primero')" />
                     </div>
 
-                    <!-- Campos de Empresa y Horas en 1º curso (se deshabilitan / ocultan si marcó sin_practicas_primero) -->
-                    <div x-show="!sinPracticas" x-transition class="pt-2 border-t border-slate-200 dark:border-slate-700">
-                        <div class="mb-3">
+                    <!-- Empresa, Horas y Certificado de Prácticas en 1º -->
+                    <div class="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-4">
+                        <div>
                             <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Datos de la FCT / Prácticas de 1º curso</h4>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Introduce la empresa y el número de horas realizadas (válido también si las cursaste hace 2 años).</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Si realizaste prácticas en 1º, completa empresa, horas y sube el certificado acreditativo (si no realizaste, déjalo vacío).</p>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <x-input-label for="empresa_practicas_primero" value="Empresa de prácticas en 1º" class="font-bold text-slate-800 dark:text-slate-200" />
-                                <x-text-input id="empresa_practicas_primero" name="empresa_practicas_primero" type="text" class="mt-1 block w-full" :value="old('empresa_practicas_primero', $user->alumno->empresa_practicas_primero)" placeholder="Ej. NTT Data, Everis, Innova..." ::disabled="sinPracticas" />
+                                <x-text-input id="empresa_practicas_primero" name="empresa_practicas_primero" type="text" class="mt-1 block w-full" :value="old('empresa_practicas_primero', $user->alumno->empresa_practicas_primero)" placeholder="Ej. NTT Data, Everis, Innova..." />
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Empresa donde hiciste la formación práctica de primer año.</p>
                                 <x-input-error class="mt-2" :messages="$errors->get('empresa_practicas_primero')" />
                             </div>
 
                             <div>
                                 <x-input-label for="horas_practicas_primero" value="Horas realizadas en 1º" class="font-bold text-slate-800 dark:text-slate-200" />
-                                <x-text-input id="horas_practicas_primero" name="horas_practicas_primero" type="number" min="0" max="2000" class="mt-1 block w-full" :value="old('horas_practicas_primero', $user->alumno->horas_practicas_primero)" placeholder="Ej. 100" ::disabled="sinPracticas" />
+                                <x-text-input id="horas_practicas_primero" name="horas_practicas_primero" type="number" min="0" max="2000" class="mt-1 block w-full" :value="old('horas_practicas_primero', $user->alumno->horas_practicas_primero)" placeholder="Ej. 100" />
                                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Cómputo acumulable para las 500h totales del ciclo.</p>
                                 <x-input-error class="mt-2" :messages="$errors->get('horas_practicas_primero')" />
                             </div>
                         </div>
-                    </div>
 
-                    <!-- Mensaje si sinPracticas está marcado -->
-                    <div x-show="sinPracticas" x-transition class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                        <svg class="w-4 h-4 text-[#0048FE] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                        <span>Se registrará que <strong>no tienes horas previas de prácticas en 1º curso</strong> (convalidado / 0 horas).</span>
+                        <div class="pt-1">
+                            <x-input-label for="certificado_practicas_primero" value="Certificado de horas realizadas en 1º (1 archivo, máx. 2 MB)" class="font-bold text-slate-800 dark:text-slate-200" />
+                            @if($user->alumno->certificado_practicas_primero_url)
+                                <div class="my-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-2 text-xs text-emerald-900 dark:text-emerald-200 font-semibold">
+                                        <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+                                        <span>Certificado de 1º ya subido</span>
+                                    </div>
+                                    <a href="{{ route('alumnos.certificado-primero', $user->alumno) }}"
+                                       class="text-xs font-bold text-[#0048FE] hover:underline shrink-0">
+                                        Descargar certificado →
+                                    </a>
+                                </div>
+                            @endif
+                            <input type="file" id="certificado_practicas_primero" name="certificado_practicas_primero" accept="application/pdf,image/jpeg,image/png,image/webp"
+                                @change="handleCertificadoChange($event)"
+                                class="mt-1 block w-full text-sm text-slate-600 dark:text-slate-300 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0048FE] hover:file:bg-blue-100 transition-colors" />
+                            <p x-show="certificadoError" x-text="certificadoError" class="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400" style="display: none;"></p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                                Obligatorio si declaras prácticas de 1º curso. Límite: <strong>1 único archivo</strong> en formato <strong>PDF, JPG, PNG o WebP</strong> (máximo <strong>2 MB</strong>). Si subes otro, reemplazará al actual.
+                            </p>
+                            <x-input-error class="mt-2" :messages="$errors->get('certificado_practicas_primero')" />
+                        </div>
                     </div>
                 </div>
             @endif
@@ -433,9 +436,29 @@
         return {
             avatarError: '',
             cvError: '',
+            certificadoError: '',
             generalError: '',
             isUploadError: false,
             isSubmitting: false,
+
+            handleCertificadoChange(e) {
+                const file = e.target.files[0];
+                if (!file) {
+                    this.certificadoError = '';
+                    return;
+                }
+                const ext = file.name.split('.').pop().toLowerCase();
+                const validExts = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+                const validMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
+                if (!validExts.includes(ext) && (file.type && !validMimes.includes(file.type))) {
+                    this.certificadoError = 'El formato de "' + file.name + '" no es válido. Sólo se admiten PDF, JPG, PNG o WebP.';
+                } else if (file.size > 2097152) {
+                    this.certificadoError = 'El certificado seleccionado (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB) supera el máximo permitido de 2 MB.';
+                } else {
+                    this.certificadoError = '';
+                }
+            },
 
             handleAvatarChange(e) {
                 const file = e.target.files[0];
@@ -480,8 +503,21 @@
                 this.isUploadError = false;
                 const avatarInput = document.getElementById('avatar');
                 const cvInput = document.getElementById('cv');
+                const certInput = document.getElementById('certificado_practicas_primero');
                 const hasAvatar = !!(avatarInput && avatarInput.files && avatarInput.files.length > 0);
                 const hasCv = !!(cvInput && cvInput.files && cvInput.files.length > 0);
+                const hasCert = !!(certInput && certInput.files && certInput.files.length > 0);
+
+                // Validar certificado de 1º si se adjuntó
+                if (hasCert) {
+                    const file = certInput.files[0];
+                    const ext = file.name.split('.').pop().toLowerCase();
+                    if (!['pdf', 'jpg', 'jpeg', 'png', 'webp'].includes(ext) && (file.type && !['application/pdf', 'image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+                        this.certificadoError = 'El formato del certificado de 1º no es válido (sólo PDF, JPG, PNG o WebP).';
+                    } else if (file.size > 2097152) {
+                        this.certificadoError = 'El certificado de 1º supera el tamaño máximo permitido de 2 MB (' + (file.size / (1024 * 1024)).toFixed(2) + ' MB).';
+                    }
+                }
 
                 // Validar avatar si se adjuntó
                 if (hasAvatar) {
@@ -505,7 +541,7 @@
                     }
                 }
 
-                if (this.avatarError || this.cvError) {
+                if (this.avatarError || this.cvError || this.certificadoError) {
                     e.preventDefault();
                     this.isUploadError = true;
                     this.generalError = 'Error 413 prevenido: Uno o más archivos superan el tamaño máximo permitido por el servidor o su formato no es el adecuado. Corrige los archivos marcados abajo antes de continuar.';
@@ -515,7 +551,7 @@
 
                 // Si NO se están subiendo archivos (ej: solo texto como empresa/horas de prácticas, teléfono, etc.)
                 // permitir el envío nativo del formulario de forma limpia y transparente sin intercepción fetch
-                if (!hasAvatar && !hasCv) {
+                if (!hasAvatar && !hasCv && !hasCert) {
                     this.isSubmitting = true;
                     return; // Permite el submit estándar HTML
                 }
@@ -553,6 +589,10 @@
                             }
                             if (data.errors.cv) {
                                 this.cvError = data.errors.cv[0];
+                                this.isUploadError = true;
+                            }
+                            if (data.errors.certificado_practicas_primero) {
+                                this.certificadoError = data.errors.certificado_practicas_primero[0];
                                 this.isUploadError = true;
                             }
                             const errorList = Object.values(data.errors).flat();

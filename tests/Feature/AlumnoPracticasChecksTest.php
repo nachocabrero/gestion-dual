@@ -66,12 +66,12 @@ class AlumnoPracticasChecksTest extends TestCase
 
         $this->actingAs($user);
 
-        // El perfil muestra la información y anotaciones
+        // El perfil muestra la subida de certificado, empresa/horas y repitiendo módulos
         $res = $this->get(route('profile.edit'));
         $res->assertOk();
-        $res->assertSee('No he realizado ninguna hora de prácticas en este ciclo formativo anteriormente');
+        $res->assertDontSee('No he realizado ninguna hora de prácticas en este ciclo formativo anteriormente');
+        $res->assertSee('Certificado de horas realizadas en 1º (1 archivo, máx. 2 MB)');
         $res->assertSee('Estoy repitiendo con módulos de 1º curso');
-        $res->assertSee('aunque las realizaras hace 2 años');
 
         // Alumno marca que no hizo prácticas en 1º (convalidado)
         $updateRes = $this->patch(route('profile.update'), [
@@ -104,6 +104,7 @@ class AlumnoPracticasChecksTest extends TestCase
             'user_id' => $user->id,
             'empresa_practicas_primero' => 'Innova Tech',
             'horas_practicas_primero' => 100,
+            'certificado_practicas_primero_url' => 'certificados_primero/innova.pdf',
             'repitiendo_modulos_primero' => false,
         ]);
         $alumno->grupos()->attach($ctx['grupo2']->id, ['curso_academico_id' => $ctx['curso']->id]);
@@ -148,10 +149,10 @@ class AlumnoPracticasChecksTest extends TestCase
 
         $this->actingAs($admin);
 
-        // Vista de edición muestra campos
+        // Vista de edición muestra campos de certificado y repitiendo módulos
         $editRes = $this->get(route('alumnos.edit', $alumno));
         $editRes->assertOk();
-        $editRes->assertSee('No ha hecho ninguna hora de prácticas en este ciclo formativo anteriormente');
+        $editRes->assertSee('Certificado de horas realizadas en 1º (1 archivo, máx. 2 MB)');
         $editRes->assertSee('Está repitiendo módulos de 1º (este año no hace prácticas)');
 
         // Admin marca que repite módulos de 1º

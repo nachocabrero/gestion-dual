@@ -80,6 +80,17 @@ class ProfileUpdateRequest extends FormRequest
 
         if ($alumno) {
             $rules['dni'] = Alumno::dniValidationRules($alumno->id);
+
+            $requiereCertificado = ! $this->boolean('sin_practicas_primero')
+                && Alumno::declaraPracticasPrimero(
+                    $this->input('empresa_practicas_primero'),
+                    $this->input('horas_practicas_primero')
+                )
+                && empty($alumno->certificado_practicas_primero_url);
+
+            $rules['certificado_practicas_primero'] = Alumno::certificadoPracticasPrimeroValidationRules($requiereCertificado);
+        } else {
+            $rules['certificado_practicas_primero'] = Alumno::certificadoPracticasPrimeroValidationRules(false);
         }
 
         return $rules;
@@ -97,6 +108,10 @@ class ProfileUpdateRequest extends FormRequest
             'cv.file' => 'El archivo seleccionado como CV/documento no es válido.',
             'cv.mimes' => 'El documento debe estar en formato PDF, JPG, PNG o WebP.',
             'cv.max' => 'El documento no puede superar los 5 MB (5120 KB) de tamaño.',
+            'certificado_practicas_primero.required' => 'Si realizaste prácticas en 1º curso, debes subir el certificado de horas realizadas (1 archivo, máx. 2 MB).',
+            'certificado_practicas_primero.file' => 'Solo se permite subir 1 único archivo para el certificado de horas de 1º.',
+            'certificado_practicas_primero.mimes' => 'El certificado de horas de 1º debe estar en formato PDF, JPG, PNG o WebP.',
+            'certificado_practicas_primero.max' => 'El certificado de horas de 1º no puede superar los 2 MB (2048 KB) de tamaño.',
         ];
     }
 }

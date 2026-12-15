@@ -1745,5 +1745,22 @@
         "priority": 101,
         "test_count": 7,
         "notes": "Implementado y verificado: 1) Creada y ejecutada en MySQL la migración 2026_12_15_180000_add_numero_seguridad_social_to_alumnos_table añadiendo columna numero_seguridad_social (varchar 30, nullable); 2) Modelo Alumno incluye numero_seguridad_social en $fillable y $hidden, normalizarNumeroSeguridadSocial(), numeroSeguridadSocialValidationRules(), faltaNumeroSeguridadSocial(), puedeVerNumeroSeguridadSocial(?User) y hook saving que sincroniza tiene_numero_seguridad_social; 3) RegisteredUserController@store permite introducirlo de forma opcional en el registro inicial; 4) ProfileUpdateRequest, ProfileController@update, ProfileController@confirmarSeguridadSocial y AlumnoController sustituyen el check por campo de texto validado; 5) Vistas auth/register, profile/partials/update-profile-information-form, alumnos/create, alumnos/edit, alumnos/show, dashboard y layouts/app muestran campo de texto y recordatorio insistente en toda la aplicación hasta que el alumno introduce el número; 6) Actualizada suite AlumnoNumeroSeguridadSocialTest (7 tests) y verificadas las 4 suites relacionadas en SQLite aislado (29 tests, 222 aserciones al 100%)."
+    },
+    {
+        "id": "alumno-certificado-practicas-primero",
+        "title": "Subida de certificado de horas realizadas en 1º curso complementando empresa y horas",
+        "description": "Sustituye el check de si hizo prácticas en 1º por la subida de archivo del certificado de horas realizadas en 1º curso (máximo 1 archivo de hasta 2 MB en PDF/imagen optimizada), complementando los campos de empresa y número de horas realizadas en 1º.",
+        "acceptance_criteria": [
+            "Migración que añade certificado_practicas_primero_url a la tabla alumnos",
+            "Al declarar empresa o horas > 0 de prácticas en 1º en registro o perfil de alumno, es obligatorio contar con el certificado (nuevo o ya subido)",
+            "El archivo está limitado a 1 único fichero (sin selección múltiple y eliminando el previo al reemplazar) y máximo 2 MB (2048 KB), con optimización automática de imágenes",
+            "Los campos de empresa y horas en 1º se mantienen junto al certificado en register, profile.edit, alumnos.create, alumnos.edit y alumnos.show",
+            "Descarga segura del certificado mediante ruta protegida por gate view-alumno",
+            "Tests automatizados que cubran obligatoriedad al indicar prácticas de 1º, límite de 2 MB, archivo único, optimización/reemplazo y control de acceso en descarga"
+        ],
+        "status": "completed",
+        "priority": 102,
+        "test_count": 5,
+        "notes": "Implementado y verificado: 1) Creada y ejecutada en MySQL migración 2026_12_15_190000_add_certificado_practicas_primero_to_alumnos_table añadiendo columna certificado_practicas_primero_url; 2) Creado servicio compartido DocumentUploadService para almacenar PDFs o redimensionar/optimizar imágenes reemplazando cualquier archivo previo (límite estricto de 1 archivo); 3) Alumno añade certificado_practicas_primero_url en $fillable y $hidden, reglas compartidas certificadoPracticasPrimeroValidationRules() (file, mimes:pdf,jpg,jpeg,png,webp, max:2048 KB), declaraPracticasPrimero() y accesor certificado_primero_download_filename; 4) ProfileUpdateRequest y RegisteredUserController exigen el certificado cuando el alumno declara empresa u horas > 0 de prácticas de 1º (si no dispone ya de uno); 5) Vistas profile/update-profile-information-form, auth/register, alumnos/create, alumnos/edit y alumnos/show reemplazan el antiguo check por la subida del certificado complementando empresa y horas, con descarga protegida por gate view-alumno en alumnos.certificado-primero; 6) Creada suite AlumnoCertificadoPracticasPrimeroTest (5 tests) y verificadas las 5 suites relacionadas en SQLite aislado (34 tests, 273 aserciones al 100%)."
     }
 ]

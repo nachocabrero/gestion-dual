@@ -1,3 +1,18 @@
+## 2026-12-15 — Subida de certificado de horas realizadas en 1º curso complementando empresa y horas
+
+- **Base de datos y Servicio (`database/migrations/2026_12_15_190000_add_certificado_practicas_primero_to_alumnos_table.php`, `app/Services/DocumentUploadService.php`, `app/Models/Alumno.php`)**:
+  - Añadida la columna `certificado_practicas_primero_url` (`varchar(500)`, nullable) en `alumnos` y ejecutada en MySQL dentro de `ieshlanz-app`.
+  - Extraído `DocumentUploadService::storeSingleDocument()` y `optimizeAndStoreDocumentImage()` para centralizar la subida de documentos (PDFs o imágenes redimensionadas/optimizadas antes de guardarse en `storage/app/public/certificados_primero` y `cvs`), eliminando el archivo previo al reemplazarlo y eliminando duplicación en `ProfileController`.
+  - Añadido `'certificado_practicas_primero_url'` a `$fillable` y `$hidden` en `Alumno`, junto con `certificadoPracticasPrimeroValidationRules()`, `declaraPracticasPrimero()`, `certificado_primero_download_filename` y actualización de `haRealizadoPracticasPrimero()`.
+- **Controladores, Rutas y Formularios**:
+  - `ProfileUpdateRequest`, `ProfileController@update`, `RegisteredUserController@store` y `AlumnoController` (`store`, `update`, `destroy`, `descargarCertificadoPrimero`): validan límite de **1 único archivo** y **2 MB máximo (`max:2048`)** en formatos PDF/JPG/PNG/WebP, exigiendo el certificado en registro y perfil cuando el alumno declara empresa o >0 horas en 1º (si aún no tiene uno guardado).
+  - Añadida ruta `alumnos.certificado-primero` protegida con `auth`, `rgpd` y `can:view-alumno,alumno`.
+  - Actualizadas `profile/partials/update-profile-information-form.blade.php`, `auth/register.blade.php`, `alumnos/create.blade.php`, `alumnos/edit.blade.php` y `alumnos/show.blade.php` reemplazando el antiguo check de si hizo prácticas en 1º por la subida del certificado complementando los campos de empresa y horas, con validación cliente (2 MB) en `profileEditForm()`.
+  - Limpiadas cachés de vistas y rutas en `ieshlanz-app`.
+- **Tests (`tests/Feature/AlumnoCertificadoPracticasPrimeroTest.php`, `tests/Feature/AlumnoPracticasChecksTest.php`)**:
+  - Creados 5 tests cubriendo UI sin el check previo, obligatoriedad del certificado al declarar prácticas de 1º en perfil y registro, límite de 2 MB, rechazo de múltiples archivos, reemplazo único con optimización de imagen, control de acceso en descarga y CRUD administrativo.
+  - Ejecutadas `AlumnoCertificadoPracticasPrimeroTest`, `AlumnoPracticasChecksTest`, `AlumnoNumeroSeguridadSocialTest`, `AlumnoDniTest` y `AlumnoModuleTest` en SQLite aislado: **34 tests y 273 aserciones aprobados al 100%**.
+
 ## 2026-12-15 — Número de Seguridad Social del alumno como campo de texto opcional en registro con recordatorio insistente
 
 - **Base de datos y Modelo (`database/migrations/2026_12_15_180000_add_numero_seguridad_social_to_alumnos_table.php`, `app/Models/Alumno.php`, `database/factories/AlumnoFactory.php`)**:

@@ -10,10 +10,12 @@ use App\Models\Linea;
 use App\Models\Grupo;
 use App\Models\CursoAcademico;
 use App\Models\User;
+use App\Services\DocumentUploadService;
 use App\Support\StrSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 /**
@@ -240,6 +242,7 @@ class AlumnoController extends Controller
             ],
             'empresa_practicas_primero' => ['nullable', 'string', 'max:255'],
             'horas_practicas_primero' => ['nullable', 'integer', 'min:0', 'max:2000'],
+            'certificado_practicas_primero' => Alumno::certificadoPracticasPrimeroValidationRules(false),
             'sin_practicas_primero' => ['nullable', 'boolean'],
             'repitiendo_modulos_primero' => ['nullable', 'boolean'],
             'no_hace_practicas_este_ano' => ['nullable', 'boolean'],
@@ -262,7 +265,15 @@ class AlumnoController extends Controller
         $numeroSeguridadSocial = $validated['numero_seguridad_social'] ?? null;
         $tieneSeguridadSocial = ! empty($numeroSeguridadSocial) || $request->boolean('tiene_numero_seguridad_social');
 
-        return DB::transaction(function () use ($validated, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $numeroSeguridadSocial) {
+        $certificadoUrl = (! $sinPracticas && $request->hasFile('certificado_practicas_primero'))
+            ? app(DocumentUploadService::class)->storeSingleDocument(
+                $request->file('certificado_practicas_primero'),
+                'certificados_primero',
+                'cert_'
+            )
+            : null;
+
+        return DB::transaction(function () use ($validated, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $numeroSeguridadSocial, $certificadoUrl) {
             // Crear usuario
             $user = User::create([
                 'name' => $validated['name'],
@@ -296,6 +307,7 @@ class AlumnoController extends Controller
                 'horas_practicas_primero' => $sinPracticas ? 0 : (isset($validated['horas_practicas_primero']) && $validated['horas_practicas_primero'] !== ''
                     ? (int) $validated['horas_practicas_primero']
                     : null),
+                'certificado_practicas_primero_url' => $certificadoUrl,
             ]);
 
             if (!empty($validated['grupos_ids'])) {
@@ -369,6 +381,7 @@ class AlumnoController extends Controller
             ],
             'empresa_practicas_primero' => ['nullable', 'string', 'max:255'],
             'horas_practicas_primero' => ['nullable', 'integer', 'min:0', 'max:2000'],
+            'certificado_practicas_primero' => Alumno::certificadoPracticasPrimeroValidationRules(false),
             'sin_practicas_primero' => ['nullable', 'boolean'],
             'repitiendo_modulos_primero' => ['nullable', 'boolean'],
             'no_hace_practicas_este_ano' => ['nullable', 'boolean'],
@@ -402,7 +415,17 @@ class AlumnoController extends Controller
             $esSegundo = $alumno->esSegundoCurso();
         }
 
-        return DB::transaction(function () use ($validated, $alumno, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $numeroSeguridadSocial, $gruposIds, $esSegundo) {
+        $certificadoUrl = $alumno->certificado_practicas_primero_url;
+        if (! $sinPracticas && $request->hasFile('certificado_practicas_primero')) {
+            $certificadoUrl = app(DocumentUploadService::class)->storeSingleDocument(
+                $request->file('certificado_practicas_primero'),
+                'certificados_primero',
+                'cert_',
+                $alumno->certificado_practicas_primero_url
+            );
+        }
+
+        return DB::transaction(function () use ($validated, $alumno, $sinPracticas, $repitiendoModulos, $noHacePracticas, $tieneVehiculo, $tieneSeguridadSocial, $numeroSeguridadSocial, $certificadoUrl, $gruposIds, $esSegundo) {
             // Actualizar usuario
             $alumno->user->update([
                 'name' => $validated['name'],
@@ -432,6 +455,9 @@ class AlumnoController extends Controller
                 $alumnoData['horas_practicas_primero'] = $sinPracticas ? 0 : (isset($validated['horas_practicas_primero']) && $validated['horas_practicas_primero'] !== ''
                     ? (int) $validated['horas_practicas_primero']
                     : null);
+                $alumnoData['certificado_practicas_primero_url'] = $certificadoUrl;
+            } elseif ($certificadoUrl !== $alumno->certificado_practicas_primero_url) {
+                $alumnoData['certificado_practicas_primero_url'] = $certificadoUrl;
             }
 
             // Actualizar alumno
@@ -477,6 +503,10 @@ class AlumnoController extends Controller
             'email' => $email,
         ]);
 
+        if ($alumno->certificado_practicas_primero_url) {
+            Storage::disk('public')->delete($alumno->certificado_practicas_primero_url);
+        }
+
         $alumno->user->forceDelete();
         $alumno->forceDelete();
 
@@ -505,13 +535,28 @@ class AlumnoController extends Controller
     public function descargarCv(Alumno $alumno)
     {
         $user = $alumno->user;
-        if (! $user || ! $user->cv_url || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($user->cv_url)) {
+        if (! $user || ! $user->cv_url || ! Storage::disk('public')->exists($user->cv_url)) {
             return back()->with('warning', 'El alumno no tiene ningún Currículum Vitae subido.');
         }
 
         $fileName = $alumno->cv_download_filename;
 
-        return \Illuminate\Support\Facades\Storage::disk('public')->download($user->cv_url, $fileName);
+        return Storage::disk('public')->download($user->cv_url, $fileName);
+    }
+
+    /**
+     * Descargar el certificado de horas de prácticas en 1º curso del alumno.
+     */
+    public function descargarCertificadoPrimero(Alumno $alumno)
+    {
+        if (! $alumno->certificado_practicas_primero_url || ! Storage::disk('public')->exists($alumno->certificado_practicas_primero_url)) {
+            return back()->with('warning', 'El alumno no tiene ningún certificado de prácticas de 1º subido.');
+        }
+
+        return Storage::disk('public')->download(
+            $alumno->certificado_practicas_primero_url,
+            $alumno->certificado_primero_download_filename
+        );
     }
 
     /**

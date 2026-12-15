@@ -2,6 +2,7 @@
     "current_feature": null,
     "current_task": null,
     "completed_features": [
+        "alumno-certificado-practicas-primero",
         "alumno-campo-numero-seguridad-social-texto-y-recordatorio",
         "alumno-campo-dni-obligatorio-y-acceso-restringido",
         "ofertas-profesor-filtro-mis-grupos-por-defecto-y-todos",

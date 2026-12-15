@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Services\DocumentUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,17 +38,12 @@ class ProfileController extends Controller
 
         // Handle CV Upload
         if ($request->hasFile('cv')) {
-            if ($user->cv_url) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($user->cv_url);
-            }
-            $cvFile = $request->file('cv');
-            $ext = strtolower($cvFile->getClientOriginalExtension());
-            if (in_array($ext, ['jpg', 'jpeg', 'png', 'webp'])) {
-                $cvPath = $this->optimizeAndStoreDocumentImage($cvFile);
-            } else {
-                $cvPath = $cvFile->store('cvs', 'public');
-            }
-            $validated['cv_url'] = $cvPath;
+            $validated['cv_url'] = app(DocumentUploadService::class)->storeSingleDocument(
+                $request->file('cv'),
+                'cvs',
+                'cv_',
+                $user->cv_url
+            );
         }
 
         $user->fill($validated);
@@ -81,41 +77,44 @@ class ProfileController extends Controller
                 $alumnoData['tiene_numero_seguridad_social'] = $request->boolean('tiene_numero_seguridad_social');
             }
 
-            if ($user->alumno->esSegundoCurso()) {
-                $alumnoData['sin_practicas_primero'] = $request->boolean('sin_practicas_primero');
-                $alumnoData['repitiendo_modulos_primero'] = $request->boolean('repitiendo_modulos_primero');
+            $esSegundo = $user->alumno->esSegundoCurso();
+            $tocaPracticasPrimero = $esSegundo || $request->hasAny([
+                'empresa_practicas_primero',
+                'horas_practicas_primero',
+                'sin_practicas_primero',
+                'certificado_practicas_primero',
+            ]);
 
-                if ($alumnoData['sin_practicas_primero']) {
-                    $alumnoData['empresa_practicas_primero'] = null;
-                    $alumnoData['horas_practicas_primero'] = 0;
-                } else {
-                    if ($request->has('empresa_practicas_primero')) {
-                        $alumnoData['empresa_practicas_primero'] = $validated['empresa_practicas_primero'] ?? null;
-                    }
-
-                    if ($request->has('horas_practicas_primero')) {
-                        $alumnoData['horas_practicas_primero'] = isset($validated['horas_practicas_primero']) && $validated['horas_practicas_primero'] !== ''
-                            ? (int) $validated['horas_practicas_primero']
-                            : null;
-                    }
-                }
-            } elseif ($request->has('empresa_practicas_primero') || $request->has('horas_practicas_primero') || $request->has('sin_practicas_primero')) {
-                $sinPracticas = $request->boolean('sin_practicas_primero');
-                $alumnoData['sin_practicas_primero'] = $sinPracticas;
-                if ($request->has('repitiendo_modulos_primero')) {
+            if ($tocaPracticasPrimero) {
+                if ($esSegundo || $request->has('repitiendo_modulos_primero')) {
                     $alumnoData['repitiendo_modulos_primero'] = $request->boolean('repitiendo_modulos_primero');
                 }
+
+                $sinPracticas = $request->boolean('sin_practicas_primero');
                 if ($sinPracticas) {
+                    $alumnoData['sin_practicas_primero'] = true;
                     $alumnoData['empresa_practicas_primero'] = null;
                     $alumnoData['horas_practicas_primero'] = 0;
                 } else {
+                    $alumnoData['sin_practicas_primero'] = false;
+
                     if ($request->has('empresa_practicas_primero')) {
                         $alumnoData['empresa_practicas_primero'] = $validated['empresa_practicas_primero'] ?? null;
                     }
+
                     if ($request->has('horas_practicas_primero')) {
                         $alumnoData['horas_practicas_primero'] = isset($validated['horas_practicas_primero']) && $validated['horas_practicas_primero'] !== ''
                             ? (int) $validated['horas_practicas_primero']
                             : null;
+                    }
+
+                    if ($request->hasFile('certificado_practicas_primero')) {
+                        $alumnoData['certificado_practicas_primero_url'] = app(DocumentUploadService::class)->storeSingleDocument(
+                            $request->file('certificado_practicas_primero'),
+                            'certificados_primero',
+                            'cert_',
+                            $user->alumno->certificado_practicas_primero_url
+                        );
                     }
                 }
             }
@@ -223,82 +222,7 @@ class ProfileController extends Controller
      */
     protected function optimizeAndStoreDocumentImage($file): string
     {
-        try {
-            $tempPath = $file->getRealPath();
-            $imgInfo = @getimagesize($tempPath);
-            if (!$imgInfo) {
-                return $file->store('cvs', 'public');
-            }
-
-            $width = $imgInfo[0];
-            $height = $imgInfo[1];
-            $mime = $imgInfo['mime'] ?? '';
-            $extension = strtolower($file->getClientOriginalExtension());
-
-            @ini_set('memory_limit', '256M');
-
-            $src = null;
-            if (($mime === 'image/jpeg' || in_array($extension, ['jpg', 'jpeg'])) && function_exists('imagecreatefromjpeg')) {
-                $src = @imagecreatefromjpeg($tempPath);
-            } elseif (($mime === 'image/png' || $extension === 'png') && function_exists('imagecreatefrompng')) {
-                $src = @imagecreatefrompng($tempPath);
-            } elseif (($mime === 'image/webp' || $extension === 'webp') && function_exists('imagecreatefromwebp')) {
-                $src = @imagecreatefromwebp($tempPath);
-            }
-
-            if (!$src) {
-                return $file->store('cvs', 'public');
-            }
-
-            $maxDim = 1920; // Tamaño legible para documentos o diplomas
-            if ($width > $maxDim || $height > $maxDim) {
-                if ($width > $height) {
-                    $newWidth = $maxDim;
-                    $newHeight = (int) ($height * ($maxDim / $width));
-                } else {
-                    $newHeight = $maxDim;
-                    $newWidth = (int) ($width * ($maxDim / $height));
-                }
-
-                $dst = imagecreatetruecolor($newWidth, $newHeight);
-                if (in_array($extension, ['png', 'webp']) || in_array($mime, ['image/png', 'image/webp'])) {
-                    imagealphablending($dst, false);
-                    imagesavealpha($dst, true);
-                }
-                imagecopyresampled($dst, $src, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-                imagedestroy($src);
-                $src = $dst;
-            }
-
-            ob_start();
-            if (function_exists('imagewebp')) {
-                imagewebp($src, null, 85);
-                $imageData = ob_get_clean();
-                imagedestroy($src);
-                $fileName = uniqid('cv_') . '.webp';
-            } elseif (function_exists('imagejpeg')) {
-                imagejpeg($src, null, 85);
-                $imageData = ob_get_clean();
-                imagedestroy($src);
-                $fileName = uniqid('cv_') . '.jpg';
-            } else {
-                ob_end_clean();
-                imagedestroy($src);
-                return $file->store('cvs', 'public');
-            }
-
-            if (!$imageData) {
-                return $file->store('cvs', 'public');
-            }
-
-            $path = 'cvs/' . $fileName;
-            \Illuminate\Support\Facades\Storage::disk('public')->put($path, $imageData);
-
-            return $path;
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Error al procesar documento imagen, guardando archivo original: ' . $e->getMessage());
-            return $file->store('cvs', 'public');
-        }
+        return app(DocumentUploadService::class)->optimizeAndStoreDocumentImage($file, 'cvs', 'cv_');
     }
 
     /**

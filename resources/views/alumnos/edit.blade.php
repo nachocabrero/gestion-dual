@@ -9,7 +9,7 @@
         <div class="max-w-3xl mx-auto sm:px-6 lg:px-8">
             <div class="bg-white dark:bg-gray-800 overflow-hidden shadow-sm sm:rounded-lg">
                 <div class="p-6">
-                    <form method="POST" action="{{ route('alumnos.update', $alumno) }}">
+                    <form method="POST" action="{{ route('alumnos.update', $alumno) }}" enctype="multipart/form-data">
                         @csrf
                         @method('PUT')
 
@@ -119,7 +119,6 @@
 
                             @if($alumno->esSegundoCurso())
                             <div x-data="{ 
-                                sinPracticas: {{ old('sin_practicas_primero', $alumno->sin_practicas_primero ? 'true' : 'false') }},
                                 repitiendoModulos: {{ old('repitiendo_modulos_primero', $alumno->repitiendo_modulos_primero ? 'true' : 'false') }}
                             }" class="md:col-span-2 pt-4 border-t border-gray-200 dark:border-gray-700 space-y-4">
                                 <div class="flex items-center justify-between flex-wrap gap-2">
@@ -139,22 +138,12 @@
                                         <span>Criterios para la gestión de prácticas:</span>
                                     </div>
                                     <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 font-medium leading-relaxed">
-                                        <li>Si el alumno está en <strong>2º curso repitiendo</strong>, puede conservar o consignar las prácticas y horas de 1º curso aunque las realizara hace 2 años (o en cursos anteriores).</li>
+                                        <li>Si el alumno realizó prácticas en 1º curso, se registran la empresa, las horas y el <strong>certificado de horas realizadas en 1º</strong> (1 archivo, máx. 2 MB).</li>
                                         <li>Si está <strong class="font-bold text-amber-700 dark:text-amber-400">repitiendo con módulos pendientes de 1º</strong>, la normativa oficial establece que <strong class="font-bold text-rose-700 dark:text-rose-400">no puede realizar prácticas este año</strong>.</li>
-                                        <li>Si ha <strong>convalidado 1º curso completo</strong> o no realizó prácticas anteriores en este ciclo formativo, marque la casilla correspondiente (se registrarán 0 horas).</li>
                                     </ul>
                                 </div>
 
                                 <div class="space-y-3">
-                                    <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-indigo-300 cursor-pointer transition-colors shadow-xs">
-                                        <input type="checkbox" name="sin_practicas_primero" value="1" x-model="sinPracticas" class="mt-0.5 rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                                        <div>
-                                            <span class="font-bold text-slate-900 dark:text-white block text-sm">No ha hecho ninguna hora de prácticas en este ciclo formativo anteriormente</span>
-                                            <span class="text-slate-700 dark:text-slate-300 text-xs font-medium block mt-0.5">Por convalidación de primer curso completo o acceso sin FCT previa.</span>
-                                        </div>
-                                    </label>
-                                    <x-input-error :messages="$errors->get('sin_practicas_primero')" class="mt-1" />
-
                                     <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-amber-400 cursor-pointer transition-colors shadow-xs">
                                         <input type="checkbox" name="repitiendo_modulos_primero" value="1" x-model="repitiendoModulos" class="mt-0.5 rounded border-amber-500 text-amber-600 focus:ring-amber-500 w-4 h-4">
                                         <div>
@@ -168,21 +157,28 @@
                                     <x-input-error :messages="$errors->get('repitiendo_modulos_primero')" class="mt-1" />
                                 </div>
 
-                                <div x-show="!sinPracticas" x-transition class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                                     <div>
                                         <x-input-label for="empresa_practicas_primero" :value="__('Empresa de prácticas (1º curso)')" class="font-bold text-slate-800 dark:text-slate-100" />
-                                        <x-text-input id="empresa_practicas_primero" name="empresa_practicas_primero" :value="old('empresa_practicas_primero', $alumno->empresa_practicas_primero)" placeholder="Ej. NTT Data, Everis..." ::disabled="sinPracticas" />
+                                        <x-text-input id="empresa_practicas_primero" name="empresa_practicas_primero" :value="old('empresa_practicas_primero', $alumno->empresa_practicas_primero)" placeholder="Ej. NTT Data, Everis..." />
                                         <x-input-error :messages="$errors->get('empresa_practicas_primero')" class="mt-2" />
                                     </div>
                                     <div>
                                         <x-input-label for="horas_practicas_primero" :value="__('Horas de prácticas en 1º')" class="font-bold text-slate-800 dark:text-slate-100" />
-                                        <x-text-input id="horas_practicas_primero" name="horas_practicas_primero" type="number" min="0" max="2000" :value="old('horas_practicas_primero', $alumno->horas_practicas_primero)" placeholder="Ej. 100" ::disabled="sinPracticas" />
+                                        <x-text-input id="horas_practicas_primero" name="horas_practicas_primero" type="number" min="0" max="2000" :value="old('horas_practicas_primero', $alumno->horas_practicas_primero)" placeholder="Ej. 100" />
                                         <x-input-error :messages="$errors->get('horas_practicas_primero')" class="mt-2" />
                                     </div>
-                                </div>
-
-                                <div x-show="sinPracticas" x-transition class="p-3 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-xs text-blue-800 dark:text-blue-200">
-                                    ✓ Consta como alumno/a <strong>sin horas previas en 1º curso</strong> (convalidación / 0h).
+                                    <div class="md:col-span-2">
+                                        <x-input-label for="certificado_practicas_primero" :value="__('Certificado de horas realizadas en 1º (1 archivo, máx. 2 MB)')" class="font-bold text-slate-800 dark:text-slate-100" />
+                                        @if($alumno->certificado_practicas_primero_url)
+                                            <div class="my-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs">
+                                                <span class="font-semibold text-emerald-900">✓ Certificado adjunto actualmente</span>
+                                                <a href="{{ route('alumnos.certificado-primero', $alumno) }}" class="font-bold text-[#0048FE] hover:underline">Descargar certificado</a>
+                                            </div>
+                                        @endif
+                                        <input id="certificado_practicas_primero" name="certificado_practicas_primero" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0048FE] hover:file:bg-blue-100" />
+                                        <x-input-error :messages="$errors->get('certificado_practicas_primero')" class="mt-2" />
+                                    </div>
                                 </div>
                             </div>
                             @endif

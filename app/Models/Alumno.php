@@ -27,6 +27,7 @@ use RegistrableCambio;
         'tutor_practicas_id',
         'empresa_practicas_primero',
         'horas_practicas_primero',
+        'certificado_practicas_primero_url',
         'sin_practicas_primero',
         'repitiendo_modulos_primero',
         'no_hace_practicas_este_ano',
@@ -41,6 +42,7 @@ use RegistrableCambio;
     protected $hidden = [
         'dni',
         'numero_seguridad_social',
+        'certificado_practicas_primero_url',
     ];
 
     protected static function booted(): void
@@ -112,6 +114,27 @@ use RegistrableCambio;
             'max:30',
             'regex:/^[A-Za-z0-9\-\/]+$/',
         ];
+    }
+
+    /**
+     * Reglas de validación compartidas para el certificado de horas de prácticas en 1º (1 único archivo, máx. 2 MB).
+     */
+    public static function certificadoPracticasPrimeroValidationRules(bool $required = false): array
+    {
+        return [
+            $required ? 'required' : 'nullable',
+            'file',
+            'mimes:pdf,jpg,jpeg,png,webp',
+            'max:2048',
+        ];
+    }
+
+    /**
+     * Determina si los valores enviados declaran haber realizado prácticas en 1º curso.
+     */
+    public static function declaraPracticasPrimero(?string $empresa, mixed $horas): bool
+    {
+        return trim((string) $empresa) !== '' || (is_numeric($horas) && (int) $horas > 0);
     }
 
     /**
@@ -190,7 +213,7 @@ use RegistrableCambio;
      */
     public function haRealizadoPracticasPrimero(): bool
     {
-        return !$this->sin_practicas_primero && (!empty($this->empresa_practicas_primero) || ($this->horas_practicas_primero && $this->horas_practicas_primero > 0));
+        return !$this->sin_practicas_primero && (!empty($this->empresa_practicas_primero) || ($this->horas_practicas_primero && $this->horas_practicas_primero > 0) || !empty($this->certificado_practicas_primero_url));
     }
 
     /**
@@ -595,15 +618,35 @@ use RegistrableCambio;
     }
 
     /**
+     * Sanitiza el nombre del alumno para usarlo en nombres de archivos descargables.
+     */
+    private function sanitizarNombreArchivo(?string $path, string $defaultExt = 'pdf'): array
+    {
+        $user = $this->user;
+        $extension = $path ? (strtolower(pathinfo($path, PATHINFO_EXTENSION)) ?: $defaultExt) : $defaultExt;
+        $nombre = trim(preg_replace('/\s+/', ' ', str_replace(['/', '\\', '?', '%', '*', ':', '|', '"', '<', '>'], ' ', $user?->name ?: ('alumno_' . $this->id))));
+
+        return [$nombre, $extension];
+    }
+
+    /**
      * Obtener el nombre de archivo normalizado para la descarga del CV.
      * Formato: CV IESHLANZ - {nombre del alumno}.pdf
      */
     public function getCvDownloadFilenameAttribute(): string
     {
-        $user = $this->user;
-        $extension = $user?->cv_url ? (strtolower(pathinfo($user->cv_url, PATHINFO_EXTENSION)) ?: 'pdf') : 'pdf';
-        $nombre = trim(preg_replace('/\s+/', ' ', str_replace(['/', '\\', '?', '%', '*', ':', '|', '"', '<', '>'], ' ', $user?->name ?: ('alumno_' . $this->id))));
+        [$nombre, $extension] = $this->sanitizarNombreArchivo($this->user?->cv_url);
 
         return "CV IESHLANZ - {$nombre}.{$extension}";
+    }
+
+    /**
+     * Obtener el nombre de archivo normalizado para la descarga del certificado de prácticas de 1º.
+     */
+    public function getCertificadoPrimeroDownloadFilenameAttribute(): string
+    {
+        [$nombre, $extension] = $this->sanitizarNombreArchivo($this->certificado_practicas_primero_url);
+
+        return "Certificado 1º IESHLANZ - {$nombre}.{$extension}";
     }
 }
