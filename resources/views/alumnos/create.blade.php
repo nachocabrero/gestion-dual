@@ -156,29 +156,29 @@
                         </div>
 
                         <div class="space-y-3">
-                            <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-amber-400 cursor-pointer transition-colors shadow-xs">
+                            <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-400 cursor-pointer transition-colors shadow-xs">
                                 <input type="checkbox" name="repitiendo_modulos_primero" value="1" x-model="repitiendoModulos" class="mt-0.5 rounded border-amber-500 text-amber-600 focus:ring-amber-500 w-4 h-4">
                                 <div>
-                                    <span class="font-bold text-slate-900 dark:text-white block text-sm flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-bold text-slate-900 block text-sm flex items-center gap-1.5 flex-wrap">
                                         <span>Está repitiendo módulos de 1º (este año no hace prácticas)</span>
-                                        <span x-show="repitiendoModulos" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300 dark:border-amber-700">No elegible para prácticas</span>
+                                        <span x-show="repitiendoModulos" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">No elegible para prácticas</span>
                                     </span>
-                                    <span class="text-slate-700 dark:text-slate-300 text-xs font-medium block mt-0.5">Bloquea asignación a prácticas por módulos pendientes de 1º.</span>
+                                    <span class="text-slate-700 text-xs font-medium block mt-0.5">Bloquea asignación a prácticas por módulos pendientes de 1º.</span>
                                 </div>
                             </label>
                         </div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                             <div>
-                                <label for="empresa_practicas_primero" class="stitch-label text-slate-800 dark:text-slate-100 font-bold">Empresa de Prácticas (1º)</label>
+                                <label for="empresa_practicas_primero" class="stitch-label">Empresa de Prácticas (1º)</label>
                                 <input id="empresa_practicas_primero" name="empresa_practicas_primero" type="text" value="{{ old('empresa_practicas_primero') }}" class="stitch-input" placeholder="Ej. NTT Data, Everis...">
                             </div>
                             <div>
-                                <label for="horas_practicas_primero" class="stitch-label text-slate-800 dark:text-slate-100 font-bold">Horas Realizadas (1º)</label>
+                                <label for="horas_practicas_primero" class="stitch-label">Horas Realizadas (1º)</label>
                                 <input id="horas_practicas_primero" name="horas_practicas_primero" type="number" min="0" max="2000" value="{{ old('horas_practicas_primero') }}" class="stitch-input" placeholder="Ej. 100">
                             </div>
                             <div class="sm:col-span-2">
-                                <label for="certificado_practicas_primero" class="stitch-label text-slate-800 dark:text-slate-100 font-bold">Certificado de Horas Realizadas en 1º (1 archivo, máx. 2 MB)</label>
+                                <label for="certificado_practicas_primero" class="stitch-label">Certificado de Horas Realizadas en 1º (1 archivo, máx. 2 MB)</label>
                                 <input id="certificado_practicas_primero" name="certificado_practicas_primero" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="mt-1 block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#0048FE] hover:file:bg-blue-100">
                                 <x-input-error :messages="$errors->get('certificado_practicas_primero')" class="mt-1" />
                             </div>
@@ -187,18 +187,18 @@
 
                     <!-- Situación de Prácticas: Este año no hace prácticas -->
                     <div class="pt-4 border-t border-slate-100 space-y-3">
-                        <label class="stitch-label text-slate-800 font-bold">Situación de Prácticas este Curso</label>
-                        <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-rose-400 cursor-pointer transition-colors shadow-xs">
+                        <label class="stitch-label">Situación de Prácticas este Curso</label>
+                        <label class="flex items-start gap-3 p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-rose-400 cursor-pointer transition-colors shadow-xs">
                             <input type="checkbox" name="no_hace_practicas_este_ano" value="1" {{ old('no_hace_practicas_este_ano') ? 'checked' : '' }} class="mt-0.5 rounded border-rose-500 text-rose-600 focus:ring-rose-500 w-4 h-4">
                             <div>
-                                <span class="font-bold text-slate-900 dark:text-white block text-sm flex items-center gap-1.5 flex-wrap">
+                                <span class="font-bold text-slate-900 block text-sm flex items-center gap-1.5 flex-wrap">
                                     <span>Este año no hace prácticas</span>
                                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-900 border border-rose-300">No elegible para ofertas ni prácticas</span>
                                 </span>
-                                <p class="text-slate-600 dark:text-slate-300 text-xs font-medium mt-1">
+                                <p class="text-slate-600 text-xs font-medium mt-1">
                                     Casos más comunes:
                                 </p>
-                                <ul class="list-disc pl-5 text-slate-500 dark:text-slate-400 text-xs space-y-0.5 mt-0.5">
+                                <ul class="list-disc pl-5 text-slate-500 text-xs space-y-0.5 mt-0.5">
                                     <li>Tiene menos de 16 años en el momento de comenzar las prácticas</li>
                                     <li>No ha superado la Formación en Riesgos Laborales</li>
                                 </ul>
