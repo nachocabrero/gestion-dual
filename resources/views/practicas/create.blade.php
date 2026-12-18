@@ -55,7 +55,7 @@
                      initialAlumnoIds: {{ Js::from(old('alumno_ids', $preselectedAlumnoId ? [$preselectedAlumnoId] : [])) }},
                      initialEmpresaId: '{{ old('empresa_id', $preselectedEmpresaId ?? '') }}',
                      initialTutorId: '{{ old('tutor_laboral_id', '') }}',
-                     initialHoras: '{{ old('horas_acumuladas', '') }}'
+                     initialHoras: '{{ old('horas_acumuladas', $preselectedHorasAcumuladas ?? '') }}'
                  })">
 
                 <form method="POST" action="{{ route('practicas.store') }}" class="space-y-6">
@@ -203,7 +203,7 @@
                             <div>
                                 <label for="fecha_inicio" class="stitch-label">Fecha de Inicio *</label>
                                 <input id="fecha_inicio" type="date" name="fecha_inicio" required
-                                       value="{{ old('fecha_inicio') }}"
+                                       value="{{ old('fecha_inicio', $preselectedFechaInicio ?? '') }}"
                                        class="stitch-input @error('fecha_inicio') border-rose-300 ring-rose-200 @enderror">
                                 @error('fecha_inicio') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>
@@ -212,7 +212,7 @@
                             <div>
                                 <label for="fecha_fin" class="stitch-label">Fecha de Finalización *</label>
                                 <input id="fecha_fin" type="date" name="fecha_fin" required
-                                       value="{{ old('fecha_fin') }}"
+                                       value="{{ old('fecha_fin', $preselectedFechaFin ?? '') }}"
                                        class="stitch-input @error('fecha_fin') border-rose-300 ring-rose-200 @enderror">
                                 @error('fecha_fin') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
                             </div>

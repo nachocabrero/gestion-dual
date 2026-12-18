@@ -994,6 +994,7 @@ class OfertaPracticaController extends Controller
             'tutor_docente_id' => ['required', 'exists:profesores,id'],
             'fecha_inicio' => ['nullable', 'date'],
             'fecha_fin' => ['nullable', 'date', 'after_or_equal:fecha_inicio'],
+            'horas_acumuladas' => ['nullable', 'integer', 'min:0'],
             'tutor_laboral_id' => ['nullable', 'exists:tutores_laborales,id'],
         ], [
             'alumno_ids.required' => 'Selecciona al menos un alumno para formalizar sus prácticas.',
@@ -1017,18 +1018,25 @@ class OfertaPracticaController extends Controller
             }
         }
 
-        $oferta->loadMissing(['empresa.tutoresLaborales', 'grupos.linea.ciclo']);
+        $oferta->loadMissing(['empresa.tutoresLaborales', 'grupos.linea.ciclo', 'calendarioPractica']);
 
         $cursoAcademicoId = $oferta->curso_academico_id
             ?? CursoAcademico::active()->orderBy('fecha_inicio', 'desc')->first()?->id;
 
-        $fechaInicio = !empty($validated['fecha_inicio']) ? $validated['fecha_inicio'] : now()->toDateString();
-        $fechaFin = !empty($validated['fecha_fin']) ? $validated['fecha_fin'] : now()->addMonths(3)->toDateString();
+        $fechaInicio = !empty($validated['fecha_inicio'])
+            ? $validated['fecha_inicio']
+            : ($oferta->calendarioPractica?->fecha_inicio?->format('Y-m-d') ?? now()->toDateString());
+        $fechaFin = !empty($validated['fecha_fin'])
+            ? $validated['fecha_fin']
+            : ($oferta->calendarioPractica?->fecha_fin?->format('Y-m-d') ?? now()->addMonths(3)->toDateString());
+        $horasAcumuladas = $request->filled('horas_acumuladas')
+            ? (int) $validated['horas_acumuladas']
+            : (int) ($oferta->calendarioPractica?->horas_totales ?? 0);
         $tutorLaboralId = $validated['tutor_laboral_id'] ?? $oferta->empresa?->tutoresLaborales?->first()?->id;
 
         $codigosGenerados = [];
 
-        DB::transaction(function () use ($oferta, $alumnos, $selectedIds, $cursoAcademicoId, $fechaInicio, $fechaFin, $tutorLaboralId, $tutorDocenteId, &$codigosGenerados) {
+        DB::transaction(function () use ($oferta, $alumnos, $selectedIds, $cursoAcademicoId, $fechaInicio, $fechaFin, $horasAcumuladas, $tutorLaboralId, $tutorDocenteId, &$codigosGenerados) {
             // Resolver el grupo más representativo para los alumnos en esta oferta
             $primerAlumno = $alumnos->first();
             $grupo = null;
@@ -1059,7 +1067,7 @@ class OfertaPracticaController extends Controller
                     'tutor_docente_id' => $tutorDocenteId,
                     'fecha_inicio' => $fechaInicio,
                     'fecha_fin' => $fechaFin,
-                    'horas_acumuladas' => 0,
+                    'horas_acumuladas' => $horasAcumuladas,
                     'convenio_firmado' => false,
                     'codigo_convenio' => $codigoConvenio,
                 ]

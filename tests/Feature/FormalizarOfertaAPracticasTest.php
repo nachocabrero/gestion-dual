@@ -342,4 +342,62 @@ class FormalizarOfertaAPracticasTest extends TestCase
 
         $response->assertSessionHasErrors('alumno_ids');
     }
+
+    public function test_formalizar_oferta_hereda_horas_y_fechas_del_calendario_asignado(): void
+    {
+        $struct = $this->createAcademicStructure();
+        $empresa = Empresa::factory()->create(['nombre' => 'Civica SL']);
+        $admin = User::factory()->create(['roles' => [User::ROLE_ADMIN], 'is_active' => true, 'consent_rgpd' => true]);
+        $prof = Profesor::factory()->create();
+        $alumno = $this->createAlumno('Lucía Gómez', $struct['grupo'], $struct['curso']);
+
+        $calendario = \App\Models\CalendarioPractica::create([
+            'curso_academico_id' => $struct['curso']->id,
+            'nombre' => 'Calendario 2º DAW 400h',
+            'fecha_inicio' => '2027-03-10',
+            'fecha_fin' => '2027-06-18',
+            'horas_diarias' => 8,
+            'horas_totales' => 400,
+            'is_active' => true,
+        ]);
+
+        $oferta = OfertaPractica::create([
+            'empresa_id' => $empresa->id,
+            'creador_id' => $admin->id,
+            'creador_type' => User::class,
+            'especialidad_requerida' => 'Fullstack',
+            'num_alumnos' => 1,
+            'estado' => 'solicitada',
+            'curso_academico_id' => $struct['curso']->id,
+            'calendario_practica_id' => $calendario->id,
+        ]);
+        $oferta->grupos()->attach($struct['grupo']->id);
+        SolicitudPractica::create(['oferta_id' => $oferta->id, 'alumno_id' => $alumno->id, 'estado' => 'aceptado']);
+
+        // 1. La ficha de la oferta precarga las horas y fechas del calendario en el modal de formalizar
+        $this->actingAs($admin)->get(route('ofertas.show', $oferta))
+            ->assertOk()
+            ->assertSee('value="400"', false)
+            ->assertSee('value="2027-03-10"', false)
+            ->assertSee('value="2027-06-18"', false);
+
+        // 2. El formulario practicas.create?oferta_id=... también precarga horas y fechas del calendario
+        $this->actingAs($admin)->get(route('practicas.create', ['oferta_id' => $oferta->id]))
+            ->assertOk()
+            ->assertSee("initialHoras: '400'", false)
+            ->assertSee('value="2027-03-10"', false)
+            ->assertSee('value="2027-06-18"', false);
+
+        // 3. Al formalizar sin enviar horas_acumuladas explícitas, coge horas_totales y fechas del calendario
+        $response = $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta), [
+            'alumno_ids' => [$alumno->id],
+            'tutor_docente_id' => $prof->id,
+        ]);
+
+        $response->assertRedirect(route('ofertas.show', $oferta));
+        $practica = Practica::where('oferta_id', $oferta->id)->firstOrFail();
+        $this->assertSame(400, $practica->horas_acumuladas);
+        $this->assertSame('2027-03-10', $practica->fecha_inicio->format('Y-m-d'));
+        $this->assertSame('2027-06-18', $practica->fecha_fin->format('Y-m-d'));
+    }
 }

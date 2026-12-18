@@ -121,6 +121,16 @@ class PracticaController extends Controller
         $preselectedEmpresaId = $request->filled('empresa_id') ? (int) $request->input('empresa_id') : null;
         $preselectedOfertaId = $request->filled('oferta_id') ? (int) $request->input('oferta_id') : null;
 
+        $preselectedOferta = $preselectedOfertaId
+            ? \App\Models\OfertaPractica::with('calendarioPractica')->find($preselectedOfertaId)
+            : null;
+        $preselectedFechaInicio = $preselectedOferta?->calendarioPractica?->fecha_inicio?->format('Y-m-d');
+        $preselectedFechaFin = $preselectedOferta?->calendarioPractica?->fecha_fin?->format('Y-m-d');
+        $preselectedHorasAcumuladas = $preselectedOferta?->calendarioPractica?->horas_totales;
+        if ($preselectedOferta && !$preselectedEmpresaId) {
+            $preselectedEmpresaId = $preselectedOferta->empresa_id;
+        }
+
         if ($preselectedAlumnoId && !$alumnos->contains('id', $preselectedAlumnoId)) {
             $alumnoExtra = Alumno::with('user')->find($preselectedAlumnoId);
             if ($alumnoExtra && $alumnoExtra->puedeHacerPracticas()) {
@@ -175,7 +185,10 @@ class PracticaController extends Controller
             'preselectedAlumnoId',
             'preselectedEmpresaId',
             'preselectedOfertaId',
-            'preselectedTutorDocenteId'
+            'preselectedTutorDocenteId',
+            'preselectedFechaInicio',
+            'preselectedFechaFin',
+            'preselectedHorasAcumuladas'
         ));
     }
 

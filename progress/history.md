@@ -1,3 +1,11 @@
+## 2026-12-18 — Herencia de horas y fechas del calendario al formalizar oferta a práctica
+
+- **Controladores y Vistas (`OfertaPracticaController`, `PracticaController`, `ofertas/show.blade.php`, `practicas/create.blade.php`)**:
+  - `OfertaPracticaController::formalizarPracticas()`: carga `calendarioPractica` y asigna por defecto `$oferta->calendarioPractica->horas_totales` a `horas_acumuladas` (en lugar de `0`), así como las fechas del calendario si no se especifican otras, permitiendo ajustar las horas en el modal de formalización (`name="horas_acumuladas"`).
+  - `PracticaController::create()` y `practicas/create.blade.php`: cuando se abre desde `oferta_id` con calendario asociado, precarga también `horas_acumuladas`, `fecha_inicio` y `fecha_fin` del calendario.
+- **Tests**:
+  - Añadido `test_formalizar_oferta_hereda_horas_y_fechas_del_calendario_asignado` en `tests/Feature/FormalizarOfertaAPracticasTest.php`.
+
 ## 2026-12-18 — Eliminación de columna/filtro y detalle "Estado" en Gestión de Prácticas y Show
 
 - **Vistas y Controlador (`resources/views/practicas/index.blade.php`, `resources/views/practicas/show.blade.php`, `app/Http/Controllers/PracticaController.php`)**:

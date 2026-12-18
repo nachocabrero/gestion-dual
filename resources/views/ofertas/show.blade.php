@@ -946,13 +946,13 @@
                     </div>
 
                     <!-- Datos complementarios de la práctica -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
                             <label for="fecha_inicio" class="block mb-1 font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wide">
                                 Fecha de inicio
                             </label>
                             <input type="date" id="fecha_inicio" name="fecha_inicio"
-                                   value="{{ $oferta->calendarioPractica?->fecha_inicio?->format('Y-m-d') ?? date('Y-m-d') }}"
+                                   value="{{ old('fecha_inicio', $oferta->calendarioPractica?->fecha_inicio?->format('Y-m-d') ?? date('Y-m-d')) }}"
                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-700 dark:text-white">
                         </div>
                         <div>
@@ -960,14 +960,22 @@
                                 Fecha de finalización
                             </label>
                             <input type="date" id="fecha_fin" name="fecha_fin"
-                                   value="{{ $oferta->calendarioPractica?->fecha_fin?->format('Y-m-d') ?? date('Y-m-d', strtotime('+3 months')) }}"
+                                   value="{{ old('fecha_fin', $oferta->calendarioPractica?->fecha_fin?->format('Y-m-d') ?? date('Y-m-d', strtotime('+3 months'))) }}"
+                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-700 dark:text-white">
+                        </div>
+                        <div>
+                            <label for="horas_acumuladas" class="block mb-1 font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wide">
+                                Horas de la práctica
+                            </label>
+                            <input type="number" id="horas_acumuladas" name="horas_acumuladas" min="0"
+                                   value="{{ old('horas_acumuladas', $oferta->calendarioPractica?->horas_totales ?? 0) }}"
                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-700 dark:text-white">
                         </div>
                     </div>
 
                     @if($oferta->calendarioPractica)
                     <p class="text-[11px] text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 p-2 rounded-lg border border-blue-200 dark:border-blue-800/60">
-                        ℹ️ <strong>Fechas orientativas:</strong> Precargadas a partir del calendario estimado <em>{{ $oferta->calendarioPractica->nombre }}</em> ({{ $oferta->calendarioPractica->horas_diarias }}h/día, total {{ $oferta->calendarioPractica->horas_totales }}h). Puedes ajustarlas si las prácticas definitivas requieren fechas distintas.
+                        ℹ️ <strong>Fechas y horas orientativas:</strong> Precargadas a partir del calendario estimado <em>{{ $oferta->calendarioPractica->nombre }}</em> ({{ $oferta->calendarioPractica->horas_diarias }}h/día, total {{ $oferta->calendarioPractica->horas_totales }}h). Puedes ajustarlas si las prácticas definitivas requieren valores distintos.
                     </p>
                     @endif
 
