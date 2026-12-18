@@ -151,8 +151,8 @@
 
                         <!-- Horas -->
                         <div class="mb-4">
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Horas acumuladas</label>
-                            <input type="number" name="horas_acumuladas" value="{{ old('horas_acumuladas', $practica->horas_acumuladas) }}" min="0" class="mt-1 block w-full border rounded px-3 py-2 text-sm" required>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Horas acumuladas *</label>
+                            <input type="number" name="horas_acumuladas" value="{{ old('horas_acumuladas', $practica->horas_acumuladas) }}" min="1" class="mt-1 block w-full border rounded px-3 py-2 text-sm" required>
                         </div>
 
                         <!-- Convenio -->

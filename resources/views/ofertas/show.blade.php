@@ -965,10 +965,11 @@
                         </div>
                         <div>
                             <label for="horas_acumuladas" class="block mb-1 font-bold text-xs text-slate-700 dark:text-slate-300 uppercase tracking-wide">
-                                Horas de la práctica
+                                Horas de la práctica <span class="text-rose-500">*</span>
                             </label>
-                            <input type="number" id="horas_acumuladas" name="horas_acumuladas" min="0"
-                                   value="{{ old('horas_acumuladas', $oferta->calendarioPractica?->horas_totales ?? 0) }}"
+                            <input type="number" id="horas_acumuladas" name="horas_acumuladas" min="1" required
+                                   value="{{ old('horas_acumuladas', $oferta->calendarioPractica?->horas_totales ?? '') }}"
+                                   placeholder="Ej. 400"
                                    class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs sm:text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 bg-white dark:bg-slate-700 dark:text-white">
                         </div>
                     </div>

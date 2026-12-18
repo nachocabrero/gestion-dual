@@ -186,6 +186,7 @@ class PracticasMultiplesAlumnosTest extends TestCase
             'tutor_docente_id' => $profesor->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
+            'horas_acumuladas' => 400,
         ]);
 
         $response->assertRedirect(route('ofertas.show', $oferta));
@@ -262,7 +263,7 @@ class PracticasMultiplesAlumnosTest extends TestCase
         $alumno1 = $this->createAlumno('Ana Torres', $struct['grupo'], $struct['curso']);
         $alumno2 = $this->createAlumno('Luis Cano', $struct['grupo'], $struct['curso']);
 
-        // Práctica creada inicialmente para alumno 1
+        // Práctica creada inicialmente para alumno 1 (convenio aún no firmado para permitir edición)
         $practica = Practica::create([
             'alumno_id' => $alumno1->id,
             'empresa_id' => $empresa->id,
@@ -271,7 +272,7 @@ class PracticasMultiplesAlumnosTest extends TestCase
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
             'horas_acumuladas' => 150,
-            'convenio_firmado' => true,
+            'convenio_firmado' => false,
         ]);
         $practica->alumnos()->sync([$alumno1->id]);
         $this->assertEquals('2DAW M_SoftLab_A. Torres', $practica->codigo_convenio);
@@ -285,7 +286,7 @@ class PracticasMultiplesAlumnosTest extends TestCase
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
             'horas_acumuladas' => 200,
-            'convenio_firmado' => true,
+            'convenio_firmado' => false,
         ]);
 
         $response->assertRedirect();
@@ -302,7 +303,7 @@ class PracticasMultiplesAlumnosTest extends TestCase
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
             'horas_acumuladas' => 200,
-            'convenio_firmado' => true,
+            'convenio_firmado' => false,
         ]);
 
         $practica->refresh();

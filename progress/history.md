@@ -1,3 +1,16 @@
+## 2026-12-18 — Prohibición de prácticas con 0h, alertas en listado/show/dashboard tutor y bloqueo de edición al firmar convenio
+
+- **Validación > 0h (`Practica`, `PracticaController`, `OfertaPracticaController`, formularios)**:
+  - `Practica::validarDatos()`, `PracticaController` (`store`, `update`, `actualizarHoras`) y `OfertaPracticaController::formalizarPracticas()` exigen `horas_acumuladas >= 1` (`min:1`), impidiendo registrar o formalizar prácticas con `0h`.
+  - Actualizados formularios `practicas/create.blade.php`, `practicas/edit.blade.php` y el modal de `ofertas/show.blade.php` con `min="1"`.
+- **Marcado visual de prácticas con 0h y aviso en Dashboard del tutor docente (`DashboardController`, `dashboard.blade.php`, `practicas/index.blade.php`, `practicas/show.blade.php`)**:
+  - En `practicas/index.blade.php` (tabla de escritorio y tarjetas móviles) y `practicas/show.blade.php`, las prácticas existentes con `0h` (`faltanHoras()`) se destacan visualmente con alerta urgente para corregirlas cuanto antes.
+  - `DashboardController::index()` consulta las prácticas con `0h` del profesor tutor docente (`tutor_docente_id`) y muestra en `dashboard.blade.php` un banner urgente con enlace directo para corregirlas.
+- **Bloqueo de edición si `convenio_firmado = true` (`Practica::puedeEditarse`, `PracticaController`, vistas)**:
+  - `PracticaController` bloquea con `403` `edit()`, `update()` y `actualizarHoras()` cuando el convenio está firmado, y `practicas/index.blade.php` y `practicas/show.blade.php` ocultan los botones de edición mostrando el aviso de bloqueo.
+- **Tests**:
+  - Añadidos tests en `PracticaModuleTest` y `FormalizarOfertaAPracticasTest` y adaptados fixtures previos al nuevo requisito de `horas_acumuladas >= 1` y `convenio_firmado = false` en edición.
+
 ## 2026-12-18 — Herencia de horas y fechas del calendario al formalizar oferta a práctica
 
 - **Controladores y Vistas (`OfertaPracticaController`, `PracticaController`, `ofertas/show.blade.php`, `practicas/create.blade.php`)**:

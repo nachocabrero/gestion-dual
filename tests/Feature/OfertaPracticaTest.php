@@ -816,7 +816,7 @@ class OfertaPracticaTest extends TestCase
             'curso_academico_id' => $curso->id,
             'fecha_inicio' => now()->format('Y-m-d'),
             'fecha_fin' => now()->addMonths(3)->format('Y-m-d'),
-            'horas_acumuladas' => 0,
+            'horas_acumuladas' => 300,
             'convenio_firmado' => true,
         ]);
 

@@ -994,13 +994,14 @@ class OfertaPracticaController extends Controller
             'tutor_docente_id' => ['required', 'exists:profesores,id'],
             'fecha_inicio' => ['nullable', 'date'],
             'fecha_fin' => ['nullable', 'date', 'after_or_equal:fecha_inicio'],
-            'horas_acumuladas' => ['nullable', 'integer', 'min:0'],
+            'horas_acumuladas' => ['nullable', 'integer', 'min:1'],
             'tutor_laboral_id' => ['nullable', 'exists:tutores_laborales,id'],
         ], [
             'alumno_ids.required' => 'Selecciona al menos un alumno para formalizar sus prácticas.',
             'alumno_ids.min' => 'Selecciona al menos un alumno para formalizar sus prácticas.',
             'tutor_docente_id.required' => 'Debes seleccionar el tutor docente asignado a las prácticas.',
             'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
+            'horas_acumuladas.min' => 'No se permite que una práctica tenga 0h; indica al menos 1 hora.',
         ]);
 
         $selectedIds = array_map('intval', $validated['alumno_ids']);
@@ -1032,6 +1033,12 @@ class OfertaPracticaController extends Controller
         $horasAcumuladas = $request->filled('horas_acumuladas')
             ? (int) $validated['horas_acumuladas']
             : (int) ($oferta->calendarioPractica?->horas_totales ?? 0);
+
+        if ($horasAcumuladas < 1) {
+            return back()->withErrors([
+                'horas_acumuladas' => 'No se permite que una práctica tenga 0h. Asigna un calendario con horas o indica manualmente las horas de la práctica.',
+            ])->withInput();
+        }
         $tutorLaboralId = $validated['tutor_laboral_id'] ?? $oferta->empresa?->tutoresLaborales?->first()?->id;
 
         $codigosGenerados = [];

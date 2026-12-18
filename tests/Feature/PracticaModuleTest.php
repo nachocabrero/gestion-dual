@@ -136,7 +136,7 @@ class PracticaModuleTest extends TestCase
     public function test_admin_can_edit_practica(): void
     {
         $admin = $this->createAdmin();
-        $practica = Practica::factory()->create();
+        $practica = Practica::factory()->create(['convenio_firmado' => false]);
 
         $this->actingAs($admin);
         $response = $this->get(route('practicas.edit', $practica));
@@ -148,7 +148,7 @@ class PracticaModuleTest extends TestCase
     {
         $admin = $this->createAdmin();
         $profesor = Profesor::factory()->create();
-        $practica = Practica::factory()->create(['horas_acumuladas' => 200]);
+        $practica = Practica::factory()->create(['horas_acumuladas' => 200, 'convenio_firmado' => false]);
 
         $this->actingAs($admin);
         $response = $this->put(route('practicas.update', $practica), [
@@ -519,5 +519,139 @@ class PracticaModuleTest extends TestCase
         $showResponse = $this->actingAs($admin)->get(route('practicas.show', $practica));
         $showResponse->assertOk();
         $showResponse->assertDontSee('<h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Estado</h3>', false);
+    }
+
+    public function test_no_se_permite_crear_ni_actualizar_practica_con_0_horas(): void
+    {
+        $admin = $this->createAdmin();
+        $profesor = Profesor::factory()->create();
+        $alumno = Alumno::factory()->create(['user_id' => $this->createAlumno()->id]);
+        $empresa = Empresa::factory()->create();
+        $curso = CursoAcademico::factory()->create(['is_active' => true]);
+
+        // Crear con 0h rechazada
+        $resStore = $this->actingAs($admin)->post(route('practicas.store'), [
+            'alumno_id' => $alumno->id,
+            'empresa_id' => $empresa->id,
+            'tutor_docente_id' => $profesor->id,
+            'curso_academico_id' => $curso->id,
+            'fecha_inicio' => now()->toDateString(),
+            'fecha_fin' => now()->addMonths(3)->toDateString(),
+            'horas_acumuladas' => 0,
+        ]);
+        $resStore->assertSessionHasErrors('horas_acumuladas');
+
+        // Editar práctica no firmada a 0h rechazada (tanto update como actualizar-horas)
+        $practica = Practica::factory()->create([
+            'alumno_id' => $alumno->id,
+            'empresa_id' => $empresa->id,
+            'tutor_docente_id' => $profesor->id,
+            'curso_academico_id' => $curso->id,
+            'horas_acumuladas' => 200,
+            'convenio_firmado' => false,
+        ]);
+
+        $resUpdate = $this->actingAs($admin)->put(route('practicas.update', $practica), [
+            'alumno_id' => $alumno->id,
+            'empresa_id' => $empresa->id,
+            'tutor_docente_id' => $profesor->id,
+            'curso_academico_id' => $curso->id,
+            'fecha_inicio' => $practica->fecha_inicio->toDateString(),
+            'fecha_fin' => $practica->fecha_fin?->toDateString() ?? now()->addMonth()->toDateString(),
+            'horas_acumuladas' => 0,
+        ]);
+        $resUpdate->assertSessionHasErrors('horas_acumuladas');
+
+        $resPatchHoras = $this->actingAs($admin)->post(route('practicas.horas', $practica), [
+            'horas_acumuladas' => 0,
+        ]);
+        $resPatchHoras->assertSessionHasErrors('horas_acumuladas');
+    }
+
+    public function test_practicas_con_0_horas_se_marcan_y_salen_en_dashboard_del_tutor_docente(): void
+    {
+        $admin = $this->createAdmin();
+        $tutorUser = $this->createProfesor();
+        $tutorProf = Profesor::create(['user_id' => $tutorUser->id]);
+        $otroProfUser = $this->createProfesor();
+        Profesor::create(['user_id' => $otroProfUser->id]);
+
+        $alumno = Alumno::factory()->create(['user_id' => $this->createAlumno()->id]);
+        $empresa = Empresa::factory()->create(['nombre' => 'Empresa Alerta 0h']);
+        $curso = CursoAcademico::factory()->create(['is_active' => true]);
+
+        $practicaZero = Practica::factory()->create([
+            'alumno_id' => $alumno->id,
+            'empresa_id' => $empresa->id,
+            'tutor_docente_id' => $tutorProf->id,
+            'curso_academico_id' => $curso->id,
+            'horas_acumuladas' => 0,
+            'convenio_firmado' => false,
+        ]);
+        $practicaZero->alumnos()->sync([$alumno->id]);
+
+        // Listado y detalle destacan las 0h
+        $this->actingAs($admin)->get(route('practicas.index'))
+            ->assertOk()
+            ->assertSee('0h • Sin horas');
+
+        $this->actingAs($admin)->get(route('practicas.show', $practicaZero))
+            ->assertOk()
+            ->assertSee('Práctica con 0 horas registradas — Solucionar cuanto antes');
+
+        // Dashboard del tutor docente asignado muestra la alerta con enlace a corregir
+        $this->actingAs($tutorUser)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Prácticas tutorizadas con 0 horas asignadas')
+            ->assertSee('Empresa Alerta 0h')
+            ->assertSee(route('practicas.edit', $practicaZero), false);
+
+        // Otro profesor que no es tutor docente de esa práctica no ve la alerta
+        $this->actingAs($otroProfUser)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Empresa Alerta 0h');
+    }
+
+    public function test_practicas_con_convenio_firmado_no_pueden_editarse(): void
+    {
+        $admin = $this->createAdmin();
+        $profUser = $this->createProfesor();
+        $profesor = Profesor::create(['user_id' => $profUser->id]);
+
+        $practicaFirmada = Practica::factory()->create([
+            'tutor_docente_id' => $profesor->id,
+            'horas_acumuladas' => 400,
+            'convenio_firmado' => true,
+        ]);
+
+        // En index y show no aparece enlace de edición para esa práctica firmada
+        $this->actingAs($admin)->get(route('practicas.index'))
+            ->assertOk()
+            ->assertDontSee(route('practicas.edit', $practicaFirmada), false);
+
+        $this->actingAs($admin)->get(route('practicas.show', $practicaFirmada))
+            ->assertOk()
+            ->assertSee('Convenio firmado: esta práctica queda bloqueada y ya no puede editarse.')
+            ->assertDontSee(route('practicas.edit', $practicaFirmada), false);
+
+        // Intentar acceder directamente a edit, update o actualizar-horas devuelve 403 incluso para admin
+        $this->actingAs($admin)->get(route('practicas.edit', $practicaFirmada))->assertForbidden();
+
+        $this->actingAs($admin)->put(route('practicas.update', $practicaFirmada), [
+            'alumno_id' => $practicaFirmada->alumno_id,
+            'empresa_id' => $practicaFirmada->empresa_id,
+            'tutor_docente_id' => $profesor->id,
+            'curso_academico_id' => $practicaFirmada->curso_academico_id,
+            'fecha_inicio' => $practicaFirmada->fecha_inicio->toDateString(),
+            'fecha_fin' => $practicaFirmada->fecha_fin?->toDateString() ?? now()->addMonth()->toDateString(),
+            'horas_acumuladas' => 450,
+            'convenio_firmado' => false,
+        ])->assertForbidden();
+
+        $this->actingAs($admin)->post(route('practicas.horas', $practicaFirmada), [
+            'horas_acumuladas' => 450,
+        ])->assertForbidden();
+
+        $this->assertSame(400, $practicaFirmada->fresh()->horas_acumuladas);
     }
 }

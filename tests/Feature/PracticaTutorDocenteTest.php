@@ -142,6 +142,7 @@ class PracticaTutorDocenteTest extends TestCase
         $profesor = $this->createProfesor();
         $practica = Practica::factory()->create([
             'tutor_docente_id' => $profesor->id,
+            'convenio_firmado' => false,
         ]);
 
         $response = $this->actingAs($admin)->put(route('practicas.update', $practica), [
@@ -227,6 +228,7 @@ class PracticaTutorDocenteTest extends TestCase
         $response = $this->actingAs($coordinador)->post(route('ofertas.formalizar-practicas', $oferta), [
             'alumno_ids' => [$alumno->id],
             'tutor_docente_id' => $profesor->id,
+            'horas_acumuladas' => 400,
         ]);
 
         $response->assertRedirect(route('ofertas.show', $oferta));
@@ -244,6 +246,7 @@ class PracticaTutorDocenteTest extends TestCase
         $profesor = $this->createProfesor('Ignacio Cabrero Tutor');
         $practica = Practica::factory()->create([
             'tutor_docente_id' => $profesor->id,
+            'convenio_firmado' => false,
         ]);
 
         $response = $this->actingAs($admin)->get(route('practicas.show', $practica));

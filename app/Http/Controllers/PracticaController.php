@@ -227,11 +227,12 @@ class PracticaController extends Controller
             'curso_academico_id' => 'required|exists:cursos_academicos,id',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
-            'horas_acumuladas' => 'required|integer|min:0',
+            'horas_acumuladas' => 'required|integer|min:1',
             'convenio_firmado' => 'boolean',
         ], [
             'tutor_docente_id.required' => 'Debes asignar un tutor docente a las prácticas.',
             'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
+            'horas_acumuladas.min' => 'No se permite que una práctica tenga 0h; indica al menos 1 hora.',
         ]);
 
         $alumnos = Alumno::whereIn('id', $alumnoIds)->with('user', 'grupos.linea.ciclo')->get();
@@ -344,6 +345,7 @@ class PracticaController extends Controller
     {
         $user = auth()->user();
         abort_unless($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]), 403);
+        $this->abortIfConvenioFirmado($practica);
 
         $isAdminOrCoordinador = $user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]);
 
@@ -405,6 +407,7 @@ class PracticaController extends Controller
     {
         $user = auth()->user();
         abort_unless($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]), 403);
+        $this->abortIfConvenioFirmado($practica);
 
         if (!$user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]) && $user->hasRole(\App\Models\User::ROLE_PROFESOR)) {
             $this->authorizeProfesorPractica($user, $practica);
@@ -436,11 +439,12 @@ class PracticaController extends Controller
             'curso_academico_id' => 'required|exists:cursos_academicos,id',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
-            'horas_acumuladas' => 'required|integer|min:0',
+            'horas_acumuladas' => 'required|integer|min:1',
             'convenio_firmado' => 'boolean',
         ], [
             'tutor_docente_id.required' => 'Debes asignar un tutor docente a las prácticas.',
             'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
+            'horas_acumuladas.min' => 'No se permite que una práctica tenga 0h; indica al menos 1 hora.',
         ]);
 
         $validated['alumno_id'] = $alumnoIds[0];
@@ -493,14 +497,17 @@ class PracticaController extends Controller
     {
         $user = auth()->user();
         abort_unless($user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]), 403);
+        $this->abortIfConvenioFirmado($practica);
 
         if (!$user->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL]) && $user->hasRole(\App\Models\User::ROLE_PROFESOR)) {
             $this->authorizeProfesorPractica($user, $practica);
         }
 
         $validated = $request->validate([
-            'horas_acumuladas' => 'required|integer|min:0',
+            'horas_acumuladas' => 'required|integer|min:1',
             'convenio_firmado' => 'boolean',
+        ], [
+            'horas_acumuladas.min' => 'No se permite que una práctica tenga 0h; indica al menos 1 hora.',
         ]);
 
         $practica->update($validated);
@@ -514,6 +521,18 @@ class PracticaController extends Controller
         }
 
         return back()->with('success', 'Horas actualizadas correctamente.');
+    }
+
+    /**
+     * Impedir la edición de una práctica cuyo convenio ya ha sido marcado como firmado.
+     */
+    private function abortIfConvenioFirmado(Practica $practica): void
+    {
+        abort_if(
+            $practica->convenio_firmado,
+            403,
+            'No se puede editar una práctica que ya tiene el convenio firmado.'
+        );
     }
 
     /**

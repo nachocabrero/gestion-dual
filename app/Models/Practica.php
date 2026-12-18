@@ -401,6 +401,22 @@ use RegistrableCambio;
     }
 
     /**
+     * Indica si la práctica puede editarse (bloqueada una vez firmado el convenio).
+     */
+    public function puedeEditarse(): bool
+    {
+        return ! $this->convenio_firmado;
+    }
+
+    /**
+     * Indica si la práctica tiene 0 o ninguna hora asignada y requiere corrección urgente.
+     */
+    public function faltanHoras(): bool
+    {
+        return (int) $this->horas_acumuladas <= 0;
+    }
+
+    /**
      * Validar los datos de una práctica.
      * Admite alumno_ids (array con 1 o más alumnos) o alumno_id individual.
      */
@@ -414,7 +430,7 @@ use RegistrableCambio;
             'curso_academico_id' => 'required|exists:cursos_academicos,id',
             'fecha_inicio' => 'required|date',
             'fecha_fin' => 'required|date|after_or_equal:fecha_inicio',
-            'horas_acumuladas' => 'required|integer|min:0',
+            'horas_acumuladas' => 'required|integer|min:1',
             'convenio_firmado' => 'boolean',
         ];
 
@@ -431,6 +447,7 @@ use RegistrableCambio;
             'alumno_ids.min' => 'Debes seleccionar al menos un alumno para las prácticas.',
             'tutor_docente_id.required' => 'Debes asignar un tutor docente a las prácticas.',
             'tutor_docente_id.exists' => 'El tutor docente seleccionado no es válido.',
+            'horas_acumuladas.min' => 'No se permite que una práctica tenga 0h; indica al menos 1 hora.',
         ]);
 
         return $validator->errors()->toArray();

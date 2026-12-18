@@ -139,6 +139,7 @@ class FormalizarOfertaAPracticasTest extends TestCase
             'tutor_docente_id' => $profModel->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
+            'horas_acumuladas' => 400,
         ]);
 
         $response->assertRedirect(route('ofertas.show', $oferta));
@@ -194,6 +195,7 @@ class FormalizarOfertaAPracticasTest extends TestCase
         $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta1), [
             'alumno_ids' => [$alumno->id],
             'tutor_docente_id' => $prof->id,
+            'horas_acumuladas' => 400,
         ]);
 
         // Oferta 1: cerrada, alumno aceptado y con práctica
@@ -241,6 +243,7 @@ class FormalizarOfertaAPracticasTest extends TestCase
         $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta), [
             'alumno_ids' => [$alumno->id],
             'tutor_docente_id' => $prof->id,
+            'horas_acumuladas' => 400,
         ]);
 
         // 3. Tras formalizar: se visualiza el código de convenio y el botón de copiar
@@ -399,5 +402,32 @@ class FormalizarOfertaAPracticasTest extends TestCase
         $this->assertSame(400, $practica->horas_acumuladas);
         $this->assertSame('2027-03-10', $practica->fecha_inicio->format('Y-m-d'));
         $this->assertSame('2027-06-18', $practica->fecha_fin->format('Y-m-d'));
+    }
+
+    public function test_formalizar_oferta_sin_calendario_ni_horas_rechaza_0h(): void
+    {
+        $struct = $this->createAcademicStructure();
+        $empresa = Empresa::factory()->create();
+        $admin = User::factory()->create(['roles' => [User::ROLE_ADMIN], 'is_active' => true, 'consent_rgpd' => true]);
+        $prof = Profesor::factory()->create();
+        $alumno = $this->createAlumno('Sin Horas Test', $struct['grupo'], $struct['curso']);
+
+        $oferta = OfertaPractica::create([
+            'empresa_id' => $empresa->id,
+            'creador_id' => $admin->id,
+            'creador_type' => User::class,
+            'especialidad_requerida' => 'Backend',
+            'num_alumnos' => 1,
+            'estado' => 'solicitada',
+            'curso_academico_id' => $struct['curso']->id,
+        ]);
+        SolicitudPractica::create(['oferta_id' => $oferta->id, 'alumno_id' => $alumno->id, 'estado' => 'aceptado']);
+
+        $res = $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta), [
+            'alumno_ids' => [$alumno->id],
+            'tutor_docente_id' => $prof->id,
+        ]);
+        $res->assertSessionHasErrors('horas_acumuladas');
+        $this->assertDatabaseMissing('practicas', ['oferta_id' => $oferta->id]);
     }
 }

@@ -220,7 +220,7 @@
                             <!-- Horas acumuladas -->
                             <div class="md:col-span-2">
                                 <label for="horas_acumuladas" class="stitch-label">Horas Acumuladas en este periodo *</label>
-                                <input id="horas_acumuladas" type="number" name="horas_acumuladas" required min="0"
+                                <input id="horas_acumuladas" type="number" name="horas_acumuladas" required min="1"
                                        x-model="horasAcumuladas"
                                        class="stitch-input @error('horas_acumuladas') border-rose-300 ring-rose-200 @enderror">
                                 @error('horas_acumuladas') <span class="text-rose-500 text-xs mt-1 block">{{ $message }}</span> @enderror
@@ -302,7 +302,7 @@
             alumnoToAdd: '',
             selectedEmpresa: config.initialEmpresaId ? String(config.initialEmpresaId) : '',
             selectedTutor: config.initialTutorId ? String(config.initialTutorId) : '',
-            horasAcumuladas: config.initialHoras !== '' ? Number(config.initialHoras) : 0,
+            horasAcumuladas: config.initialHoras !== '' ? Number(config.initialHoras) : '',
             horasIniciadasManualmente: config.initialHoras !== '',
 
             init() {
@@ -356,10 +356,10 @@
 
             syncAlumnoHoras() {
                 var al = this.currentAlumno;
-                if (al) {
-                    this.horasAcumuladas = Number(al.horas_primero || 0);
+                if (al && Number(al.horas_primero || 0) > 0) {
+                    this.horasAcumuladas = Number(al.horas_primero);
                 } else {
-                    this.horasAcumuladas = 0;
+                    this.horasAcumuladas = '';
                 }
             },
 

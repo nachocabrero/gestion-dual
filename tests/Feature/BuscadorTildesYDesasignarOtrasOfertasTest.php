@@ -172,6 +172,7 @@ class BuscadorTildesYDesasignarOtrasOfertasTest extends TestCase
         $response = $this->actingAs($admin)->post(route('ofertas.formalizar-practicas', $oferta1), [
             'alumno_ids' => [$alumno->id],
             'tutor_docente_id' => $docente->id,
+            'horas_acumuladas' => 400,
         ]);
 
         $response->assertRedirect(route('ofertas.show', $oferta1));
@@ -227,7 +228,7 @@ class BuscadorTildesYDesasignarOtrasOfertasTest extends TestCase
             'tutor_docente_id' => $docente->id,
             'fecha_inicio' => now()->toDateString(),
             'fecha_fin' => now()->addMonths(3)->toDateString(),
-            'horas_acumuladas' => 0,
+            'horas_acumuladas' => 300,
             'convenio_firmado' => false,
         ]);
 

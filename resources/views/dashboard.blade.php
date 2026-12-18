@@ -121,6 +121,66 @@
         </div>
         @endif
 
+        {{-- Banner urgente para el profesor tutor docente de prácticas con 0h --}}
+        @if(isset($practicasSinHorasProfesor) && $practicasSinHorasProfesor->isNotEmpty())
+        <div class="p-5 sm:p-6 rounded-3xl bg-rose-50 border-2 border-rose-300 shadow-lg space-y-4">
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-2xl bg-rose-600 text-white flex items-center justify-center font-bold shrink-0 shadow-md">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-rose-200 text-rose-900 border border-rose-300">
+                            Urgente • Corregir cuanto antes
+                        </span>
+                        <h3 class="text-base font-extrabold text-slate-900 font-display">
+                            Prácticas tutorizadas con 0 horas asignadas ({{ $practicasSinHorasProfesor->count() }})
+                        </h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-rose-950 font-medium leading-relaxed max-w-3xl">
+                        No está permitido que una práctica figure con <strong>0h</strong>. Como tutor docente de las siguientes prácticas, debes asignarles sus horas reales cuanto antes:
+                    </p>
+                </div>
+            </div>
+
+            <div class="space-y-2.5">
+                @foreach($practicasSinHorasProfesor as $practicaZero)
+                @php
+                    $nombresAlumnosZero = $practicaZero->alumnos->isNotEmpty()
+                        ? $practicaZero->alumnos->map(fn($a) => $a->user?->name)->filter()->join(', ')
+                        : ($practicaZero->alumno?->user?->name ?? 'Alumno');
+                @endphp
+                <div class="p-3.5 rounded-2xl bg-white border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+                    <div class="space-y-0.5 min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-mono text-xs font-bold text-slate-900">{{ $practicaZero->codigo_convenio }}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300">0h registradas</span>
+                            @if($practicaZero->convenio_firmado)
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Convenio firmado</span>
+                            @endif
+                        </div>
+                        <p class="text-xs text-slate-600 truncate">
+                            <strong>{{ $practicaZero->empresa?->nombre ?? 'Empresa' }}</strong> · {{ $nombresAlumnosZero }}
+                            @if($practicaZero->cursoAcademico)
+                                · {{ $practicaZero->cursoAcademico->nombre }}
+                            @endif
+                        </p>
+                    </div>
+                    @if($practicaZero->puedeEditarse())
+                    <a href="{{ route('practicas.edit', $practicaZero) }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-all shrink-0">
+                        <span>Corregir horas →</span>
+                    </a>
+                    @else
+                    <a href="{{ route('practicas.show', $practicaZero) }}" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all shrink-0">
+                        <span>Ver práctica →</span>
+                    </a>
+                    @endif
+                </div>
+                @endforeach
+            </div>
+        </div>
+        @endif
+
         <!-- Role Quick Metrics Section -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
 

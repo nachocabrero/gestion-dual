@@ -80,7 +80,7 @@
                 </thead>
                 <tbody>
                     @forelse($practicas as $practica)
-                    <tr>
+                    <tr class="{{ $practica->faltanHoras() ? 'bg-rose-50/70' : '' }}">
                         <td>
                             @if($practica->alumnos && $practica->alumnos->count() > 1)
                             <div class="flex items-start gap-3">
@@ -117,7 +117,13 @@
                             </span>
                         </td>
                         <td class="text-center">
-                            <span class="font-bold text-slate-900 text-sm">{{ $practica->horas_acumuladas }}h</span>
+                            @if($practica->faltanHoras())
+                                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800 border border-rose-300" title="Esta práctica tiene 0h. Debe corregirse cuanto antes.">
+                                    ⚠️ 0h • Sin horas
+                                </span>
+                            @else
+                                <span class="font-bold text-slate-900 text-sm">{{ $practica->horas_acumuladas }}h</span>
+                            @endif
                         </td>
                         <td class="text-center">
                             @if($practica->convenio_firmado)
@@ -131,9 +137,15 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                             </a>
                             @if(auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]))
-                            <a href="{{ route('practicas.edit', $practica) }}" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-slate-100 transition-colors inline-flex shrink-0" title="Editar Práctica">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                            </a>
+                                @if($practica->puedeEditarse())
+                                <a href="{{ route('practicas.edit', $practica) }}" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-slate-100 transition-colors inline-flex shrink-0" title="Editar Práctica">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                </a>
+                                @else
+                                <span class="p-1.5 rounded-lg text-slate-300 inline-flex shrink-0 cursor-not-allowed" title="Convenio firmado: esta práctica ya no puede editarse">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                </span>
+                                @endif
                             @endif
                             @if(auth()->user()->hasRole(\App\Models\User::ROLE_ADMIN))
                             <form action="{{ route('practicas.destroy', $practica) }}" method="POST" class="inline" onsubmit="return confirm('¿Eliminar definitivamente esta práctica?')">
@@ -161,7 +173,7 @@
         <!-- Mobile Cards Grid (md:hidden) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 md:hidden">
             @forelse($practicas as $practica)
-            <div class="stitch-card p-4 space-y-3">
+            <div class="stitch-card p-4 space-y-3 {{ $practica->faltanHoras() ? 'border-2 border-rose-300 bg-rose-50/40' : '' }}">
                 <div class="flex items-center justify-between">
                     @if($practica->alumnos && $practica->alumnos->count() > 1)
                     <div class="min-w-0 pr-2">
@@ -179,13 +191,24 @@
 
                 <div class="text-xs text-slate-600 pt-2 border-t border-slate-100 space-y-1">
                     <p><strong>Empresa:</strong> {{ $practica->empresa->nombre ?? 'Empresa' }}</p>
-                    <p><strong>Horas:</strong> {{ $practica->horas_acumuladas }}h acumuladas</p>
+                    <p>
+                        <strong>Horas:</strong>
+                        @if($practica->faltanHoras())
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300">⚠️ 0h • Corregir cuanto antes</span>
+                        @else
+                            {{ $practica->horas_acumuladas }}h acumuladas
+                        @endif
+                    </p>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                     <a href="{{ route('practicas.show', $practica) }}" class="stitch-btn-secondary text-xs py-1.5 px-3">Ver</a>
                     @if(auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]))
-                    <a href="{{ route('practicas.edit', $practica) }}" class="stitch-btn-secondary text-xs py-1.5 px-3">Editar</a>
+                        @if($practica->puedeEditarse())
+                        <a href="{{ route('practicas.edit', $practica) }}" class="stitch-btn-secondary text-xs py-1.5 px-3">Editar</a>
+                        @else
+                        <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">🔒 Firmada</span>
+                        @endif
                     @endif
                 </div>
             </div>

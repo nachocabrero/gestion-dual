@@ -130,6 +130,18 @@ class DashboardController extends Controller
             });
         }
 
-        return view('dashboard', compact('gruposPracticasStats', 'isAdminOrCoord', 'isProfesor'));
+        $practicasSinHorasProfesor = collect();
+        if ($user && $user->profesor) {
+            $practicasSinHorasProfesor = Practica::with(['alumno.user', 'alumnos.user', 'empresa', 'cursoAcademico'])
+                ->where('tutor_docente_id', $user->profesor->id)
+                ->where(function ($q) {
+                    $q->whereNull('horas_acumuladas')
+                      ->orWhere('horas_acumuladas', '<=', 0);
+                })
+                ->orderBy('fecha_inicio')
+                ->get();
+        }
+
+        return view('dashboard', compact('gruposPracticasStats', 'isAdminOrCoord', 'isProfesor', 'practicasSinHorasProfesor'));
     }
 }

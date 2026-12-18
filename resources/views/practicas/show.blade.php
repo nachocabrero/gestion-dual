@@ -16,6 +16,30 @@
                     </div>
                     @endif
 
+                    @if($practica->faltanHoras())
+                    <div class="mb-5 p-4 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="space-y-0.5">
+                            <p class="font-extrabold text-sm text-rose-950 flex items-center gap-1.5">
+                                <span>⚠️ Práctica con 0 horas registradas — Solucionar cuanto antes</span>
+                            </p>
+                            <p class="text-xs text-rose-900">
+                                No se permiten prácticas con 0h. El tutor docente o la coordinación debe indicar el número de horas correspondiente cuanto antes.
+                            </p>
+                        </div>
+                        @if($practica->puedeEditarse() && auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]))
+                        <a href="{{ route('practicas.edit', $practica) }}" class="inline-flex items-center px-3.5 py-2 rounded-lg text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 shadow-sm shrink-0">
+                            Corregir horas →
+                        </a>
+                        @endif
+                    </div>
+                    @endif
+
+                    @if($practica->convenio_firmado)
+                    <div class="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-semibold flex items-center gap-2">
+                        <span>🔒 Convenio firmado: esta práctica queda bloqueada y ya no puede editarse.</span>
+                    </div>
+                    @endif
+
                     @php
                         $codigoConv = $practica->codigo_convenio ?: \App\Models\Practica::generarCodigoConvenioParaPractica($practica);
                     @endphp
@@ -171,7 +195,13 @@
                                 </div>
                                 <div>
                                     <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Horas acumuladas</h3>
-                                    <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->horas_acumuladas }}h</p>
+                                    @if($practica->faltanHoras())
+                                        <p class="text-sm font-extrabold text-rose-700 mt-0.5">
+                                            0h <span class="ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] bg-rose-100 text-rose-800 border border-rose-300">Sin horas • Corregir cuanto antes</span>
+                                        </p>
+                                    @else
+                                        <p class="text-sm font-semibold text-gray-900 dark:text-gray-100 mt-0.5">{{ $practica->horas_acumuladas }}h</p>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -190,8 +220,8 @@
                         </div>
                     </div>
 
-                    <div class="mt-6 flex gap-2">
-                        @if(auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]))
+                    <div class="mt-6 flex items-center gap-2 flex-wrap">
+                        @if($practica->puedeEditarse() && auth()->user()->hasAnyRole([\App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_COORDINADOR_DUAL, \App\Models\User::ROLE_PROFESOR]))
                         <a href="{{ route('practicas.edit', $practica) }}" class="inline-flex items-center px-4 py-2 bg-yellow-600 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-yellow-700">Editar</a>
                         @endif
                         @if(auth()->user()->hasRole(\App\Models\User::ROLE_ALUMNO))
