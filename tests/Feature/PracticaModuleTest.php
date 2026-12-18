@@ -493,4 +493,31 @@ class PracticaModuleTest extends TestCase
 
         $response->assertSessionHasErrors('tutor_laboral_id');
     }
+
+    public function test_practicas_index_y_show_no_muestran_campo_ni_filtro_estado(): void
+    {
+        $admin = $this->createAdmin();
+        $alumno = Alumno::factory()->create([
+            'user_id' => $this->createAlumno()->id,
+        ]);
+        $empresa = Empresa::factory()->create();
+        $tutor = TutorLaboral::factory()->create(['empresa_id' => $empresa->id]);
+        $curso = CursoAcademico::factory()->create();
+        $practica = Practica::factory()->create([
+            'alumno_id' => $alumno->id,
+            'empresa_id' => $empresa->id,
+            'tutor_laboral_id' => $tutor->id,
+            'curso_academico_id' => $curso->id,
+            'convenio_firmado' => true,
+        ]);
+
+        $indexResponse = $this->actingAs($admin)->get(route('practicas.index'));
+        $indexResponse->assertOk();
+        $indexResponse->assertDontSee('Estado (Todos)');
+        $indexResponse->assertDontSee('<th class="text-center min-w-[90px]">Estado</th>', false);
+
+        $showResponse = $this->actingAs($admin)->get(route('practicas.show', $practica));
+        $showResponse->assertOk();
+        $showResponse->assertDontSee('<h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Estado</h3>', false);
+    }
 }

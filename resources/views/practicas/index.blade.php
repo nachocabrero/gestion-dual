@@ -35,14 +35,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2.5 w-full 2xl:w-auto 2xl:shrink-0">
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1 sm:flex-initial">
-                        <select name="estado" class="stitch-input text-xs w-full">
-                            <option value="">Estado (Todos)</option>
-                            <option value="en_curso" {{ request('estado') == 'en_curso' ? 'selected' : '' }}>En Curso</option>
-                            <option value="finalizadas" {{ request('estado') == 'finalizadas' ? 'selected' : '' }}>Finalizadas</option>
-                            <option value="pendientes" {{ request('estado') == 'pendientes' ? 'selected' : '' }}>Pendientes</option>
-                        </select>
-
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 sm:flex-initial">
                         <select name="convenio" class="stitch-input text-xs w-full">
                             <option value="">Convenio</option>
                             <option value="si" {{ request('convenio') == 'si' ? 'selected' : '' }}>Firmado</option>
@@ -61,7 +54,7 @@
                         <button type="submit" class="stitch-btn-primary text-xs py-2 px-4 whitespace-nowrap">
                             Filtrar
                         </button>
-                        @if(request()->anyFilled(['search', 'estado', 'convenio', 'curso_academico_id']))
+                        @if(request()->anyFilled(['search', 'convenio', 'curso_academico_id']))
                         <a href="{{ route('practicas.index') }}" class="stitch-btn-secondary text-xs py-2 px-3 whitespace-nowrap">
                             Limpiar
                         </a>
@@ -82,7 +75,6 @@
                         <th class="min-w-[150px]">Periodo</th>
                         <th class="text-center min-w-[80px]">Horas</th>
                         <th class="text-center min-w-[90px]">Convenio</th>
-                        <th class="text-center min-w-[90px]">Estado</th>
                         <th class="text-right min-w-[110px] whitespace-nowrap">Acciones</th>
                     </tr>
                 </thead>
@@ -134,15 +126,6 @@
                             <span class="stitch-badge-danger">Pendiente</span>
                             @endif
                         </td>
-                        <td class="text-center">
-                            @if($practica->estaEnCurso())
-                            <span class="stitch-badge-info">En curso</span>
-                            @elseif($practica->fecha_fin && $practica->fecha_fin < now())
-                            <span class="stitch-badge-neutral">Finalizada</span>
-                            @else
-                            <span class="stitch-badge-warning">Pendiente</span>
-                            @endif
-                        </td>
                         <td class="text-right whitespace-nowrap space-x-1 shrink-0">
                             <a href="{{ route('practicas.show', $practica) }}" class="p-1.5 rounded-lg text-slate-500 hover:text-[#0048FE] hover:bg-slate-100 transition-colors inline-flex shrink-0" title="Ver Práctica">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
@@ -165,7 +148,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="py-12 text-center text-slate-400">
+                        <td colspan="7" class="py-12 text-center text-slate-400">
                             <svg class="w-12 h-12 mx-auto mb-3 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
                             <p class="text-sm font-medium">No hay registros de prácticas disponibles.</p>
                         </td>
@@ -191,11 +174,6 @@
                     </div>
                     @else
                     <h4 class="font-bold text-slate-900 text-sm">{{ $practica->alumno->user->name ?? 'Alumno' }}</h4>
-                    @endif
-                    @if($practica->estaEnCurso())
-                    <span class="stitch-badge-info">En curso</span>
-                    @else
-                    <span class="stitch-badge-neutral">Finalizada</span>
                     @endif
                 </div>
 

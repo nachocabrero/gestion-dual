@@ -176,7 +176,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-4 pt-2">
+                        <div class="pt-2">
                             <div>
                                 <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Convenio firmado</h3>
                                 <p class="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
@@ -184,19 +184,6 @@
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Sí</span>
                                     @else
                                     <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">No</span>
-                                    @endif
-                                </p>
-                            </div>
-
-                            <div>
-                                <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400">Estado</h3>
-                                <p class="text-sm text-gray-900 dark:text-gray-100 mt-0.5">
-                                    @if($practica->estaEnCurso())
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">En curso</span>
-                                    @elseif($practica->fecha_fin && $practica->fecha_fin < now())
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300">Finalizada</span>
-                                    @else
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">Pendiente</span>
                                     @endif
                                 </p>
                             </div>

@@ -1,3 +1,11 @@
+## 2026-12-18 — Eliminación de columna/filtro y detalle "Estado" en Gestión de Prácticas y Show
+
+- **Vistas y Controlador (`resources/views/practicas/index.blade.php`, `resources/views/practicas/show.blade.php`, `app/Http/Controllers/PracticaController.php`)**:
+  - Eliminado el filtro `<select name="estado">`, la columna `Estado` de la tabla de escritorio y la etiqueta temporal de tarjetas móviles en `practicas/index.blade.php`, así como el filtro `estado` en `PracticaController@index`.
+  - Eliminado el bloque `Estado` del detalle en `practicas/show.blade.php`, manteniendo los scopes en `Practica` para las métricas del dashboard.
+- **Tests y Validación**:
+  - Añadido `test_practicas_index_y_show_no_muestran_campo_ni_filtro_estado` en `tests/Feature/PracticaModuleTest.php`.
+
 ## 2026-12-15 — Fix guardado de DNI y Número de Seguridad Social en perfil de alumnos existentes y resumen de errores de validación
 
 - **Diagnóstico (`ProfileUpdateRequest`, `update-profile-information-form.blade.php`)**:

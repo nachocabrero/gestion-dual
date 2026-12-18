@@ -72,17 +72,6 @@ class PracticaController extends Controller
             });
         }
 
-        if ($request->filled('estado')) {
-            $estado = $request->estado;
-            if ($estado === 'en_curso') {
-                $query->enCurso();
-            } elseif ($estado === 'finalizadas') {
-                $query->finalizadas();
-            } elseif ($estado === 'pendientes') {
-                $query->pendientes();
-            }
-        }
-
         if ($request->filled('convenio')) {
             $query->where('convenio_firmado', $request->convenio === 'si');
         }
